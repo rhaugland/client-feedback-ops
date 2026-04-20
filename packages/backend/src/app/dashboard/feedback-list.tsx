@@ -9,6 +9,11 @@ interface CommentItem {
   createdAt: string;
 }
 
+interface SubscriptionItem {
+  email: string;
+  name: string;
+}
+
 interface FeedbackItem {
   id: string;
   sentiment: number;
@@ -19,6 +24,7 @@ interface FeedbackItem {
   owner: string | null;
   cluster: { count: number } | null;
   comments: CommentItem[];
+  subscriptions: SubscriptionItem[];
   createdAt: string;
 }
 
@@ -98,6 +104,30 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
       setItems((prev) => prev.map((fb) =>
         fb.id === id ? { ...fb, comments: [...fb.comments, comment] } : fb
       ));
+    }
+  }
+
+  async function subscribe(id: string, email: string, name: string) {
+    const res = await fetch(`/api/v1/feedback/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscribe: { email, name } }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setItems((prev) => prev.map((fb) => (fb.id === id ? { ...fb, subscriptions: data.subscriptions } : fb)));
+    }
+  }
+
+  async function unsubscribe(id: string, email: string) {
+    const res = await fetch(`/api/v1/feedback/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unsubscribe: { email } }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setItems((prev) => prev.map((fb) => (fb.id === id ? { ...fb, subscriptions: data.subscriptions } : fb)));
     }
   }
 
@@ -276,6 +306,14 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
 
               {/* Add comment form */}
               <CommentForm feedbackId={fb.id} onSubmit={addComment} />
+
+              {/* Subscribe */}
+              <SubscribeForm
+                feedbackId={fb.id}
+                subscriptions={fb.subscriptions}
+                onSubscribe={subscribe}
+                onUnsubscribe={unsubscribe}
+              />
             </div>
           )}
         </div>
@@ -397,6 +435,122 @@ function CommentForm({ feedbackId, onSubmit }: { feedbackId: string; onSubmit: (
         </button>
       </div>
     </form>
+  );
+}
+
+function SubscribeForm({
+  feedbackId,
+  subscriptions,
+  onSubscribe,
+  onUnsubscribe,
+}: {
+  feedbackId: string;
+  subscriptions: SubscriptionItem[];
+  onSubscribe: (id: string, email: string, name: string) => void;
+  onUnsubscribe: (id: string, email: string) => void;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+
+  async function handleSubscribe(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim() || !name.trim()) return;
+    await onSubscribe(feedbackId, email.trim(), name.trim());
+    setShowForm(false);
+  }
+
+  return (
+    <div
+      className="px-5 py-3 flex flex-col gap-2"
+      style={{ borderTop: '1px solid var(--border)', background: 'var(--bg)' }}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ color: 'var(--text-muted)' }}>
+            <path d="M1 3.5L6 7l5-3.5M1 3.5v5.5h10V3.5H1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+          </svg>
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            {subscriptions.length > 0
+              ? `${subscriptions.length} watching`
+              : 'Get notified of new comments'}
+          </span>
+        </div>
+        {!showForm && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="text-xs font-medium px-2 py-0.5 rounded-full"
+            style={{ color: 'var(--accent)', background: 'var(--accent-light)' }}
+          >
+            Subscribe
+          </button>
+        )}
+      </div>
+
+      {/* Subscriber list */}
+      {subscriptions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {subscriptions.map((s) => (
+            <span
+              key={s.email}
+              className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text)' }}
+            >
+              {s.name}
+              <button
+                onClick={() => onUnsubscribe(feedbackId, s.email)}
+                className="ml-0.5 leading-none"
+                style={{ color: 'var(--text-muted)', fontSize: 10 }}
+                title="Unsubscribe"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Subscribe form */}
+      {showForm && (
+        <form onSubmit={handleSubscribe} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            required
+            className="text-xs px-2 py-1 rounded"
+            style={{ border: '1px solid var(--border)', outline: 'none', background: 'var(--bg-card)', width: 100 }}
+          />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email"
+            required
+            autoFocus
+            className="text-xs px-2 py-1 rounded flex-1"
+            style={{ border: '1px solid var(--border)', outline: 'none', background: 'var(--bg-card)' }}
+          />
+          <button
+            type="submit"
+            disabled={!email.trim() || !name.trim()}
+            className="text-xs font-medium px-2.5 py-1 rounded"
+            style={{ background: 'var(--accent)', color: '#fff', opacity: !email.trim() || !name.trim() ? 0.4 : 1 }}
+          >
+            Watch
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowForm(false)}
+            className="text-xs"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
 

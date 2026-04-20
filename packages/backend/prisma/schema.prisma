@@ -58,6 +58,7 @@ model Feedback {
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])
   tags           FeedbackTag[]
   comments       Comment[]
+  subscriptions  Subscription[]
 
   @@unique([projectId, idempotencyKey])
   @@index([projectId, createdAt])
@@ -73,6 +74,18 @@ model Comment {
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
   @@index([feedbackId, createdAt])
+}
+
+model Subscription {
+  id         String   @id @default(cuid())
+  feedbackId String
+  email      String
+  name       String
+  createdAt  DateTime @default(now())
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@unique([feedbackId, email])
+  @@index([feedbackId])
 }
 
 model Tag {

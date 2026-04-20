@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { notifySubscribers } from '@/lib/email';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
@@ -11,7 +12,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const { id } = params;
   const body = await req.json();
 
-  // Verify user owns the project this feedback belongs to
   const feedback = await db.feedback.findUnique({ where: { id }, include: { project: { include: { members: true } } } });
   if (!feedback) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -24,37 +24,57 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const update: any = {};
 
-  // Vote
   if (body.vote === 'up') {
     update.votes = { increment: 1 };
   } else if (body.vote === 'down') {
     update.votes = { decrement: 1 };
   }
 
-  // Owner
   if (body.owner !== undefined) {
     update.owner = body.owner || null;
   }
 
-  // Status
   if (body.status !== undefined) {
     const valid = [null, 'in_dev', 'waiting', 'delete'];
     if (!valid.includes(body.status)) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
     }
     update.status = body.status;
-    if (body.status === 'delete') {
-      update.deletedAt = new Date();
-    } else {
-      update.deletedAt = null;
+    update.deletedAt = body.status === 'delete' ? new Date() : null;
+  }
+
+  // Subscribe/unsubscribe
+  if (body.subscribe) {
+    const email = (body.subscribe.email || '').trim();
+    const name = (body.subscribe.name || '').trim();
+    if (email && name) {
+      await db.subscription.upsert({
+        where: { feedbackId_email: { feedbackId: id, email } },
+        create: { feedbackId: id, email, name },
+        update: { name },
+      });
+    }
+  }
+  if (body.unsubscribe) {
+    const email = (body.unsubscribe.email || '').trim();
+    if (email) {
+      await db.subscription.deleteMany({ where: { feedbackId: id, email } });
     }
   }
 
   const updated = await db.feedback.update({ where: { id }, data: update });
-  return NextResponse.json({ id: updated.id, votes: updated.votes, status: updated.status, owner: updated.owner });
+  const subscriptions = await db.subscription.findMany({ where: { feedbackId: id } });
+
+  return NextResponse.json({
+    id: updated.id,
+    votes: updated.votes,
+    status: updated.status,
+    owner: updated.owner,
+    subscriptions: subscriptions.map((s) => ({ email: s.email, name: s.name })),
+  });
 }
 
-// POST — add a comment
+// POST — add a comment + notify subscribers
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) {
@@ -71,8 +91,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: 'Author and body are required' }, { status: 400 });
   }
 
-  // Verify membership
-  const feedback = await db.feedback.findUnique({ where: { id }, include: { project: { include: { members: true } } } });
+  const feedback = await db.feedback.findUnique({
+    where: { id },
+    include: { project: { include: { members: true } }, subscriptions: true },
+  });
   if (!feedback) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
@@ -85,6 +107,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const comment = await db.comment.create({
     data: { feedbackId: id, author, body: commentBody },
   });
+
+  // Fire-and-forget email notifications
+  const feedbackText = (feedback.responses as any)?.primary || '';
+  notifySubscribers(
+    feedback.subscriptions,
+    feedbackText,
+    author,
+    commentBody,
+  ).catch((err) => console.error('Email notification failed:', err));
 
   return NextResponse.json(comment, { status: 201 });
 }
