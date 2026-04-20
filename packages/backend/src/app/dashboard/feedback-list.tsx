@@ -167,11 +167,11 @@ function StatusPill({ id, status, onChange }: { id: string; status: string | nul
               onClick={() => { onChange(id, opt.value); setOpen(false); }}
               className="w-full text-left px-3 py-1.5 text-xs transition-colors"
               style={{
-                color: opt.value && statusColors[opt.value] ? statusColors[opt.value].color : 'var(--text)',
-                background: opt.value === status ? (statusColors[opt.value]?.bg || 'var(--bg)') : 'transparent',
+                color: opt.value ? (statusColors[opt.value]?.color || 'var(--text)') : 'var(--text)',
+                background: opt.value === status ? (opt.value ? statusColors[opt.value]?.bg || 'var(--bg)' : 'var(--bg)') : 'transparent',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = opt.value && statusColors[opt.value] ? statusColors[opt.value].bg : 'var(--bg)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = opt.value === status ? (statusColors[opt.value]?.bg || 'var(--bg)') : 'transparent')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = opt.value ? (statusColors[opt.value]?.bg || 'var(--bg)') : 'var(--bg)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = opt.value === status ? (opt.value ? statusColors[opt.value]?.bg || 'var(--bg)' : 'var(--bg)') : 'transparent')}
             >
               {opt.label}
             </button>
