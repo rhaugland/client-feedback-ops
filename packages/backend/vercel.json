@@ -1,5 +1,4 @@
 {
   "framework": "nextjs",
-  "installCommand": "corepack enable && cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "npx next build"
+  "installCommand": "npm install"
 }
