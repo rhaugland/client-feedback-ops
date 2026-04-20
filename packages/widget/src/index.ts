@@ -75,6 +75,8 @@ export type { Metadata } from './metadata';
 if (typeof document !== 'undefined') {
   const script = document.currentScript as HTMLScriptElement | null;
   if (script?.dataset.key) {
-    init({ key: script.dataset.key });
+    const scriptUrl = new URL(script.src);
+    const apiUrl = scriptUrl.origin;
+    init({ key: script.dataset.key, apiUrl });
   }
 }
