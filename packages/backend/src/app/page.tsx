@@ -1,52 +1,72 @@
-export default function Home() {
+import { redirect } from 'next/navigation';
+import { loginAsAdmin } from '@/lib/auth';
+
+export default function LoginPage() {
+  async function login(formData: FormData) {
+    'use server';
+    const username = formData.get('username') as string;
+    const password = formData.get('password') as string;
+
+    if (!username || !password) return;
+
+    const success = await loginAsAdmin(username, password);
+    if (!success) return;
+
+    redirect('/dashboard');
+  }
+
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-6">
-      <div className="max-w-2xl text-center">
-        <h1
-          className="text-5xl md:text-6xl font-bold mb-6 tracking-tight"
-          style={{ fontFamily: 'var(--font-heading)' }}
-        >
-          Two Cents
-        </h1>
-        <p
-          className="text-xl md:text-2xl mb-10 leading-relaxed"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          Beautiful, actionable feedback — collected in seconds,
-          <br className="hidden md:block" />
-          understood in an instant.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-          <a
-            href="/auth/signup"
-            className="btn-primary px-8 py-3 text-base no-underline"
+    <main className="min-h-screen flex items-center justify-center px-6">
+      <div className="w-full max-w-xs">
+        <div className="mb-8">
+          <span
+            className="text-lg font-semibold tracking-tight"
+            style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)' }}
           >
-            Get Started Free
-          </a>
-          <a
-            href="/auth/login"
-            className="inline-flex items-center justify-center px-8 py-3 text-base font-semibold rounded-lg border transition-all hover:-translate-y-px"
-            style={{
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
-          >
-            Log In
-          </a>
+            Two Cents
+          </span>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+            Log in to your account
+          </p>
         </div>
 
-        {/* Code snippet preview */}
-        <div className="text-left mx-auto max-w-lg">
-          <p
-            className="text-xs font-medium uppercase tracking-wider mb-3 text-center"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            One line to integrate
-          </p>
-          <code className="code-block text-center">
-            {'<script src="https://cdn.twocents.dev/v1/widget.js" data-key="pk_..." />'}
-          </code>
-        </div>
+        <form action={login} className="flex flex-col gap-3">
+          <div>
+            <label
+              htmlFor="username"
+              className="block text-xs font-medium mb-1"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Username
+            </label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              placeholder="admin"
+              required
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-xs font-medium mb-1"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Password"
+              required
+            />
+          </div>
+          <button type="submit" className="btn-primary w-full mt-1">
+            Log in
+          </button>
+        </form>
       </div>
     </main>
   );

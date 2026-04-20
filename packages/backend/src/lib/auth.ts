@@ -1,16 +1,32 @@
 import { SignJWT, jwtVerify } from 'jose';
-import { hash, compare } from 'bcryptjs';
 import { cookies } from 'next/headers';
+import { db } from '@/lib/db';
+import { seedDemoData } from '@/lib/seed';
 
 const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'dev-secret-change-me');
 const COOKIE_NAME = 'tc_session';
 
-export async function hashPassword(password: string): Promise<string> {
-  return hash(password, 12);
-}
+const ADMIN_USERNAME = 'admin';
+const ADMIN_PASSWORD = 'changeme';
 
-export async function verifyPassword(password: string, hashed: string): Promise<boolean> {
-  return compare(password, hashed);
+export async function loginAsAdmin(username: string, password: string): Promise<boolean> {
+  if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
+    return false;
+  }
+
+  // Check if admin user exists
+  let user = await db.user.findUnique({ where: { email: 'admin@twocents.local' } });
+
+  if (!user) {
+    // Create admin user and seed demo data
+    user = await db.user.create({
+      data: { email: 'admin@twocents.local', passwordHash: null },
+    });
+    await seedDemoData(user.id);
+  }
+
+  await createSession(user.id);
+  return true;
 }
 
 export async function createSession(userId: string): Promise<string> {

@@ -1,14 +1,12 @@
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
+import { getSelectedProject } from '@/lib/project';
 
 export default async function SettingsPage() {
   const session = await getSession();
   if (!session) return null;
 
-  const membership = await db.projectMember.findFirst({
-    where: { userId: session.userId },
-    include: { project: true },
-  });
+  const membership = await getSelectedProject(session.userId);
   if (!membership) return (
     <p className="text-center py-12" style={{ color: 'var(--text-muted)' }}>
       No project found.

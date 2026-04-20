@@ -1,14 +1,12 @@
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
+import { getSelectedProject } from '@/lib/project';
 
 export default async function FeedPage() {
   const session = await getSession();
   if (!session) return null;
 
-  const membership = await db.projectMember.findFirst({
-    where: { userId: session.userId },
-    include: { project: true },
-  });
+  const membership = await getSelectedProject(session.userId);
 
   if (!membership) return (
     <div className="text-center py-20">
