@@ -17,6 +17,11 @@ export function renderPanel(
   panel.style[config.position === 'bottom-right' ? 'right' : 'left'] = '20px';
   panel.style.bottom = '72px';
 
+  const heading = document.createElement('div');
+  heading.className = 'tc-heading';
+  heading.textContent = 'Give your 2 cents';
+  panel.appendChild(heading);
+
   let sentiment = 0;
   const followUpContainer = document.createElement('div');
   const submitBtn = document.createElement('button');

@@ -34,7 +34,16 @@ export function buildStyles(theme: ThemeConfig): string {
       pointer-events: none;
     }
     .tc-panel.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
-    .tc-sentiments { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+    .tc-heading {
+      font-size: 15px; font-weight: 600; text-align: center;
+      margin-bottom: 4px;
+    }
+    .tc-sentiment-label {
+      text-align: center; font-size: 12px; font-weight: 500;
+      color: ${theme.accentColor}; min-height: 18px;
+      transition: opacity 0.15s;
+    }
+    .tc-sentiments { display: flex; gap: 8px; justify-content: center; margin: 16px 0 4px; }
     .tc-sentiment-btn {
       width: 40px; height: 40px; border-radius: 50%;
       border: 2px solid transparent; background: none;
