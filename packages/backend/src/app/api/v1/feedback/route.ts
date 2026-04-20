@@ -76,31 +76,37 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
     const text = (feedback.responses as any).primary || '';
     if (!text) return;
 
-    // 1. Categorize
-    const category = await categorizeFeedback(text);
-    await db.feedback.update({ where: { id: feedbackId }, data: { category } });
+    let category: string | undefined;
+    let tagNames: string[] = [];
 
-    // 2. Tag
-    const tagNames = await extractTags(text);
-    for (const name of tagNames) {
-      const tag = await db.tag.upsert({
-        where: { projectId_name: { projectId, name } },
-        create: { projectId, name, feedbackCount: 1 },
-        update: { feedbackCount: { increment: 1 } },
-      });
-      await db.feedbackTag.create({ data: { feedbackId, tagId: tag.id } });
+    // AI processing — skipped entirely if ANTHROPIC_API_KEY is not set
+    if (process.env.ANTHROPIC_API_KEY) {
+      // 1. Categorize
+      category = await categorizeFeedback(text);
+      await db.feedback.update({ where: { id: feedbackId }, data: { category } });
+
+      // 2. Tag
+      tagNames = await extractTags(text);
+      for (const name of tagNames) {
+        const tag = await db.tag.upsert({
+          where: { projectId_name: { projectId, name } },
+          create: { projectId, name, feedbackCount: 1 },
+          update: { feedbackCount: { increment: 1 } },
+        });
+        await db.feedbackTag.create({ data: { feedbackId, tagId: tag.id } });
+      }
+
+      // 3. Dedup
+      await findOrCreateCluster(projectId, feedbackId, text);
     }
 
-    // 3. Dedup
-    await findOrCreateCluster(projectId, feedbackId, text);
-
-    // 4. Webhooks
+    // 4. Webhooks (always run if configured, regardless of AI)
     const urls = (webhookUrls as string[]) || [];
     if (urls.length > 0) {
       const payload = { event: 'feedback.created', feedback: { id: feedbackId, category, tags: tagNames } };
       await dispatchWebhooks(urls, payload, apiKeySecret);
     }
   } catch (err) {
-    console.error('AI processing failed for feedback', feedbackId, err);
+    console.error('Async processing failed for feedback', feedbackId, err);
   }
 }
