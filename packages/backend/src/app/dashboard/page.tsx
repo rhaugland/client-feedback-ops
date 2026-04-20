@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
+import { FeedbackList } from './feedback-list';
 
 export default async function FeedPage() {
   const session = await getSession();
@@ -16,14 +17,32 @@ export default async function FeedPage() {
     </div>
   );
 
-  const feedback = await db.feedback.findMany({
-    where: { projectId: membership.projectId },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-    include: { tags: { include: { tag: true } }, cluster: true },
+  // Clean up items marked "delete" older than 24h
+  await db.feedback.deleteMany({
+    where: {
+      projectId: membership.projectId,
+      status: 'delete',
+      deletedAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    },
   });
 
-  const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
+  const feedback = await db.feedback.findMany({
+    where: { projectId: membership.projectId },
+    orderBy: { votes: 'desc' },
+    take: 50,
+    include: { cluster: true },
+  });
+
+  const serialized = feedback.map((fb) => ({
+    id: fb.id,
+    sentiment: fb.sentiment,
+    category: fb.category,
+    responses: fb.responses as { primary: string },
+    votes: fb.votes,
+    status: fb.status,
+    cluster: fb.cluster ? { count: fb.cluster.count } : null,
+    createdAt: fb.createdAt.toISOString(),
+  }));
 
   return (
     <div>
@@ -35,7 +54,7 @@ export default async function FeedPage() {
           Feedback
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Recent responses from your users.
+          Recent responses from your users, sorted by votes.
         </p>
       </div>
 
@@ -60,50 +79,7 @@ export default async function FeedPage() {
           </a>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {feedback.map((fb) => (
-            <div key={fb.id} className="card p-5 group">
-              <div className="flex items-start justify-between mb-3">
-                <span className="text-2xl leading-none">
-                  {sentimentEmojis[fb.sentiment]}
-                </span>
-                <div className="flex items-center gap-2">
-                  {fb.category && (
-                    <span
-                      className="text-xs font-medium px-2.5 py-0.5 rounded-full"
-                      style={{
-                        background: 'var(--accent-light)',
-                        color: 'var(--accent)',
-                      }}
-                    >
-                      {fb.category}
-                    </span>
-                  )}
-                  {fb.cluster && fb.cluster.count > 1 && (
-                    <span className="badge-cluster">
-                      {fb.cluster.count}x
-                    </span>
-                  )}
-                </div>
-              </div>
-              <p className="text-sm leading-relaxed mb-3" style={{ color: 'var(--text)' }}>
-                {(fb.responses as any).primary}
-              </p>
-              {fb.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  {fb.tags.map((ft) => (
-                    <span key={ft.tagId} className="tag-pill">
-                      {ft.tag.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {new Date(fb.createdAt).toLocaleString()}
-              </p>
-            </div>
-          ))}
-        </div>
+        <FeedbackList initialFeedback={serialized} />
       )}
     </div>
   );

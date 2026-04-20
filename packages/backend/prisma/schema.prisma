@@ -49,6 +49,9 @@ model Feedback {
   screenshotUrl  String?
   idempotencyKey String?
   clusterId      String?
+  votes          Int           @default(0)
+  status         String?       // "in_dev", "waiting", "delete"
+  deletedAt      DateTime?     // set when status becomes "delete", removed after 24h
   createdAt      DateTime      @default(now())
   project        Project       @relation(fields: [projectId], references: [id])
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])

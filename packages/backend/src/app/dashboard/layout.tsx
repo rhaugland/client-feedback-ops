@@ -43,7 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
           <nav className="flex items-center gap-1">
             <a href="/dashboard" className="nav-link">
-              Feed
+              Feedback
             </a>
             <a href="/dashboard/trends" className="nav-link">
               Trends
