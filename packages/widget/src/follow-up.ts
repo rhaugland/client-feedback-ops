@@ -7,7 +7,10 @@ export function getFollowUpQuestions(sentiment: number): FollowUpQuestions {
   if (sentiment <= 2) {
     return { primary: 'What went wrong?', secondary: 'What were you trying to do?' };
   }
-  if (sentiment >= 4) {
+  if (sentiment === 5) {
+    return { primary: 'What did you love?' };
+  }
+  if (sentiment === 4) {
     return { primary: 'What did you enjoy?' };
   }
   return { primary: "What's on your mind?" };

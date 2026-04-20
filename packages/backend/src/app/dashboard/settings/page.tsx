@@ -53,6 +53,16 @@ export default async function WidgetPage() {
         <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
           Feedback submitted here goes to your <strong>{project.name}</strong> project — it&apos;s real data, not a simulation.
         </p>
+        <div
+          className="flex items-center gap-2 mt-3 px-3 py-2 rounded-lg text-xs"
+          style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
+            <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M7 4.5v3M7 9.5v.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          This preview uses demo branding. In production, the widget automatically matches your app&apos;s fonts, colors, and accent theme.
+        </div>
       </section>
 
       {/* Step-by-step walkthrough */}
