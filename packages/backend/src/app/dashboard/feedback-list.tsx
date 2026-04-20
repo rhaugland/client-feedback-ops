@@ -215,13 +215,15 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                   <span className="text-2xl leading-none">
                     {sentimentEmojis[fb.sentiment]}
                   </span>
-                  <div className="flex items-center gap-2">
-                    {fb.cluster && fb.cluster.count > 1 && (
-                      <span className="badge-cluster">
-                        {fb.cluster.count}x duplicate
-                      </span>
-                    )}
-                    <StatusPill id={fb.id} status={fb.status} onChange={setStatus} />
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex items-center gap-2">
+                      {fb.cluster && fb.cluster.count > 1 && (
+                        <span className="badge-cluster">
+                          {fb.cluster.count}x duplicate
+                        </span>
+                      )}
+                      <StatusPill id={fb.id} status={fb.status} onChange={setStatus} />
+                    </div>
                     <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />
                   </div>
                 </div>
@@ -229,10 +231,6 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                   {fb.responses.primary}
                 </p>
                 <div className="flex items-center gap-3 mt-2">
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {new Date(fb.createdAt).toLocaleString()}
-                  </span>
-                  <span style={{ flex: 1 }} />
                   <button
                     onClick={() => setExpandedId(expandedId === fb.id ? null : fb.id)}
                     className="text-xs flex items-center gap-1"
@@ -243,6 +241,10 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                     </svg>
                     {fb.comments.length > 0 ? `${fb.comments.length} comment${fb.comments.length !== 1 ? 's' : ''}` : 'Comment'}
                   </button>
+                  <span style={{ flex: 1 }} />
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {new Date(fb.createdAt).toLocaleString()}
+                  </span>
                 </div>
               </div>
             </div>
