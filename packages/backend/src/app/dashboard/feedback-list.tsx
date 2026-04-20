@@ -222,13 +222,17 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                       </span>
                     )}
                     <StatusPill id={fb.id} status={fb.status} onChange={setStatus} />
+                    <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />
                   </div>
                 </div>
                 <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
                   {fb.responses.primary}
                 </p>
                 <div className="flex items-center gap-3 mt-2">
-                  <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {new Date(fb.createdAt).toLocaleString()}
+                  </span>
+                  <span style={{ flex: 1 }} />
                   <button
                     onClick={() => setExpandedId(expandedId === fb.id ? null : fb.id)}
                     className="text-xs flex items-center gap-1"
@@ -239,9 +243,6 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                     </svg>
                     {fb.comments.length > 0 ? `${fb.comments.length} comment${fb.comments.length !== 1 ? 's' : ''}` : 'Comment'}
                   </button>
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {new Date(fb.createdAt).toLocaleString()}
-                  </span>
                 </div>
               </div>
             </div>
