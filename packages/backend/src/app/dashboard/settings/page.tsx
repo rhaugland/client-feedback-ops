@@ -1,8 +1,7 @@
-import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
 
-export default async function SettingsPage() {
+export default async function WidgetPage() {
   const session = await getSession();
   if (!session) return null;
 
@@ -14,7 +13,6 @@ export default async function SettingsPage() {
   );
 
   const project = membership.project;
-  const webhookUrls = (project.webhookUrls as string[]) || [];
 
   return (
     <div>
@@ -23,31 +21,169 @@ export default async function SettingsPage() {
           className="text-3xl font-bold mb-2"
           style={{ fontFamily: 'var(--font-heading)' }}
         >
-          Settings
+          Widget
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Manage your project configuration and integrations.
+          Add the Two Cents feedback widget to your app in under 2 minutes.
         </p>
       </div>
 
-      {/* API Keys */}
+      {/* Live Preview */}
+      <section className="mb-10">
+        <h2
+          className="text-lg font-semibold mb-2"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Live Preview
+        </h2>
+        <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
+          This is exactly what your users see. Click the chat bubble to walk through the feedback flow.
+        </p>
+        <div
+          className="card overflow-hidden"
+          style={{ borderRadius: 'var(--radius-card)' }}
+        >
+          <iframe
+            src="/dashboard/settings/preview"
+            className="w-full border-0"
+            style={{ height: 480, background: '#f8f8f6' }}
+            title="Widget preview"
+          />
+        </div>
+        <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+          Feedback submitted here goes to your <strong>{project.name}</strong> project — it&apos;s real data, not a simulation.
+        </p>
+      </section>
+
+      {/* Step-by-step walkthrough */}
+      <section className="mb-10">
+        <h2
+          className="text-lg font-semibold mb-6"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Setup Guide
+        </h2>
+
+        <div className="flex flex-col gap-6">
+          {/* Step 1 */}
+          <div className="flex gap-4">
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
+              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+            >
+              1
+            </div>
+            <div className="flex-1">
+              <h3 className="text-sm font-semibold mb-2">Copy the snippet</h3>
+              <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
+                Add this single script tag before your closing <code style={{ background: 'var(--bg)', padding: '1px 5px', borderRadius: 4, fontSize: '0.8rem' }}>&lt;/body&gt;</code> tag. That&apos;s it — no build step, no npm install.
+              </p>
+              <code className="code-block">
+{`<script
+  src="${process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'}/v1/widget.js"
+  data-key="${project.apiKeyPublic}"
+></script>`}
+              </code>
+            </div>
+          </div>
+
+          {/* Step 2 */}
+          <div className="flex gap-4">
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
+              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+            >
+              2
+            </div>
+            <div className="flex-1">
+              <h3 className="text-sm font-semibold mb-2">What your users see</h3>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                A small chat bubble appears in the bottom-right corner after 3 seconds. When clicked, it opens a panel where users:
+              </p>
+              <ol className="text-sm mt-2 flex flex-col gap-1.5" style={{ color: 'var(--text-muted)', paddingLeft: '1.25rem', listStyle: 'decimal' }}>
+                <li>Pick a sentiment (from angry to delighted)</li>
+                <li>Get a contextual follow-up question based on their sentiment</li>
+                <li>Type their response and hit Send</li>
+              </ol>
+              <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>
+                The whole flow takes under 15 seconds. No signup, no friction.
+              </p>
+            </div>
+          </div>
+
+          {/* Step 3 */}
+          <div className="flex gap-4">
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
+              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+            >
+              3
+            </div>
+            <div className="flex-1">
+              <h3 className="text-sm font-semibold mb-2">What happens next</h3>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                Each submission is automatically processed:
+              </p>
+              <ul className="text-sm mt-2 flex flex-col gap-1.5" style={{ color: 'var(--text-muted)', paddingLeft: '1.25rem', listStyle: 'disc' }}>
+                <li><strong style={{ color: 'var(--text)' }}>Categorized</strong> — AI labels it as a bug, feature request, praise, UX issue, or question</li>
+                <li><strong style={{ color: 'var(--text)' }}>Tagged</strong> — Key topics are extracted automatically</li>
+                <li><strong style={{ color: 'var(--text)' }}>Deduplicated</strong> — Similar feedback is clustered together</li>
+                <li><strong style={{ color: 'var(--text)' }}>Ranked</strong> — Your team votes to surface what matters most</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Step 4 */}
+          <div className="flex gap-4">
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
+              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+            >
+              4
+            </div>
+            <div className="flex-1">
+              <h3 className="text-sm font-semibold mb-2">Advanced options</h3>
+              <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
+                For more control, initialize the widget via JavaScript instead of the script tag:
+              </p>
+              <code className="code-block">
+{`<script src="${process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'}/v1/widget.js"></script>
+<script>
+  TwoCents.init({
+    key: "${project.apiKeyPublic}",
+    apiUrl: "${process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'}",
+    position: "bottom-right",  // or "bottom-left"
+    delay: 3000,               // ms before bubble appears
+    theme: {
+      accentColor: "#1A7F6D",
+      radius: "8px"
+    }
+  });
+</script>`}
+              </code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* API Keys (collapsed section) */}
       <section className="mb-10">
         <h2
           className="text-lg font-semibold mb-4"
           style={{ fontFamily: 'var(--font-heading)' }}
         >
-          API Keys
+          Your Keys
         </h2>
-        <div className="card p-6 flex flex-col gap-5">
+        <div className="card p-5 flex flex-col gap-4">
           <div>
             <label
-              className="block text-xs font-medium uppercase tracking-wider mb-2"
+              className="block text-xs font-medium uppercase tracking-wider mb-1.5"
               style={{ color: 'var(--text-muted)' }}
             >
-              Public Key (for widget)
+              Public Key
             </label>
             <div
-              className="px-4 py-3 rounded-lg font-mono text-sm select-all"
+              className="px-3.5 py-2.5 rounded-lg font-mono text-sm select-all"
               style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
             >
               {project.apiKeyPublic}
@@ -55,80 +191,18 @@ export default async function SettingsPage() {
           </div>
           <div>
             <label
-              className="block text-xs font-medium uppercase tracking-wider mb-2"
+              className="block text-xs font-medium uppercase tracking-wider mb-1.5"
               style={{ color: 'var(--text-muted)' }}
             >
-              Secret Key (for webhooks)
+              Secret Key
             </label>
             <div
-              className="px-4 py-3 rounded-lg font-mono text-sm select-all"
+              className="px-3.5 py-2.5 rounded-lg font-mono text-sm select-all"
               style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
             >
               {project.apiKeySecret}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Widget Integration */}
-      <section className="mb-10">
-        <h2
-          className="text-lg font-semibold mb-4"
-          style={{ fontFamily: 'var(--font-heading)' }}
-        >
-          Widget Integration
-        </h2>
-        <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
-          Add this snippet to your app to start collecting feedback:
-        </p>
-        <code className="code-block">
-          {`<script src="https://cdn.twocents.dev/v1/widget.js" data-key="${project.apiKeyPublic}"></script>`}
-        </code>
-      </section>
-
-      {/* Webhooks */}
-      <section className="mb-10">
-        <h2
-          className="text-lg font-semibold mb-4"
-          style={{ fontFamily: 'var(--font-heading)' }}
-        >
-          Webhooks
-        </h2>
-        {webhookUrls.length === 0 ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              No webhooks configured yet.
-            </p>
-          </div>
-        ) : (
-          <div className="card overflow-hidden">
-            {webhookUrls.map((url, i) => (
-              <div
-                key={i}
-                className="px-5 py-3.5 font-mono text-sm"
-                style={{
-                  borderBottom: i < webhookUrls.length - 1 ? '1px solid var(--border)' : 'none',
-                }}
-              >
-                {url}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Data Retention */}
-      <section>
-        <h2
-          className="text-lg font-semibold mb-4"
-          style={{ fontFamily: 'var(--font-heading)' }}
-        >
-          Data Retention
-        </h2>
-        <div className="card p-6">
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Feedback older than <span className="font-semibold" style={{ color: 'var(--text)' }}>{project.retention} days</span> is automatically deleted.
-          </p>
         </div>
       </section>
     </div>

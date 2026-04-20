@@ -49,7 +49,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               Trends
             </a>
             <a href="/dashboard/settings" className="nav-link">
-              Settings
+              Widget
             </a>
           </nav>
         </div>
