@@ -8,7 +8,11 @@ export default async function TrendsPage() {
   const membership = await db.projectMember.findFirst({
     where: { userId: session.userId },
   });
-  if (!membership) return <p>No project found.</p>;
+  if (!membership) return (
+    <p className="text-center py-12" style={{ color: 'var(--text-muted)' }}>
+      No project found.
+    </p>
+  );
 
   const projectId = membership.projectId;
 
@@ -34,39 +38,118 @@ export default async function TrendsPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 24, marginBottom: 24 }}>Trends</h1>
-
-      <div style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>Total Feedback: {totalCount}</h2>
+      <div className="mb-10">
+        <h1
+          className="text-3xl font-bold mb-2"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Trends
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Patterns and insights from your feedback.
+        </p>
       </div>
 
-      <div style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>Sentiment Distribution</h2>
-        <div style={{ display: 'flex', gap: 16 }}>
-          {sentimentCounts.map((s) => (
-            <div key={s.sentiment} style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 24 }}>{sentimentEmojis[s.sentiment]}</div>
-              <div style={{ fontSize: 14, fontWeight: 'bold' }}>{s._count}</div>
-            </div>
-          ))}
+      {/* Stats row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+        <div className="card p-6 text-center">
+          <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+            Total Feedback
+          </p>
+          <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--accent)' }}>
+            {totalCount}
+          </p>
+        </div>
+        <div className="card p-6 text-center">
+          <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+            Sentiments Tracked
+          </p>
+          <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--accent)' }}>
+            {sentimentCounts.length}
+          </p>
+        </div>
+        <div className="card p-6 text-center">
+          <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+            Tags Identified
+          </p>
+          <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--accent)' }}>
+            {topTags.length}
+          </p>
         </div>
       </div>
 
-      <div>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>Top Tags</h2>
+      {/* Sentiment Distribution */}
+      <section className="mb-10">
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Sentiment Distribution
+        </h2>
+        <div className="card p-6">
+          <div className="flex items-end justify-center gap-6">
+            {sentimentCounts.map((s) => (
+              <div key={s.sentiment} className="flex flex-col items-center gap-2">
+                <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                  {s._count}
+                </span>
+                <div
+                  className="w-12 rounded-t-md transition-all"
+                  style={{
+                    height: `${Math.max(24, (s._count / totalCount) * 120)}px`,
+                    background: 'var(--accent-light)',
+                    border: '1px solid var(--accent)',
+                    borderBottom: 'none',
+                  }}
+                />
+                <span className="text-2xl">{sentimentEmojis[s.sentiment]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Top Tags */}
+      <section>
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Top Tags
+        </h2>
         {topTags.length === 0 ? (
-          <p style={{ color: '#666' }}>No tags yet.</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No tags yet.</p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {topTags.map((tag) => (
-              <div key={tag.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#f9f9f9', borderRadius: 6 }}>
-                <span>{tag.name}</span>
-                <span style={{ color: '#666' }}>{tag.feedbackCount}</span>
+          <div className="card overflow-hidden">
+            {topTags.map((tag, i) => (
+              <div
+                key={tag.id}
+                className="flex items-center justify-between px-5 py-3.5 transition-colors"
+                style={{
+                  borderBottom: i < topTags.length - 1 ? '1px solid var(--border)' : 'none',
+                  background: i === 0 ? 'var(--accent-light)' : undefined,
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="text-xs font-bold w-6 text-center"
+                    style={{ color: i === 0 ? 'var(--accent)' : 'var(--text-muted)' }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="text-sm font-medium">{tag.name}</span>
+                </div>
+                <span
+                  className="text-sm font-semibold tabular-nums"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  {tag.feedbackCount}
+                </span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

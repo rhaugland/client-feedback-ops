@@ -9,53 +9,129 @@ export default async function SettingsPage() {
     where: { userId: session.userId },
     include: { project: true },
   });
-  if (!membership) return <p>No project found.</p>;
+  if (!membership) return (
+    <p className="text-center py-12" style={{ color: 'var(--text-muted)' }}>
+      No project found.
+    </p>
+  );
 
   const project = membership.project;
   const webhookUrls = (project.webhookUrls as string[]) || [];
 
   return (
     <div>
-      <h1 style={{ fontSize: 24, marginBottom: 24 }}>Project Settings</h1>
+      <div className="mb-10">
+        <h1
+          className="text-3xl font-bold mb-2"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Settings
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Manage your project configuration and integrations.
+        </p>
+      </div>
 
-      <section style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>API Keys</h2>
-        <div style={{ background: '#f9f9f9', padding: 16, borderRadius: 8 }}>
-          <div style={{ marginBottom: 12 }}>
-            <label style={{ fontSize: 12, color: '#666' }}>Public Key (for widget)</label>
-            <code style={{ display: 'block', padding: 8, background: '#fff', borderRadius: 4, fontSize: 13 }}>{project.apiKeyPublic}</code>
+      {/* API Keys */}
+      <section className="mb-10">
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          API Keys
+        </h2>
+        <div className="card p-6 flex flex-col gap-5">
+          <div>
+            <label
+              className="block text-xs font-medium uppercase tracking-wider mb-2"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Public Key (for widget)
+            </label>
+            <div
+              className="px-4 py-3 rounded-lg font-mono text-sm select-all"
+              style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
+            >
+              {project.apiKeyPublic}
+            </div>
           </div>
           <div>
-            <label style={{ fontSize: 12, color: '#666' }}>Secret Key (for webhooks)</label>
-            <code style={{ display: 'block', padding: 8, background: '#fff', borderRadius: 4, fontSize: 13 }}>{project.apiKeySecret}</code>
+            <label
+              className="block text-xs font-medium uppercase tracking-wider mb-2"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Secret Key (for webhooks)
+            </label>
+            <div
+              className="px-4 py-3 rounded-lg font-mono text-sm select-all"
+              style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
+            >
+              {project.apiKeySecret}
+            </div>
           </div>
         </div>
       </section>
 
-      <section style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>Widget Integration</h2>
-        <p style={{ fontSize: 14, marginBottom: 8 }}>Add this to your app:</p>
-        <code style={{ display: 'block', padding: 12, background: '#1a1a2e', color: '#e0e0e0', borderRadius: 8, fontSize: 13 }}>
+      {/* Widget Integration */}
+      <section className="mb-10">
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Widget Integration
+        </h2>
+        <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
+          Add this snippet to your app to start collecting feedback:
+        </p>
+        <code className="code-block">
           {`<script src="https://cdn.twocents.dev/v1/widget.js" data-key="${project.apiKeyPublic}"></script>`}
         </code>
       </section>
 
-      <section style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>Webhooks</h2>
+      {/* Webhooks */}
+      <section className="mb-10">
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Webhooks
+        </h2>
         {webhookUrls.length === 0 ? (
-          <p style={{ color: '#666', fontSize: 14 }}>No webhooks configured.</p>
+          <div className="card p-6 text-center">
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              No webhooks configured yet.
+            </p>
+          </div>
         ) : (
-          <ul style={{ listStyle: 'none', padding: 0 }}>
+          <div className="card overflow-hidden">
             {webhookUrls.map((url, i) => (
-              <li key={i} style={{ padding: '8px 0', borderBottom: '1px solid #eee', fontSize: 14 }}>{url}</li>
+              <div
+                key={i}
+                className="px-5 py-3.5 font-mono text-sm"
+                style={{
+                  borderBottom: i < webhookUrls.length - 1 ? '1px solid var(--border)' : 'none',
+                }}
+              >
+                {url}
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
+      {/* Data Retention */}
       <section>
-        <h2 style={{ fontSize: 16, marginBottom: 12 }}>Data Retention</h2>
-        <p style={{ fontSize: 14, color: '#666' }}>Feedback older than {project.retention} days is automatically deleted.</p>
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Data Retention
+        </h2>
+        <div className="card p-6">
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Feedback older than <span className="font-semibold" style={{ color: 'var(--text)' }}>{project.retention} days</span> is automatically deleted.
+          </p>
+        </div>
       </section>
     </div>
   );

@@ -6,13 +6,41 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!session) redirect('/auth/login');
 
   return (
-    <div style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 16px' }}>
-      <nav style={{ display: 'flex', gap: 16, marginBottom: 32, borderBottom: '1px solid #eee', paddingBottom: 16 }}>
-        <a href="/dashboard" style={{ fontWeight: 'bold' }}>Feed</a>
-        <a href="/dashboard/trends">Trends</a>
-        <a href="/dashboard/settings">Settings</a>
-      </nav>
-      {children}
+    <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
+      {/* Navigation */}
+      <header
+        className="sticky top-0 z-50 backdrop-blur-sm"
+        style={{
+          background: 'rgba(250, 248, 245, 0.85)',
+          borderBottom: '1px solid var(--border)',
+        }}
+      >
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+          <a
+            href="/dashboard"
+            className="text-xl font-bold tracking-tight no-underline"
+            style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)' }}
+          >
+            Two Cents
+          </a>
+          <nav className="flex items-center gap-1">
+            <a href="/dashboard" className="nav-link">
+              Feed
+            </a>
+            <a href="/dashboard/trends" className="nav-link">
+              Trends
+            </a>
+            <a href="/dashboard/settings" className="nav-link">
+              Settings
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      {/* Content */}
+      <main className="max-w-5xl mx-auto px-6 py-10">
+        {children}
+      </main>
     </div>
   );
 }

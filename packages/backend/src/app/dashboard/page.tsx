@@ -10,7 +10,13 @@ export default async function FeedPage() {
     include: { project: true },
   });
 
-  if (!membership) return <p>No project found. Create one to get started.</p>;
+  if (!membership) return (
+    <div className="text-center py-20">
+      <p className="text-lg" style={{ color: 'var(--text-muted)' }}>
+        No project found. Create one to get started.
+      </p>
+    </div>
+  );
 
   const feedback = await db.feedback.findMany({
     where: { projectId: membership.projectId },
@@ -19,37 +25,84 @@ export default async function FeedPage() {
     include: { tags: { include: { tag: true } }, cluster: true },
   });
 
-  const sentimentEmojis = ['', '😤', '😕', '😐', '🙂', '😍'];
+  const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
 
   return (
     <div>
-      <h1 style={{ fontSize: 24, marginBottom: 16 }}>Feedback Feed</h1>
+      <div className="mb-8">
+        <h1
+          className="text-3xl font-bold mb-2"
+          style={{ fontFamily: 'var(--font-heading)' }}
+        >
+          Feedback
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Recent responses from your users.
+        </p>
+      </div>
+
       {feedback.length === 0 ? (
-        <p style={{ color: '#666' }}>No feedback yet. Add the widget to your app to start collecting.</p>
+        <div className="card p-12 text-center">
+          <div className="text-4xl mb-4">💬</div>
+          <h2
+            className="text-xl font-semibold mb-2"
+            style={{ fontFamily: 'var(--font-heading)' }}
+          >
+            No feedback yet
+          </h2>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+            Add the Two Cents widget to your app and feedback will start appearing here in real time.
+          </p>
+          <a
+            href="/dashboard/settings"
+            className="inline-block mt-6 text-sm font-medium"
+            style={{ color: 'var(--accent)' }}
+          >
+            View integration guide &rarr;
+          </a>
+        </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="flex flex-col gap-3">
           {feedback.map((fb) => (
-            <div key={fb.id} style={{ border: '1px solid #eee', borderRadius: 8, padding: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 20 }}>{sentimentEmojis[fb.sentiment]}</span>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {fb.category && <span style={{ fontSize: 12, background: '#f0f0f0', padding: '2px 8px', borderRadius: 4 }}>{fb.category}</span>}
+            <div key={fb.id} className="card p-5 group">
+              <div className="flex items-start justify-between mb-3">
+                <span className="text-2xl leading-none">
+                  {sentimentEmojis[fb.sentiment]}
+                </span>
+                <div className="flex items-center gap-2">
+                  {fb.category && (
+                    <span
+                      className="text-xs font-medium px-2.5 py-0.5 rounded-full"
+                      style={{
+                        background: 'var(--accent-light)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      {fb.category}
+                    </span>
+                  )}
                   {fb.cluster && fb.cluster.count > 1 && (
-                    <span style={{ fontSize: 12, background: '#e8f4ff', padding: '2px 8px', borderRadius: 4 }}>{fb.cluster.count}x</span>
+                    <span className="badge-cluster">
+                      {fb.cluster.count}x
+                    </span>
                   )}
                 </div>
               </div>
-              <p style={{ fontSize: 14 }}>{(fb.responses as any).primary}</p>
+              <p className="text-sm leading-relaxed mb-3" style={{ color: 'var(--text)' }}>
+                {(fb.responses as any).primary}
+              </p>
               {fb.tags.length > 0 && (
-                <div style={{ marginTop: 8, display: 'flex', gap: 4 }}>
+                <div className="flex flex-wrap gap-1.5 mb-3">
                   {fb.tags.map((ft) => (
-                    <span key={ft.tagId} style={{ fontSize: 11, color: '#4F46E5', background: '#f0f0ff', padding: '1px 6px', borderRadius: 3 }}>
+                    <span key={ft.tagId} className="tag-pill">
                       {ft.tag.name}
                     </span>
                   ))}
                 </div>
               )}
-              <p style={{ fontSize: 11, color: '#999', marginTop: 8 }}>{new Date(fb.createdAt).toLocaleString()}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {new Date(fb.createdAt).toLocaleString()}
+              </p>
             </div>
           ))}
         </div>
