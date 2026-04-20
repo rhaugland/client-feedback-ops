@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cd packages/backend && npx prisma generate && npx next build",
+  "outputDirectory": "packages/backend/.next",
+  "installCommand": "pnpm install",
+  "framework": "nextjs"
+}

@@ -1,3 +1,4 @@
 .env
 .next
 next-env.d.ts\ntsconfig.tsbuildinfo\n.env
+.vercel
