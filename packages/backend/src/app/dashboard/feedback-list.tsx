@@ -30,10 +30,17 @@ const statusColors: Record<string, { bg: string; color: string }> = {
 
 export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackItem[] }) {
   const [items, setItems] = useState(initialFeedback);
+  const [filterStatus, setFilterStatus] = useState<string | null>(null);
+  const [filterCategory, setFilterCategory] = useState<string | null>(null);
 
-  const sorted = [...items]
-    .filter((fb) => fb.status !== 'delete' || (fb.status === 'delete' && true)) // show delete items with visual indicator
-    .sort((a, b) => b.votes - a.votes);
+  // Derive unique categories from items
+  const categories = Array.from(new Set(items.map((fb) => fb.category).filter(Boolean))) as string[];
+
+  const filtered = items
+    .filter((fb) => !filterStatus || fb.status === filterStatus)
+    .filter((fb) => !filterCategory || fb.category === filterCategory);
+
+  const sorted = [...filtered].sort((a, b) => b.votes - a.votes);
 
   async function vote(id: string, direction: 'up' | 'down') {
     const res = await fetch(`/api/v1/feedback/${id}`, {
@@ -61,6 +68,59 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Filter:</span>
+
+        {/* Status filters */}
+        {(['waiting', 'in_dev', 'delete'] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => setFilterStatus(filterStatus === s ? null : s)}
+            className="text-xs font-medium px-2.5 py-1 rounded-full transition-all"
+            style={{
+              background: filterStatus === s ? statusColors[s].bg : 'transparent',
+              color: filterStatus === s ? statusColors[s].color : 'var(--text-muted)',
+              border: `1px solid ${filterStatus === s ? statusColors[s].color + '40' : 'var(--border)'}`,
+            }}
+          >
+            {s === 'in_dev' ? 'In Dev' : s === 'waiting' ? 'Waiting' : 'Delete'}
+          </button>
+        ))}
+
+        {/* Divider */}
+        {categories.length > 0 && (
+          <span style={{ width: 1, height: 16, background: 'var(--border)', margin: '0 4px' }} />
+        )}
+
+        {/* Category filters */}
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setFilterCategory(filterCategory === cat ? null : cat)}
+            className="text-xs font-medium px-2.5 py-1 rounded-full transition-all"
+            style={{
+              background: filterCategory === cat ? 'var(--accent-light)' : 'transparent',
+              color: filterCategory === cat ? 'var(--accent)' : 'var(--text-muted)',
+              border: `1px solid ${filterCategory === cat ? 'var(--accent)' + '40' : 'var(--border)'}`,
+            }}
+          >
+            {cat.replace('_', ' ')}
+          </button>
+        ))}
+
+        {/* Clear */}
+        {(filterStatus || filterCategory) && (
+          <button
+            onClick={() => { setFilterStatus(null); setFilterCategory(null); }}
+            className="text-xs px-2 py-1 rounded-full"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {sorted.map((fb) => (
         <div
           key={fb.id}
