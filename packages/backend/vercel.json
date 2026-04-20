@@ -1,4 +1,4 @@
 {
   "framework": "nextjs",
-  "installCommand": "corepack disable && npm install"
+  "installCommand": "npx npm@latest install"
 }
