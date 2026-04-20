@@ -45,10 +45,15 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
     });
     config.onSubmit?.(data);
     panel.close();
+    isOpen = false;
     showThankYou(root);
   });
 
-  renderTrigger(root, config, () => panel.open());
+  let isOpen = false;
+  renderTrigger(root, config, () => {
+    if (isOpen) { panel.close(); isOpen = false; }
+    else { panel.open(); isOpen = true; }
+  });
 
   return {
     open: () => panel.open(),
