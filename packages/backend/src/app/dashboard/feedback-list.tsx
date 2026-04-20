@@ -2,6 +2,13 @@
 
 import { useState } from 'react';
 
+interface CommentItem {
+  id: string;
+  author: string;
+  body: string;
+  createdAt: string;
+}
+
 interface FeedbackItem {
   id: string;
   sentiment: number;
@@ -9,7 +16,9 @@ interface FeedbackItem {
   responses: { primary: string };
   votes: number;
   status: string | null;
+  owner: string | null;
   cluster: { count: number } | null;
+  comments: CommentItem[];
   createdAt: string;
 }
 
@@ -32,8 +41,8 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
   const [items, setItems] = useState(initialFeedback);
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // Derive unique categories from items
   const categories = Array.from(new Set(items.map((fb) => fb.category).filter(Boolean))) as string[];
 
   const filtered = items
@@ -66,13 +75,38 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
     }
   }
 
+  async function setOwner(id: string, owner: string) {
+    const res = await fetch(`/api/v1/feedback/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ owner }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setItems((prev) => prev.map((fb) => (fb.id === id ? { ...fb, owner: data.owner } : fb)));
+    }
+  }
+
+  async function addComment(id: string, author: string, body: string) {
+    const res = await fetch(`/api/v1/feedback/${id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ author, body }),
+    });
+    if (res.ok) {
+      const comment = await res.json();
+      setItems((prev) => prev.map((fb) =>
+        fb.id === id ? { ...fb, comments: [...fb.comments, comment] } : fb
+      ));
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {/* Filter bar */}
       <div className="flex flex-wrap items-center gap-2 mb-2">
         <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Filter:</span>
 
-        {/* Status filters */}
         {(['waiting', 'in_dev', 'delete'] as const).map((s) => (
           <button
             key={s}
@@ -88,12 +122,10 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
           </button>
         ))}
 
-        {/* Divider */}
         {categories.length > 0 && (
           <span style={{ width: 1, height: 16, background: 'var(--border)', margin: '0 4px' }} />
         )}
 
-        {/* Category filters */}
         {categories.map((cat) => (
           <button
             key={cat}
@@ -109,7 +141,6 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
           </button>
         ))}
 
-        {/* Clear */}
         {(filterStatus || filterCategory) && (
           <button
             onClick={() => { setFilterStatus(null); setFilterCategory(null); }}
@@ -125,11 +156,7 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
       {filterStatus === 'delete' && sorted.length > 0 && (
         <div
           className="rounded-lg px-4 py-3 flex items-center gap-3 text-sm"
-          style={{
-            background: '#FEE2E2',
-            border: '1px solid #FECACA',
-            color: '#991B1B',
-          }}
+          style={{ background: '#FEE2E2', border: '1px solid #FECACA', color: '#991B1B' }}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
             <path d="M8 1.5L1 14h14L8 1.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -142,72 +169,235 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
       {sorted.map((fb) => (
         <div
           key={fb.id}
-          className="card p-5"
+          className="card"
           style={{
             opacity: fb.status === 'delete' ? 0.5 : 1,
             transition: 'opacity 0.2s',
           }}
         >
-          <div className="flex items-start gap-4">
-            {/* Vote column */}
-            <div className="flex flex-col items-center gap-0.5 pt-0.5" style={{ minWidth: 36 }}>
-              <button
-                onClick={() => vote(fb.id, 'up')}
-                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
-                style={{ color: 'var(--text-muted)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M7 3L3 8H11L7 3Z" fill="currentColor" />
-                </svg>
-              </button>
-              <span
-                className="text-sm font-semibold tabular-nums"
-                style={{ color: fb.votes > 0 ? 'var(--accent)' : fb.votes < 0 ? '#DC2626' : 'var(--text-muted)' }}
-              >
-                {fb.votes}
-              </span>
-              <button
-                onClick={() => vote(fb.id, 'down')}
-                className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
-                style={{ color: 'var(--text-muted)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#FEE2E2')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M7 11L3 6H11L7 11Z" fill="currentColor" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between mb-2">
-                <span className="text-2xl leading-none">
-                  {sentimentEmojis[fb.sentiment]}
+          <div className="p-5">
+            <div className="flex items-start gap-4">
+              {/* Vote column */}
+              <div className="flex flex-col items-center gap-0.5 pt-0.5" style={{ minWidth: 36 }}>
+                <button
+                  onClick={() => vote(fb.id, 'up')}
+                  className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M7 3L3 8H11L7 3Z" fill="currentColor" />
+                  </svg>
+                </button>
+                <span
+                  className="text-sm font-semibold tabular-nums"
+                  style={{ color: fb.votes > 0 ? 'var(--accent)' : fb.votes < 0 ? '#DC2626' : 'var(--text-muted)' }}
+                >
+                  {fb.votes}
                 </span>
-                <div className="flex items-center gap-2">
-                  {fb.cluster && fb.cluster.count > 1 && (
-                    <span className="badge-cluster">
-                      {fb.cluster.count}x duplicate
-                    </span>
-                  )}
-                  {/* Status selector */}
-                  <StatusPill id={fb.id} status={fb.status} onChange={setStatus} />
+                <button
+                  onClick={() => vote(fb.id, 'down')}
+                  className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = '#FEE2E2')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M7 11L3 6H11L7 11Z" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between mb-2">
+                  <span className="text-2xl leading-none">
+                    {sentimentEmojis[fb.sentiment]}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {fb.cluster && fb.cluster.count > 1 && (
+                      <span className="badge-cluster">
+                        {fb.cluster.count}x duplicate
+                      </span>
+                    )}
+                    <StatusPill id={fb.id} status={fb.status} onChange={setStatus} />
+                  </div>
+                </div>
+                <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
+                  {fb.responses.primary}
+                </p>
+                <div className="flex items-center gap-3 mt-2">
+                  <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />
+                  <button
+                    onClick={() => setExpandedId(expandedId === fb.id ? null : fb.id)}
+                    className="text-xs flex items-center gap-1"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                      <path d="M1.5 3.5h9M1.5 6h6M1.5 8.5h4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    </svg>
+                    {fb.comments.length > 0 ? `${fb.comments.length} comment${fb.comments.length !== 1 ? 's' : ''}` : 'Comment'}
+                  </button>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {new Date(fb.createdAt).toLocaleString()}
+                  </span>
                 </div>
               </div>
-              <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
-                {fb.responses.primary}
-              </p>
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {new Date(fb.createdAt).toLocaleString()}
-              </p>
             </div>
           </div>
+
+          {/* Expanded comments section */}
+          {expandedId === fb.id && (
+            <div style={{ borderTop: '1px solid var(--border)' }}>
+              {/* Existing comments */}
+              {fb.comments.length > 0 && (
+                <div className="px-5 pt-4 flex flex-col gap-3">
+                  {fb.comments.map((c) => (
+                    <div key={c.id} className="flex gap-2.5">
+                      <div
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0"
+                        style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                      >
+                        {c.author.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xs font-semibold">{c.author}</span>
+                          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                            {new Date(c.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-sm mt-0.5" style={{ color: 'var(--text)' }}>{c.body}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add comment form */}
+              <CommentForm feedbackId={fb.id} onSubmit={addComment} />
+            </div>
+          )}
         </div>
       ))}
     </div>
+  );
+}
+
+function OwnerPill({ id, owner, onChange }: { id: string; owner: string | null; onChange: (id: string, owner: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(owner || '');
+
+  function handleSubmit() {
+    const trimmed = name.trim();
+    onChange(id, trimmed);
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <form
+        onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+        className="flex items-center gap-1"
+      >
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Owner name"
+          autoFocus
+          className="text-xs px-2 py-0.5 rounded"
+          style={{
+            width: 100,
+            border: '1px solid var(--border)',
+            outline: 'none',
+            background: 'var(--bg-card)',
+          }}
+          onBlur={handleSubmit}
+          onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}
+        />
+      </form>
+    );
+  }
+
+  return (
+    <button
+      onClick={() => setEditing(true)}
+      className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+      style={{
+        background: owner ? 'var(--accent-light)' : 'transparent',
+        color: owner ? 'var(--accent)' : 'var(--text-muted)',
+        border: `1px solid ${owner ? 'var(--accent)' + '30' : 'var(--border)'}`,
+      }}
+    >
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+        <circle cx="5" cy="3.5" r="2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M1 9.5c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+      {owner || 'Assign'}
+    </button>
+  );
+}
+
+function CommentForm({ feedbackId, onSubmit }: { feedbackId: string; onSubmit: (id: string, author: string, body: string) => void }) {
+  const [author, setAuthor] = useState('');
+  const [body, setBody] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!author.trim() || !body.trim() || sending) return;
+    setSending(true);
+    await onSubmit(feedbackId, author.trim(), body.trim());
+    setBody('');
+    setSending(false);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="p-4 flex flex-col gap-2">
+      <input
+        type="text"
+        value={author}
+        onChange={(e) => setAuthor(e.target.value)}
+        placeholder="Your name"
+        required
+        className="text-xs px-2.5 py-1.5 rounded"
+        style={{
+          border: '1px solid var(--border)',
+          outline: 'none',
+          background: 'var(--bg)',
+          width: 160,
+        }}
+      />
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Add a comment..."
+          required
+          className="flex-1 text-xs px-2.5 py-1.5 rounded"
+          style={{
+            border: '1px solid var(--border)',
+            outline: 'none',
+            background: 'var(--bg)',
+          }}
+        />
+        <button
+          type="submit"
+          disabled={sending || !author.trim() || !body.trim()}
+          className="text-xs font-medium px-3 py-1.5 rounded"
+          style={{
+            background: 'var(--accent)',
+            color: '#fff',
+            opacity: sending || !author.trim() || !body.trim() ? 0.4 : 1,
+          }}
+        >
+          {sending ? '...' : 'Send'}
+        </button>
+      </div>
+    </form>
   );
 }
 

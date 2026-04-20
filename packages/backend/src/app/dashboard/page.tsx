@@ -30,7 +30,7 @@ export default async function FeedPage() {
     where: { projectId: membership.projectId },
     orderBy: { votes: 'desc' },
     take: 50,
-    include: { cluster: true },
+    include: { cluster: true, comments: { orderBy: { createdAt: 'asc' } } },
   });
 
   const serialized = feedback.map((fb) => ({
@@ -40,7 +40,9 @@ export default async function FeedPage() {
     responses: fb.responses as { primary: string },
     votes: fb.votes,
     status: fb.status,
+    owner: fb.owner,
     cluster: fb.cluster ? { count: fb.cluster.count } : null,
+    comments: fb.comments.map((c) => ({ id: c.id, author: c.author, body: c.body, createdAt: c.createdAt.toISOString() })),
     createdAt: fb.createdAt.toISOString(),
   }));
 
