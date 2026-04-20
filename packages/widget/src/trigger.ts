@@ -22,7 +22,7 @@ export function renderTrigger(
   // Float mode
   const btn = document.createElement('button');
   btn.className = 'tc-trigger';
-  btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+  btn.textContent = 'Two Cents';
   btn.style.position = 'fixed';
   btn.style.bottom = '20px';
   btn.style[config.position === 'bottom-right' ? 'right' : 'left'] = '20px';

@@ -5,9 +5,14 @@ export function buildStyles(theme: ThemeConfig): string {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .tc-trigger {
       position: fixed;
-      width: 44px; height: 44px;
-      border-radius: 50%;
+      padding: 8px 16px;
+      border-radius: 20px;
       background: ${theme.accentColor};
+      color: #fff;
+      font-family: ${theme.fontFamily};
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
       border: none;
       cursor: pointer;
       display: flex;
