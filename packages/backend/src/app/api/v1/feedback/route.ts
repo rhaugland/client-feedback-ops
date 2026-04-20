@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { RateLimiter } from '@/lib/rate-limit';
 import { IdempotencyStore } from '@/lib/idempotency';
+import { categorizeFeedback } from '@/lib/ai/categorize';
+import { extractTags } from '@/lib/ai/tag';
+import { findOrCreateCluster } from '@/lib/ai/dedup';
+import { dispatchWebhooks } from '@/lib/webhook';
 
 const limiter = new RateLimiter(10, 60_000);
 const idempotency = new IdempotencyStore(300_000);
@@ -64,11 +68,39 @@ export async function POST(req: Request) {
   return NextResponse.json({ id: feedback.id }, { status: 202 });
 }
 
-async function processAsync(
-  _projectId: string,
-  _feedbackId: string,
-  _webhookUrls: any,
-  _apiKeySecret: string
-) {
-  // Will be wired in Backend Task 11
+async function processAsync(projectId: string, feedbackId: string, webhookUrls: any, apiKeySecret: string) {
+  try {
+    const feedback = await db.feedback.findUnique({ where: { id: feedbackId } });
+    if (!feedback) return;
+
+    const text = (feedback.responses as any).primary || '';
+    if (!text) return;
+
+    // 1. Categorize
+    const category = await categorizeFeedback(text);
+    await db.feedback.update({ where: { id: feedbackId }, data: { category } });
+
+    // 2. Tag
+    const tagNames = await extractTags(text);
+    for (const name of tagNames) {
+      const tag = await db.tag.upsert({
+        where: { projectId_name: { projectId, name } },
+        create: { projectId, name, feedbackCount: 1 },
+        update: { feedbackCount: { increment: 1 } },
+      });
+      await db.feedbackTag.create({ data: { feedbackId, tagId: tag.id } });
+    }
+
+    // 3. Dedup
+    await findOrCreateCluster(projectId, feedbackId, text);
+
+    // 4. Webhooks
+    const urls = (webhookUrls as string[]) || [];
+    if (urls.length > 0) {
+      const payload = { event: 'feedback.created', feedback: { id: feedbackId, category, tags: tagNames } };
+      await dispatchWebhooks(urls, payload, apiKeySecret);
+    }
+  } catch (err) {
+    console.error('AI processing failed for feedback', feedbackId, err);
+  }
 }
