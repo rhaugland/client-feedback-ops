@@ -121,6 +121,24 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
         )}
       </div>
 
+      {/* Delete warning banner */}
+      {filterStatus === 'delete' && sorted.length > 0 && (
+        <div
+          className="rounded-lg px-4 py-3 flex items-center gap-3 text-sm"
+          style={{
+            background: '#FEE2E2',
+            border: '1px solid #FECACA',
+            color: '#991B1B',
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
+            <path d="M8 1.5L1 14h14L8 1.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            <path d="M8 6v3M8 11.5v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          Items in this list will be permanently deleted in 24 hours unless moved to a different status.
+        </div>
+      )}
+
       {sorted.map((fb) => (
         <div
           key={fb.id}
