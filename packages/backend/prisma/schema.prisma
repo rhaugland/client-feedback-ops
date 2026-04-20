@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String?
+  createdAt    DateTime        @default(now())
+  projects     ProjectMember[]
+}
+
+model Project {
+  id           String          @id @default(cuid())
+  name         String
+  apiKeyPublic String          @unique @default(cuid())
+  apiKeySecret String          @unique @default(cuid())
+  webhookUrls  Json            @default("[]")
+  retention    Int             @default(90)
+  createdAt    DateTime        @default(now())
+  members      ProjectMember[]
+  feedback     Feedback[]
+  tags         Tag[]
+  clusters     Cluster[]
+}
+
+model ProjectMember {
+  projectId String
+  userId    String
+  role      String   @default("owner")
+  project   Project  @relation(fields: [projectId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@id([projectId, userId])
+}
+
+model Feedback {
+  id             String        @id @default(cuid())
+  projectId      String
+  sentiment      Int
+  category       String?
+  responses      Json
+  metadata       Json
+  screenshotUrl  String?
+  idempotencyKey String?
+  clusterId      String?
+  createdAt      DateTime      @default(now())
+  project        Project       @relation(fields: [projectId], references: [id])
+  cluster        Cluster?      @relation(fields: [clusterId], references: [id])
+  tags           FeedbackTag[]
+
+  @@unique([projectId, idempotencyKey])
+  @@index([projectId, createdAt])
+  @@index([projectId, sentiment])
+}
+
+model Tag {
+  id            String        @id @default(cuid())
+  projectId     String
+  name          String
+  feedbackCount Int           @default(0)
+  project       Project       @relation(fields: [projectId], references: [id])
+  feedback      FeedbackTag[]
+
+  @@unique([projectId, name])
+}
+
+model FeedbackTag {
+  feedbackId String
+  tagId      String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id])
+  tag        Tag      @relation(fields: [tagId], references: [id])
+
+  @@id([feedbackId, tagId])
+}
+
+model Cluster {
+  id                       String     @id @default(cuid())
+  projectId                String
+  representativeFeedbackId String?
+  count                    Int        @default(1)
+  createdAt                DateTime   @default(now())
+  project                  Project    @relation(fields: [projectId], references: [id])
+  feedback                 Feedback[]
+}
