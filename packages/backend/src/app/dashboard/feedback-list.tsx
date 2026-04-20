@@ -230,7 +230,7 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                 <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
                   {fb.responses.primary}
                 </p>
-                <div className="flex items-center gap-3 mt-2">
+                <div className="mt-2">
                   <button
                     onClick={() => setExpandedId(expandedId === fb.id ? null : fb.id)}
                     className="text-xs flex items-center gap-1"
@@ -241,10 +241,6 @@ export function FeedbackList({ initialFeedback }: { initialFeedback: FeedbackIte
                     </svg>
                     {fb.comments.length > 0 ? `${fb.comments.length} comment${fb.comments.length !== 1 ? 's' : ''}` : 'Comment'}
                   </button>
-                  <span style={{ flex: 1 }} />
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {new Date(fb.createdAt).toLocaleString()}
-                  </span>
                 </div>
               </div>
             </div>
