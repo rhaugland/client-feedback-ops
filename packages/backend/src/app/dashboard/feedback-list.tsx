@@ -68,6 +68,15 @@ const statusColors: Record<string, { bg: string; color: string }> = {
   delete: { bg: '#FEE2E2', color: '#DC2626' },
 };
 
+const categoryStyles: Record<string, { label: string; bg: string; color: string }> = {
+  bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
+  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
+  feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
+  praise: { label: 'Praise', bg: '#E8F5F2', color: '#1A7F6D' },
+  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+  other: { label: 'Other', bg: '#F3F4F6', color: '#6B7280' },
+};
+
 export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFeedback: FeedbackItem[]; type?: string }) {
   const [items, setItems] = useState(initialFeedback);
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
@@ -345,12 +354,16 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
                 <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
                   {fb.responses.primary}
                 </p>
-                {fb.tags && fb.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mb-2">
-                    {fb.tags.map((tag) => (
-                      <span key={tag} className="tag-pill">{tag}</span>
-                    ))}
-                  </div>
+                {fb.category && categoryStyles[fb.category] && (
+                  <span
+                    className="inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-2"
+                    style={{
+                      background: categoryStyles[fb.category].bg,
+                      color: categoryStyles[fb.category].color,
+                    }}
+                  >
+                    {categoryStyles[fb.category].label}
+                  </span>
                 )}
                 <div className="mt-2">
                   <button
