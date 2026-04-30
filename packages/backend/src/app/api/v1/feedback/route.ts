@@ -39,11 +39,27 @@ export async function POST(req: Request) {
     );
   }
 
+  const VALID_SUPPORT_CATEGORIES = ['who', 'what', 'where', 'when', 'why', 'how'] as const;
+  type SupportCategory = typeof VALID_SUPPORT_CATEGORIES[number];
+
+  const type: 'feedback' | 'support' = body.type === 'support' ? 'support' : 'feedback';
+
+  if (type === 'support') {
+    if (!body.supportCategory || !VALID_SUPPORT_CATEGORIES.includes(body.supportCategory)) {
+      return NextResponse.json(
+        { error: 'supportCategory is required for support type and must be one of: who, what, where, when, why, how' },
+        { status: 400 }
+      );
+    }
+  }
+
   // Idempotency check
   const idempotencyKey = req.headers.get('x-idempotency-key');
   if (idempotencyKey && idempotency.isDuplicate(idempotencyKey)) {
     return NextResponse.json({ status: 'duplicate' }, { status: 202 });
   }
+
+  const replyToken = type === 'support' ? crypto.randomUUID() : undefined;
 
   // Persist feedback
   const feedback = await db.feedback.create({
@@ -54,6 +70,9 @@ export async function POST(req: Request) {
       metadata: body.metadata ?? {},
       screenshotUrl: body.screenshotUrl,
       idempotencyKey,
+      type,
+      supportCategory: type === 'support' ? (body.supportCategory as SupportCategory) : undefined,
+      replyToken,
     },
   });
 
@@ -62,13 +81,14 @@ export async function POST(req: Request) {
     project.id,
     feedback.id,
     project.webhookUrls,
-    project.apiKeySecret
+    project.apiKeySecret,
+    type
   );
 
-  return NextResponse.json({ id: feedback.id }, { status: 202 });
+  return NextResponse.json({ id: feedback.id, replyToken }, { status: 202 });
 }
 
-async function processAsync(projectId: string, feedbackId: string, webhookUrls: any, apiKeySecret: string) {
+async function processAsync(projectId: string, feedbackId: string, webhookUrls: any, apiKeySecret: string, type: 'feedback' | 'support' = 'feedback') {
   try {
     const feedback = await db.feedback.findUnique({ where: { id: feedbackId } });
     if (!feedback) return;
@@ -96,8 +116,10 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
         await db.feedbackTag.create({ data: { feedbackId, tagId: tag.id } });
       }
 
-      // 3. Dedup
-      await findOrCreateCluster(projectId, feedbackId, text);
+      // 3. Dedup — skipped for support requests (each is a unique conversation)
+      if (type !== 'support') {
+        await findOrCreateCluster(projectId, feedbackId, text);
+      }
     }
 
     // 4. Webhooks (always run if configured, regardless of AI)
