@@ -37,6 +37,8 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
     const metadata = collectMetadata(dnt);
     const idempotencyKey = crypto.randomUUID();
     await submitFeedback(config.apiUrl, config.key, {
+      type: data.type,
+      supportCategory: data.supportCategory,
       sentiment: data.sentiment,
       responses: data.responses,
       metadata: { ...metadata, ...customMeta },
@@ -66,7 +68,7 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
 function showThankYou(root: HTMLElement): void {
   const panel = root.querySelector('.tc-panel');
   if (!panel) return;
-  panel.innerHTML = '<div class="tc-thank-you">Thanks for your feedback!</div>';
+  panel.innerHTML = '<div class="tc-thank-you">Thanks! We\'ll get back to you.</div>';
   setTimeout(() => panel.classList.remove('open'), 2000);
 }
 

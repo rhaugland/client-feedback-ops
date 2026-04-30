@@ -1,4 +1,6 @@
 export interface FeedbackPayload {
+  type?: 'feedback' | 'support';
+  supportCategory?: string;
   sentiment: number;
   responses: { primary: string; secondary?: string };
   metadata: Record<string, any>;

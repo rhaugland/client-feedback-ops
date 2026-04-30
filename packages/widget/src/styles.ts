@@ -77,5 +77,54 @@ export function buildStyles(theme: ThemeConfig): string {
       cursor: pointer; border: none; background: none;
     }
     .tc-thank-you { text-align: center; padding: 20px 0; font-size: 14px; }
+    .tc-mode-selector {
+      display: flex; gap: 12px; margin-top: 12px;
+    }
+    .tc-mode-card {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 6px; padding: 16px 8px;
+      border: 2px solid #e0e0e0; border-radius: 10px;
+      background: none; cursor: pointer;
+      font-family: ${theme.fontFamily}; font-size: 13px;
+      color: ${theme.textColor}; transition: border-color 0.15s, background 0.15s;
+    }
+    .tc-mode-card:hover {
+      border-color: ${theme.accentColor};
+      background: rgba(0,0,0,0.02);
+    }
+    .tc-mode-icon { font-size: 24px; }
+    .tc-mode-label { font-weight: 600; font-size: 14px; }
+    .tc-mode-desc { font-size: 11px; opacity: 0.7; }
+    .tc-categories {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-top: 12px;
+    }
+    .tc-category-card {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px; padding: 14px 8px;
+      border: 2px solid #e0e0e0; border-radius: 10px;
+      background: none; cursor: pointer;
+      font-family: ${theme.fontFamily};
+      color: ${theme.textColor}; transition: border-color 0.15s, background 0.15s;
+    }
+    .tc-category-card:hover {
+      border-color: ${theme.accentColor};
+      background: rgba(0,0,0,0.02);
+    }
+    .tc-category-emoji { font-size: 24px; }
+    .tc-category-label { font-size: 13px; font-weight: 600; }
+    .tc-back-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 12px; color: ${theme.accentColor};
+      font-family: ${theme.fontFamily}; padding: 0;
+      margin-bottom: 8px;
+    }
+    .tc-back-btn:hover { text-decoration: underline; }
+    .tc-support-label {
+      font-size: 15px; font-weight: 600; text-align: center;
+      margin-bottom: 10px;
+    }
   `;
 }
