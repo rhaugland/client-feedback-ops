@@ -45,6 +45,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <a href="/dashboard" className="nav-link">
               Feedback
             </a>
+            <a href="/dashboard?tab=support" className="nav-link">
+              Support
+            </a>
             <a href="/dashboard/trends" className="nav-link">
               Trends
             </a>
