@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 
 interface WidgetColors {
   accent: string;
@@ -23,6 +23,8 @@ const shapes = [
 ] as const;
 
 type Shape = (typeof shapes)[number]['value'];
+
+// ── Helpers ──────────────────────────────────────────────
 
 function ShapePreview({ shape, colors }: { shape: Shape; colors: WidgetColors }) {
   const base: React.CSSProperties = {
@@ -52,7 +54,6 @@ function ShapePreview({ shape, colors }: { shape: Shape; colors: WidgetColors })
       </div>
     );
   }
-  // square
   return (
     <div style={{ ...base, width: 48, height: 48, borderRadius: 10, fontSize: 14, letterSpacing: -0.5 }}>
       2C
@@ -87,11 +88,108 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
+function CopyBlock({ code, label }: { code: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  function copy() {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div style={{ position: 'relative' }}>
+      {label && (
+        <div
+          className="text-xs font-medium px-3 py-1 rounded-t-lg"
+          style={{ background: '#1e1e1e', color: '#999', borderBottom: '1px solid #333' }}
+        >
+          {label}
+        </div>
+      )}
+      <div style={{ position: 'relative' }}>
+        <pre
+          className="text-sm font-mono leading-relaxed overflow-x-auto"
+          style={{
+            background: '#1e1e1e',
+            color: '#d4d4d4',
+            padding: '16px',
+            borderRadius: label ? '0 0 8px 8px' : 8,
+            margin: 0,
+          }}
+        >{code}</pre>
+        <button
+          onClick={copy}
+          className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md transition-all"
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            background: copied ? '#1A7F6D' : 'rgba(255,255,255,0.1)',
+            color: copied ? '#fff' : '#999',
+            border: 'none',
+            cursor: 'pointer',
+          }}
+        >
+          {copied ? (
+            <>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.5L4.5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Copied
+            </>
+          ) : (
+            <>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M8 4V2.5A1.5 1.5 0 006.5 1H2.5A1.5 1.5 0 001 2.5v4A1.5 1.5 0 002.5 8H4" stroke="currentColor" strokeWidth="1.2"/></svg>
+              Copy
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Framework = 'html' | 'react' | 'nextjs';
+
+function FrameworkTabs({ active, onChange }: { active: Framework; onChange: (f: Framework) => void }) {
+  const tabs: { key: Framework; label: string }[] = [
+    { key: 'html', label: 'HTML' },
+    { key: 'react', label: 'React' },
+    { key: 'nextjs', label: 'Next.js' },
+  ];
+  return (
+    <div className="flex gap-0" style={{ borderBottom: '1px solid var(--border)' }}>
+      {tabs.map((t) => (
+        <button
+          key={t.key}
+          onClick={() => onChange(t.key)}
+          className="px-4 py-2 text-sm font-medium transition-colors"
+          style={{
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            color: active === t.key ? 'var(--accent)' : 'var(--text-muted)',
+            borderBottom: active === t.key ? '2px solid var(--accent)' : '2px solid transparent',
+            marginBottom: -1,
+          }}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Main Component ───────────────────────────────────────
+
 export function WidgetContent({ project, appUrl }: { project: WidgetProject; appUrl: string }) {
   const [shape, setShape] = useState<Shape>(project.widgetShape as Shape);
   const [colors, setColors] = useState<WidgetColors>(project.widgetColors);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [framework, setFramework] = useState<Framework>('html');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyResult, setVerifyResult] = useState<'success' | 'waiting' | null>(null);
 
   const hasChanges = shape !== project.widgetShape
     || colors.accent !== project.widgetColors.accent
@@ -114,21 +212,231 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
     }
   }
 
-  const themeSnippet = `theme: {
+  async function verify() {
+    setVerifying(true);
+    setVerifyResult(null);
+    try {
+      const res = await fetch(`/api/v1/projects/${project.apiKeyPublic}/feedback?take=1`);
+      if (res.ok) {
+        const data = await res.json();
+        setVerifyResult(data.length > 0 ? 'success' : 'waiting');
+      } else {
+        setVerifyResult('waiting');
+      }
+    } catch {
+      setVerifyResult('waiting');
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  // ── Code snippets ──
+
+  const htmlSnippet = `<script src="${appUrl}/v1/widget.js" data-key="${project.apiKeyPublic}"></script>`;
+
+  const reactSnippet = `// 1. Install (skip if using script tag)
+// npm install @anthropic-ai/two-cents  (coming soon)
+
+// 2. Add this anywhere in your app — e.g. App.tsx or layout
+useEffect(() => {
+  const s = document.createElement('script');
+  s.src = '${appUrl}/v1/widget.js';
+  s.dataset.key = '${project.apiKeyPublic}';
+  document.body.appendChild(s);
+  return () => { document.body.removeChild(s); };
+}, []);`;
+
+  const nextjsSnippet = `// app/layout.tsx (or any layout file)
+import Script from 'next/script';
+
+export default function Layout({ children }) {
+  return (
+    <html>
+      <body>
+        {children}
+        <Script
+          src="${appUrl}/v1/widget.js"
+          data-key="${project.apiKeyPublic}"
+          strategy="lazyOnload"
+        />
+      </body>
+    </html>
+  );
+}`;
+
+  const advancedSnippet = `<script src="${appUrl}/v1/widget.js"></script>
+<script>
+  TwoCents.init({
+    key: "${project.apiKeyPublic}",
+    apiUrl: "${appUrl}",
+    triggerShape: "${shape}",
+    theme: {
       accentColor: "${colors.accent}",
       backgroundColor: "${colors.bg}",
-      textColor: "${colors.text}",
-      radius: "${shape === 'coin' ? '50%' : shape === 'square' ? '10px' : '20px'}"
-    },
-    triggerShape: "${shape}"`;
+      textColor: "${colors.text}"
+    }
+  });
+</script>`;
+
+  const snippets: Record<Framework, string> = {
+    html: htmlSnippet,
+    react: reactSnippet,
+    nextjs: nextjsSnippet,
+  };
 
   return (
     <>
-      {/* Shape & Color Customizer */}
+      {/* ── Step 1: Install ── */}
       <section className="mb-10">
-        <h2 className="text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-heading)' }}>
-          Customize Widget
-        </h2>
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
+            style={{ background: 'var(--accent)', color: '#fff' }}
+          >
+            1
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
+              Add the widget to your app
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              One snippet. Your API key is pre-filled. Just copy and paste.
+            </p>
+          </div>
+        </div>
+
+        <div className="card overflow-hidden">
+          <FrameworkTabs active={framework} onChange={setFramework} />
+          <div className="p-4">
+            {framework === 'html' && (
+              <div>
+                <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
+                  Paste this single line before your closing <code style={{ background: 'var(--bg)', padding: '1px 5px', borderRadius: 4, fontSize: '0.8rem' }}>&lt;/body&gt;</code> tag. That&apos;s it.
+                </p>
+                <CopyBlock code={htmlSnippet} />
+              </div>
+            )}
+            {framework === 'react' && (
+              <div>
+                <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
+                  Add this hook to your root component (e.g. <code style={{ background: 'var(--bg)', padding: '1px 5px', borderRadius: 4, fontSize: '0.8rem' }}>App.tsx</code>).
+                </p>
+                <CopyBlock code={reactSnippet} />
+              </div>
+            )}
+            {framework === 'nextjs' && (
+              <div>
+                <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
+                  Add the <code style={{ background: 'var(--bg)', padding: '1px 5px', borderRadius: 4, fontSize: '0.8rem' }}>Script</code> component to your root layout.
+                </p>
+                <CopyBlock code={nextjsSnippet} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Advanced toggle */}
+        <button
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          className="flex items-center gap-1.5 mt-3 text-xs font-medium"
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+        >
+          <svg
+            width="10" height="10" viewBox="0 0 10 10" fill="none"
+            style={{ transform: showAdvanced ? 'rotate(90deg)' : '', transition: 'transform 0.15s' }}
+          >
+            <path d="M3 1.5L7 5L3 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Advanced: custom init with your shape &amp; color settings
+        </button>
+        {showAdvanced && (
+          <div className="mt-2">
+            <CopyBlock code={advancedSnippet} label="Custom initialization" />
+          </div>
+        )}
+      </section>
+
+      {/* ── Step 2: Verify ── */}
+      <section className="mb-10">
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
+            style={{ background: 'var(--accent)', color: '#fff' }}
+          >
+            2
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
+              Verify it&apos;s working
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Submit a test response from your site, then check here.
+            </p>
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <div className="flex items-center gap-4 flex-wrap">
+            <button
+              onClick={verify}
+              disabled={verifying}
+              className="px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-opacity"
+              style={{ background: 'var(--accent)', opacity: verifying ? 0.6 : 1, border: 'none', cursor: 'pointer' }}
+            >
+              {verifying ? 'Checking...' : 'Test Connection'}
+            </button>
+
+            {verifyResult === 'success' && (
+              <div className="flex items-center gap-2 text-sm font-medium" style={{ color: '#1A7F6D' }}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M5 8.5L7 10.5L11 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Connected! Feedback is flowing in.
+              </div>
+            )}
+            {verifyResult === 'waiting' && (
+              <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-muted)' }}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M8 4.5V8.5L10.5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                No feedback yet. Submit a test response from your site and try again.
+              </div>
+            )}
+          </div>
+
+          <div
+            className="flex items-center gap-2 mt-4 px-3 py-2 rounded-lg text-xs"
+            style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
+              <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M7 4.5v3M7 9.5v.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Or try it right here &mdash; use the Live Preview below to submit a test.
+          </div>
+        </div>
+      </section>
+
+      {/* ── Step 3: Customize ── */}
+      <section className="mb-10">
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
+            style={{ background: 'var(--accent)', color: '#fff' }}
+          >
+            3
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
+              Make it yours
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Pick a shape and colors. Changes apply instantly to the preview.
+            </p>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Shape selector */}
@@ -143,6 +451,7 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
                   style={{
                     border: `2px solid ${shape === s.value ? colors.accent : 'var(--border)'}`,
                     background: shape === s.value ? colors.accent + '08' : 'transparent',
+                    cursor: 'pointer',
                   }}
                 >
                   <ShapePreview shape={s.value} colors={colors} />
@@ -159,28 +468,15 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
           <div className="card p-5">
             <h3 className="text-sm font-semibold mb-3">Widget Colors</h3>
             <div className="flex flex-col gap-4">
-              <ColorInput
-                label="Accent"
-                value={colors.accent}
-                onChange={(v) => setColors({ ...colors, accent: v })}
-              />
-              <ColorInput
-                label="Background"
-                value={colors.bg}
-                onChange={(v) => setColors({ ...colors, bg: v })}
-              />
-              <ColorInput
-                label="Text"
-                value={colors.text}
-                onChange={(v) => setColors({ ...colors, text: v })}
-              />
+              <ColorInput label="Accent" value={colors.accent} onChange={(v) => setColors({ ...colors, accent: v })} />
+              <ColorInput label="Background" value={colors.bg} onChange={(v) => setColors({ ...colors, bg: v })} />
+              <ColorInput label="Text" value={colors.text} onChange={(v) => setColors({ ...colors, text: v })} />
 
-              {/* Mini preview */}
               <div className="mt-2">
                 <p className="text-xs font-medium mb-2" style={{ color: 'var(--text-muted)' }}>Preview</p>
                 <div
                   className="rounded-lg p-4 flex items-end justify-end"
-                  style={{ background: '#f8f8f6', minHeight: 100, position: 'relative' }}
+                  style={{ background: '#f8f8f6', minHeight: 100 }}
                 >
                   <ShapePreview shape={shape} colors={colors} />
                 </div>
@@ -190,30 +486,35 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
         </div>
 
         {/* Save button */}
-        {hasChanges && (
-          <div className="mt-4 flex items-center gap-3">
-            <button
-              onClick={save}
-              disabled={saving}
-              className="px-5 py-2 rounded-lg text-sm font-medium text-white transition-opacity"
-              style={{ background: 'var(--accent)', opacity: saving ? 0.6 : 1 }}
-            >
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-            {saved && (
-              <span className="text-xs font-medium" style={{ color: '#1A7F6D' }}>Saved!</span>
-            )}
-          </div>
-        )}
+        <div className="mt-4 flex items-center gap-3">
+          <button
+            onClick={save}
+            disabled={saving || !hasChanges}
+            className="px-5 py-2 rounded-lg text-sm font-medium text-white transition-all"
+            style={{
+              background: hasChanges ? 'var(--accent)' : '#ccc',
+              opacity: saving ? 0.6 : 1,
+              border: 'none',
+              cursor: hasChanges ? 'pointer' : 'default',
+            }}
+          >
+            {saving ? 'Saving...' : saved ? 'Saved!' : hasChanges ? 'Save Changes' : 'No changes'}
+          </button>
+          {saved && (
+            <span className="text-xs font-medium" style={{ color: '#1A7F6D' }}>
+              Settings saved. Use the advanced snippet above to apply custom colors.
+            </span>
+          )}
+        </div>
       </section>
 
-      {/* Live Preview */}
+      {/* ── Live Preview ── */}
       <section className="mb-10">
         <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
           Live Preview
         </h2>
         <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
-          This is exactly what your users see. Click the trigger to walk through the feedback flow.
+          This is exactly what your users see. Click the trigger to walk through the full flow.
         </p>
         <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)' }}>
           <iframe
@@ -229,84 +530,32 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
         </p>
       </section>
 
-      {/* Setup Guide */}
-      <section className="mb-10">
-        <h2 className="text-lg font-semibold mb-6" style={{ fontFamily: 'var(--font-heading)' }}>
-          Setup Guide
-        </h2>
-        <div className="flex flex-col gap-6">
-          <div className="flex gap-4">
-            <div
-              className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
-              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
-            >
-              1
-            </div>
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold mb-2">Quick install (script tag)</h3>
-              <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-                Add this before your closing <code style={{ background: 'var(--bg)', padding: '1px 5px', borderRadius: 4, fontSize: '0.8rem' }}>&lt;/body&gt;</code> tag.
-              </p>
-              <code className="code-block">
-{`<script
-  src="${appUrl}/v1/widget.js"
-  data-key="${project.apiKeyPublic}"
-></script>`}
-              </code>
-            </div>
-          </div>
-
-          <div className="flex gap-4">
-            <div
-              className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5"
-              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
-            >
-              2
-            </div>
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold mb-2">Custom init (with your settings)</h3>
-              <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-                This snippet reflects your current shape and color choices:
-              </p>
-              <code className="code-block">
-{`<script src="${appUrl}/v1/widget.js"></script>
-<script>
-  TwoCents.init({
-    key: "${project.apiKeyPublic}",
-    apiUrl: "${appUrl}",
-    ${themeSnippet}
-  });
-</script>`}
-              </code>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* API Keys */}
-      <section className="mb-10">
-        <h2 className="text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-heading)' }}>
-          Your Keys
-        </h2>
-        <div className="card p-5 flex flex-col gap-4">
+      {/* ── API Keys (collapsed) ── */}
+      <details className="mb-10">
+        <summary
+          className="text-sm font-medium cursor-pointer select-none flex items-center gap-2"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M3 1.5L7 5L3 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          API Keys
+        </summary>
+        <div className="card p-5 flex flex-col gap-4 mt-3">
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
               Public Key
             </label>
-            <div className="px-3.5 py-2.5 rounded-lg font-mono text-sm select-all" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
-              {project.apiKeyPublic}
-            </div>
+            <CopyBlock code={project.apiKeyPublic} />
           </div>
           <div>
             <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
               Secret Key
             </label>
-            <div className="px-3.5 py-2.5 rounded-lg font-mono text-sm select-all" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
-              {project.apiKeySecret}
-            </div>
+            <CopyBlock code={project.apiKeySecret} />
           </div>
         </div>
-      </section>
+      </details>
     </>
   );
 }
