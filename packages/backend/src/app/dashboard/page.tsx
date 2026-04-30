@@ -6,8 +6,9 @@ import { TrendsContent } from './trends-content';
 import { SuggestionsContent } from './suggestions-content';
 import { WidgetContent } from './widget-content';
 import { OnboardingContent } from './onboarding-content';
+import { CommonalitiesContent } from './commonalities-content';
 
-type Tab = 'widget' | 'feedback' | 'support' | 'onboarding' | 'data' | 'suggestions';
+type Tab = 'widget' | 'feedback' | 'support' | 'onboarding' | 'trends' | 'insights' | 'commonalities';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -34,8 +35,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   if (modes.feedback !== false) tabs.push({ key: 'feedback', label: 'Feedback' });
   if (modes.support !== false) tabs.push({ key: 'support', label: 'Support' });
   if (modes.onboarding) tabs.push({ key: 'onboarding', label: 'Onboarding' });
-  tabs.push({ key: 'data', label: 'Data' });
-  tabs.push({ key: 'suggestions', label: 'Suggestions' });
+  tabs.push({ key: 'trends', label: 'Trends' });
+  tabs.push({ key: 'insights', label: 'Insights' });
+  tabs.push({ key: 'commonalities', label: 'Commonalities' });
 
   const tab: Tab = tabs.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'widget';
 
@@ -64,8 +66,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
       {tab === 'onboarding' && <OnboardingTab projectId={membership.projectId} />}
-      {tab === 'data' && <TrendsTab projectId={membership.projectId} />}
-      {tab === 'suggestions' && <SuggestionsTab projectId={membership.projectId} />}
+      {tab === 'trends' && <TrendsTab projectId={membership.projectId} />}
+      {tab === 'insights' && <InsightsTab projectId={membership.projectId} />}
+      {tab === 'commonalities' && <CommonalitiesTab userId={session.userId} />}
       {tab === 'widget' && <WidgetTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
     </div>
   );
@@ -171,18 +174,120 @@ async function TrendsTab({ projectId }: { projectId: string }) {
   );
 }
 
-async function SuggestionsTab({ projectId }: { projectId: string }) {
+async function InsightsTab({ projectId }: { projectId: string }) {
   return (
     <>
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Suggestions
+          Insights
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           AI-generated recommendations based on your real feedback and support data.
         </p>
       </div>
       <SuggestionsContent projectId={projectId} />
+    </>
+  );
+}
+
+async function CommonalitiesTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: true },
+  });
+
+  if (memberships.length < 2) {
+    return (
+      <>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            Commonalities
+          </h1>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Cross-project patterns your team can learn from.
+          </p>
+        </div>
+        <div className="card p-12 text-center">
+          <div className="text-4xl mb-4">{'\u{1F50D}'}</div>
+          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            Need at least 2 projects
+          </h2>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+            Commonalities compares feedback and support patterns across your projects.
+            Add another project to unlock cross-project insights.
+          </p>
+        </div>
+      </>
+    );
+  }
+
+  const projectIds = memberships.map((m) => m.projectId);
+
+  const allFeedback = await db.feedback.findMany({
+    where: { projectId: { in: projectIds }, status: { not: 'delete' } },
+    select: {
+      id: true,
+      projectId: true,
+      type: true,
+      sentiment: true,
+      category: true,
+      supportCategory: true,
+      responses: true,
+      votes: true,
+      status: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  const projectMap = Object.fromEntries(memberships.map((m) => [m.projectId, m.project.name]));
+
+  const perProject = projectIds.map((pid) => {
+    const items = allFeedback.filter((f) => f.projectId === pid);
+    const feedback = items.filter((f) => f.type === 'feedback');
+    const support = items.filter((f) => f.type === 'support');
+    const avgSentiment = feedback.length > 0
+      ? Math.round((feedback.reduce((s, f) => s + f.sentiment, 0) / feedback.length) * 10) / 10
+      : 0;
+    const categories: Record<string, number> = {};
+    for (const f of items) {
+      const cat = f.category || f.supportCategory || 'uncategorized';
+      categories[cat] = (categories[cat] || 0) + 1;
+    }
+    const topCategory = Object.entries(categories).sort((a, b) => b[1] - a[1])[0];
+    return {
+      id: pid,
+      name: projectMap[pid],
+      feedbackCount: feedback.length,
+      supportCount: support.length,
+      avgSentiment,
+      topCategory: topCategory ? topCategory[0] : null,
+      topCategoryCount: topCategory ? topCategory[1] : 0,
+    };
+  });
+
+  const serializedItems = allFeedback.map((f) => ({
+    projectName: projectMap[f.projectId],
+    type: f.type,
+    text: (f.responses as any)?.primary || '',
+    sentiment: f.sentiment,
+    category: f.category,
+    supportCategory: f.supportCategory,
+    votes: f.votes,
+  }));
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Commonalities
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Cross-project patterns your team can learn from.
+        </p>
+      </div>
+      <CommonalitiesContent perProject={perProject} items={serializedItems} />
     </>
   );
 }
