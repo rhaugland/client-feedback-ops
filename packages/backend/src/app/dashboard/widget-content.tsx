@@ -223,6 +223,7 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<'success' | 'waiting' | null>(null);
+  const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
 
   const hasChanges = shape !== project.widgetShape
     || colors.accent !== project.widgetColors.accent
@@ -311,6 +312,104 @@ export default function Layout({ children }) {
     ? `\n    modes: { feedback: ${modes.feedback}, support: ${modes.support} },`
     : '';
 
+  const platformGuides: { id: string; icon: string; label: string; title: string; steps: string[]; snippet?: string; tip?: string }[] = [
+    {
+      id: 'replit',
+      icon: '\u{1F4BB}',
+      label: 'Replit',
+      title: 'Adding to a Replit project',
+      steps: [
+        'Open your Replit project and find the index.html file (check the "Files" panel on the left).',
+        'Scroll to the very bottom of the file. Look for </body> — it should be near the last few lines.',
+        'Click right before </body> and press Enter to make a new line.',
+        'Paste the code snippet above into that new line.',
+        'Click the green "Run" button at the top. Your widget should appear on your site!',
+      ],
+      tip: "Can't find index.html? If you're using a framework like React, look for App.jsx or App.tsx instead and use the React snippet above.",
+    },
+    {
+      id: 'cursor',
+      icon: '\u{1F5B1}\u{FE0F}',
+      label: 'Cursor / VS Code',
+      title: 'Adding with Cursor or VS Code',
+      steps: [
+        'Open your project in Cursor (or VS Code).',
+        'Press Cmd+P (Mac) or Ctrl+P (Windows) and type index.html to find and open it.',
+        'Find the </body> tag near the bottom of the file.',
+        'Add a new line right above </body> and paste the code snippet.',
+        'Save the file (Cmd+S / Ctrl+S). If you have a live preview running, the widget should appear immediately.',
+      ],
+      tip: 'In Cursor, you can also ask the AI: "Add this script tag before the closing body tag" and paste the snippet.',
+    },
+    {
+      id: 'claude-code',
+      icon: '\u{1F916}',
+      label: 'Claude Code',
+      title: 'Adding with Claude Code (terminal)',
+      steps: [
+        'Open Claude Code in your project directory.',
+        'Tell Claude: "Add the Two Cents widget to my project" and paste the snippet below.',
+        'Claude will find the right file and add it for you. Review the changes and approve.',
+      ],
+      snippet: `Add this script tag before the closing </body> tag in my main HTML file:\n${htmlSnippet}`,
+      tip: 'Claude Code understands your project structure — it will figure out whether to edit index.html, layout.tsx, or App.vue automatically.',
+    },
+    {
+      id: 'wordpress',
+      icon: '\u{1F310}',
+      label: 'WordPress',
+      title: 'Adding to WordPress',
+      steps: [
+        'Log in to your WordPress admin dashboard (usually yoursite.com/wp-admin).',
+        'Go to Appearance → Theme Editor (or Appearance → Editor in newer versions).',
+        'Find and click on footer.php in the file list on the right.',
+        'Paste the code snippet right above the </body> tag.',
+        'Click "Update File" to save.',
+      ],
+      tip: 'If you prefer a plugin approach, install "Insert Headers and Footers" and paste the snippet in the footer scripts section. No code editing needed!',
+    },
+    {
+      id: 'squarespace',
+      icon: '\u{25FC}\u{FE0F}',
+      label: 'Squarespace',
+      title: 'Adding to Squarespace',
+      steps: [
+        'Go to your Squarespace dashboard.',
+        'Click Settings → Advanced → Code Injection.',
+        'Paste the code snippet into the "Footer" box.',
+        'Click Save. The widget will appear on every page of your site.',
+      ],
+      tip: 'This works on all Squarespace plans. No technical knowledge needed — just paste and save!',
+    },
+    {
+      id: 'webflow',
+      icon: '\u{1F4D0}',
+      label: 'Webflow',
+      title: 'Adding to Webflow',
+      steps: [
+        'Open your Webflow project and go to Project Settings.',
+        'Click the "Custom Code" tab.',
+        'Paste the code snippet in the "Footer Code" box (this adds it to every page).',
+        'Click Save, then publish your site.',
+      ],
+      tip: 'Want the widget only on specific pages? Add the code in that page\'s settings under "Custom Code" instead.',
+    },
+    {
+      id: 'terminal',
+      icon: '\u{1F4DF}',
+      label: 'Terminal / CLI',
+      title: 'Adding via the command line',
+      steps: [
+        'Open your terminal and navigate to your project folder.',
+        'Find your main HTML file (usually index.html, or a layout file).',
+        'Open it in any text editor — nano, vim, or just open it in your file manager.',
+        'Add the snippet right before </body> and save.',
+      ],
+      snippet: `# Quick way to find your HTML file:\nfind . -name "index.html" -not -path "*/node_modules/*"\n\n# Or for Next.js / React:\nfind . -name "layout.tsx" -not -path "*/node_modules/*"`,
+      tip: 'Not sure which file? Run the find command above to locate your main HTML or layout file.',
+    },
+  ];
+
   const advancedSnippet = `<script src="${appUrl}/v1/widget.js"></script>
 <script>
   TwoCents.init({
@@ -374,6 +473,60 @@ export default function Layout({ children }) {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Platform guides */}
+        <div className="mt-4">
+          <p className="text-xs font-medium mb-2" style={{ color: 'var(--text-muted)' }}>
+            Not sure where to paste it? Pick your tool:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {platformGuides.map((g) => (
+              <button
+                key={g.id}
+                onClick={() => setSelectedGuide(selectedGuide === g.id ? null : g.id)}
+                className="text-xs font-medium px-3 py-1.5 rounded-full transition-all"
+                style={{
+                  border: `1.5px solid ${selectedGuide === g.id ? 'var(--accent)' : 'var(--border)'}`,
+                  background: selectedGuide === g.id ? 'var(--accent-light)' : 'transparent',
+                  color: selectedGuide === g.id ? 'var(--accent)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                {g.icon} {g.label}
+              </button>
+            ))}
+          </div>
+          {selectedGuide && (() => {
+            const guide = platformGuides.find((g) => g.id === selectedGuide);
+            if (!guide) return null;
+            return (
+              <div className="card p-4 mt-3" style={{ background: 'var(--bg)' }}>
+                <h4 className="text-sm font-semibold mb-3">{guide.icon} {guide.title}</h4>
+                <ol className="flex flex-col gap-2" style={{ paddingLeft: 18 }}>
+                  {guide.steps.map((step, i) => (
+                    <li key={i} className="text-sm" style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+                {guide.snippet && (
+                  <div className="mt-3">
+                    <CopyBlock code={guide.snippet} />
+                  </div>
+                )}
+                {guide.tip && (
+                  <div
+                    className="flex items-start gap-2 mt-3 px-3 py-2 rounded-lg text-xs"
+                    style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                  >
+                    <span style={{ flexShrink: 0 }}>{'💡'}</span>
+                    <span>{guide.tip}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Advanced toggle */}
