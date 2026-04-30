@@ -55,17 +55,30 @@ function timeAgo(dateStr: string): string {
 
 const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
 
-const statusOptions = [
+// Feedback statuses
+const feedbackStatusOptions = [
   { value: null, label: 'None' },
   { value: 'waiting', label: 'Waiting' },
   { value: 'in_dev', label: 'In Dev' },
   { value: 'delete', label: 'Delete' },
 ];
 
-const statusColors: Record<string, { bg: string; color: string }> = {
+const feedbackStatusColors: Record<string, { bg: string; color: string }> = {
   waiting: { bg: '#FEF3E2', color: '#B8860B' },
   in_dev: { bg: '#E8F5F2', color: '#1A7F6D' },
   delete: { bg: '#FEE2E2', color: '#DC2626' },
+};
+
+// Support statuses
+const supportStatusOptions = [
+  { value: null, label: 'Open' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'resolved', label: 'Resolved' },
+];
+
+const supportStatusColors: Record<string, { bg: string; color: string }> = {
+  in_progress: { bg: '#E0E7FF', color: '#4338CA' },
+  resolved: { bg: '#E8F5F2', color: '#1A7F6D' },
 };
 
 const categoryStyles: Record<string, { label: string; bg: string; color: string }> = {
@@ -82,13 +95,22 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
 
   const isSupport = type === 'support';
 
-  const categories = Array.from(new Set(items.map((fb) => fb.category).filter(Boolean))) as string[];
+  const categories = isSupport ? [] : Array.from(new Set(items.map((fb) => fb.category).filter(Boolean))) as string[];
 
   const filtered = items
     .filter((fb) => !filterCategory || fb.category === filterCategory);
 
+  // Support: open (null) first sorted oldest-first, then in_progress oldest-first, then resolved newest-first
+  // Feedback: sorted by votes descending
   const sorted = isSupport
-    ? [...filtered].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    ? [...filtered].sort((a, b) => {
+        const rank = (s: string | null) => s === 'resolved' ? 2 : s === 'in_progress' ? 1 : 0;
+        const ra = rank(a.status), rb = rank(b.status);
+        if (ra !== rb) return ra - rb;
+        // Open & in_progress: oldest first. Resolved: newest first.
+        if (ra < 2) return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })
     : [...filtered].sort((a, b) => b.votes - a.votes);
 
   async function vote(id: string, direction: 'up' | 'down') {
@@ -188,8 +210,8 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Category filter bar */}
-      {categories.length > 0 && (
+      {/* Feedback: category filter bar */}
+      {!isSupport && categories.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Filter:</span>
 
@@ -224,9 +246,11 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
         </div>
       )}
 
-      {/* Triage insights — always visible */}
+      {/* Triage insights — different per mode */}
       {sorted.length > 0 && (
-        <TriageInsights items={sorted} category={filterCategory} allItems={items} />
+        isSupport
+          ? <SupportTriageInsights items={sorted} />
+          : <FeedbackTriageInsights items={sorted} category={filterCategory} />
       )}
 
       {sorted.map((fb) => {
@@ -320,15 +344,21 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
                           {fb.cluster.count}x duplicate
                         </span>
                       )}
-                      <StatusPill id={fb.id} status={fb.status} onChange={setStatus} />
+                      <StatusPill
+                        id={fb.id}
+                        status={fb.status}
+                        onChange={setStatus}
+                        options={isSupport ? supportStatusOptions : feedbackStatusOptions}
+                        colors={isSupport ? supportStatusColors : feedbackStatusColors}
+                      />
                     </div>
-                    <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />
+                    {!isSupport && <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />}
                   </div>
                 </div>
                 <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
                   {fb.responses.primary}
                 </p>
-                {fb.category && categoryStyles[fb.category] && (
+                {!isSupport && fb.category && categoryStyles[fb.category] && (
                   <span
                     className="inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-2"
                     style={{
@@ -800,13 +830,57 @@ function daysOld(dateStr: string): number {
   return Math.floor((Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24));
 }
 
-function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; category: string | null; allItems: FeedbackItem[] }) {
+function hoursOld(dateStr: string): number {
+  return Math.floor((Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60));
+}
+
+function InsightsPanel({ title, badge, insights }: {
+  title: string;
+  badge: { label: string; bg: string; color: string };
+  insights: { icon: string; text: string; priority: 'high' | 'medium' | 'low' }[];
+}) {
+  const priorityBorder = { high: '#DC2626', medium: '#B8860B', low: 'var(--accent)' };
+  const sorted = [...insights].sort((a, b) => {
+    const order = { high: 0, medium: 1, low: 2 };
+    return order[a.priority] - order[b.priority];
+  });
+
+  return (
+    <div
+      className="rounded-lg p-4 flex flex-col gap-2.5 mb-1"
+      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)' }}
+    >
+      <div className="flex items-center gap-2 mb-0.5">
+        <span className="text-sm">{'\u{2728}'}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+          {title}
+        </span>
+        <span
+          className="text-xs font-medium px-2 py-0.5 rounded-full"
+          style={{ background: badge.bg, color: badge.color }}
+        >
+          {badge.label}
+        </span>
+      </div>
+      {sorted.map((insight, i) => (
+        <div
+          key={i}
+          className="flex items-start gap-2.5 text-sm rounded-md px-3 py-2"
+          style={{ background: 'var(--bg)', borderLeft: `3px solid ${priorityBorder[insight.priority]}` }}
+        >
+          <span className="flex-shrink-0">{insight.icon}</span>
+          <span style={{ color: 'var(--text)' }}>{insight.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FeedbackTriageInsights({ items, category }: { items: FeedbackItem[]; category: string | null }) {
   const catStyle = category ? categoryStyles[category] : null;
   const insights: { icon: string; text: string; priority: 'high' | 'medium' | 'low' }[] = [];
 
-  // --- Status-based warnings (always run on visible items) ---
-
-  // Items in dev for too long (2+ days — AI coding should be fast)
+  // Items in dev too long
   const staleInDev = items.filter((fb) => fb.status === 'in_dev' && daysOld(fb.createdAt) >= 2);
   for (const fb of staleInDev) {
     const days = daysOld(fb.createdAt);
@@ -819,7 +893,7 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // Items in waiting too long (3+ days)
+  // Items waiting too long
   const staleWaiting = items.filter((fb) => fb.status === 'waiting' && daysOld(fb.createdAt) >= 3);
   for (const fb of staleWaiting) {
     const days = daysOld(fb.createdAt);
@@ -832,7 +906,7 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // Items with no status at all that are old (needs triaging)
+  // Untriaged items
   const untriaged = items.filter((fb) => !fb.status && daysOld(fb.createdAt) >= 1);
   if (untriaged.length > 0) {
     const oldest = Math.max(...untriaged.map((fb) => daysOld(fb.createdAt)));
@@ -843,7 +917,7 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // Items marked delete (heads up)
+  // Deletion reminder
   const deleteItems = items.filter((fb) => fb.status === 'delete');
   if (deleteItems.length > 0) {
     insights.push({
@@ -853,9 +927,7 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // --- Vote / engagement warnings ---
-
-  // High-vote items not yet in dev
+  // High-vote items not in dev
   const hotUnactioned = items.filter((fb) => fb.votes >= 3 && fb.status !== 'in_dev' && fb.status !== 'delete');
   if (hotUnactioned.length > 0) {
     const topVotes = Math.max(...hotUnactioned.map((fb) => fb.votes));
@@ -866,7 +938,7 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // Items without an owner
+  // Unowned items
   const unowned = items.filter((fb) => !fb.owner && fb.status !== 'delete');
   if (unowned.length > 0) {
     insights.push({
@@ -876,19 +948,7 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // Unreplied support requests
-  const unreplied = items.filter((fb) =>
-    fb.type === 'support' && !fb.comments.some((c) => c.visibleToSubmitter && c.author !== fb.subscriptions[0]?.name)
-  );
-  if (unreplied.length > 0) {
-    insights.push({
-      icon: '\u{1F4AC}',
-      text: `${unreplied.length} support request${unreplied.length !== 1 ? 's' : ''} waiting for a reply`,
-      priority: unreplied.length > 2 ? 'high' : 'medium',
-    });
-  }
-
-  // Duplicates / cluster info
+  // Duplicates
   const clustered = items.filter((fb) => fb.cluster && fb.cluster.count > 1);
   if (clustered.length > 0) {
     const totalDupes = clustered.reduce((sum, fb) => sum + (fb.cluster?.count || 0), 0);
@@ -909,63 +969,108 @@ function TriageInsights({ items, category, allItems }: { items: FeedbackItem[]; 
     });
   }
 
-  // Sort by priority
-  const order = { high: 0, medium: 1, low: 2 };
-  insights.sort((a, b) => order[a.priority] - order[b.priority]);
-
-  const priorityBorder = { high: '#DC2626', medium: '#B8860B', low: 'var(--accent)' };
-
   return (
-    <div
-      className="rounded-lg p-4 flex flex-col gap-2.5 mb-1"
-      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)' }}
-    >
-      <div className="flex items-center gap-2 mb-0.5">
-        <span className="text-sm">
-          {'\u{2728}'}
-        </span>
-        <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-          Triage Insights
-        </span>
-        {category && catStyle && (
-          <span
-            className="text-xs font-medium px-2 py-0.5 rounded-full"
-            style={{ background: catStyle.bg, color: catStyle.color }}
-          >
-            {items.length} {catStyle.label}
-          </span>
-        )}
-        {!category && (
-          <span
-            className="text-xs font-medium px-2 py-0.5 rounded-full"
-            style={{ background: 'var(--bg)', color: 'var(--text-muted)' }}
-          >
-            {items.length} items
-          </span>
-        )}
-      </div>
-      {insights.map((insight, i) => (
-        <div
-          key={i}
-          className="flex items-start gap-2.5 text-sm rounded-md px-3 py-2"
-          style={{
-            background: 'var(--bg)',
-            borderLeft: `3px solid ${priorityBorder[insight.priority]}`,
-          }}
-        >
-          <span className="flex-shrink-0">{insight.icon}</span>
-          <span style={{ color: 'var(--text)' }}>{insight.text}</span>
-        </div>
-      ))}
-    </div>
+    <InsightsPanel
+      title="Triage Insights"
+      badge={{
+        label: category ? `${items.length} ${catStyle?.label || category}` : `${items.length} items`,
+        bg: catStyle?.bg || 'var(--bg)',
+        color: catStyle?.color || 'var(--text-muted)',
+      }}
+      insights={insights}
+    />
   );
 }
 
-function StatusPill({ id, status, onChange }: { id: string; status: string | null; onChange: (id: string, status: string | null) => void }) {
+function SupportTriageInsights({ items }: { items: FeedbackItem[] }) {
+  const insights: { icon: string; text: string; priority: 'high' | 'medium' | 'low' }[] = [];
+
+  // Unreplied requests (open, no team reply)
+  const unreplied = items.filter((fb) => {
+    const teamReplied = fb.comments.some((c) => c.visibleToSubmitter && c.author !== fb.subscriptions[0]?.name);
+    return !fb.status || fb.status === 'open' ? !teamReplied : false;
+  });
+  if (unreplied.length > 0) {
+    const oldestHours = Math.max(...unreplied.map((fb) => hoursOld(fb.createdAt)));
+    const timeStr = oldestHours >= 24 ? `${Math.floor(oldestHours / 24)}d` : `${oldestHours}h`;
+    insights.push({
+      icon: '\u{1F6A8}',
+      text: `${unreplied.length} request${unreplied.length !== 1 ? 's' : ''} with no reply \u2014 oldest has been waiting ${timeStr}`,
+      priority: oldestHours >= 24 ? 'high' : unreplied.length > 2 ? 'high' : 'medium',
+    });
+  }
+
+  // User replied back (needs follow-up) — in_progress items where the last visible comment is from the user
+  const needsFollowUp = items.filter((fb) => {
+    if (fb.status !== 'in_progress') return false;
+    const visible = fb.comments.filter((c) => c.visibleToSubmitter);
+    if (visible.length === 0) return false;
+    const last = visible[visible.length - 1];
+    const subscriberName = fb.subscriptions[0]?.name || '';
+    return last.author === subscriberName || last.author === fb.subscriptions[0]?.email;
+  });
+  if (needsFollowUp.length > 0) {
+    insights.push({
+      icon: '\u{1F4E9}',
+      text: `${needsFollowUp.length} conversation${needsFollowUp.length !== 1 ? 's' : ''} where the user replied back \u2014 needs follow-up`,
+      priority: 'high',
+    });
+  }
+
+  // Long-open in-progress items (stale conversations)
+  const staleInProgress = items.filter((fb) => fb.status === 'in_progress' && daysOld(fb.createdAt) >= 3);
+  if (staleInProgress.length > 0) {
+    const oldest = Math.max(...staleInProgress.map((fb) => daysOld(fb.createdAt)));
+    insights.push({
+      icon: '\u{23F3}',
+      text: `${staleInProgress.length} conversation${staleInProgress.length !== 1 ? 's' : ''} open for ${oldest}+ days \u2014 consider resolving or following up`,
+      priority: oldest >= 7 ? 'high' : 'medium',
+    });
+  }
+
+  // Velocity — resolved count
+  const resolvedRecently = items.filter((fb) => fb.status === 'resolved');
+  const openCount = items.filter((fb) => !fb.status || fb.status === 'open').length;
+  const inProgressCount = items.filter((fb) => fb.status === 'in_progress').length;
+
+  if (resolvedRecently.length > 0 || openCount > 0 || inProgressCount > 0) {
+    insights.push({
+      icon: '\u{1F4CA}',
+      text: `${openCount} open \u00B7 ${inProgressCount} in progress \u00B7 ${resolvedRecently.length} resolved`,
+      priority: 'low',
+    });
+  }
+
+  if (insights.length === 0) {
+    insights.push({
+      icon: '\u2705',
+      text: 'All support requests are handled \u2014 inbox zero!',
+      priority: 'low',
+    });
+  }
+
+  return (
+    <InsightsPanel
+      title="Support Queue"
+      badge={{ label: `${items.length} requests`, bg: '#E0E7FF', color: '#4338CA' }}
+      insights={insights}
+    />
+  );
+}
+
+function StatusPill({
+  id, status, onChange, options, colors,
+}: {
+  id: string;
+  status: string | null;
+  onChange: (id: string, status: string | null) => void;
+  options: { value: string | null; label: string }[];
+  colors: Record<string, { bg: string; color: string }>;
+}) {
   const [open, setOpen] = useState(false);
 
-  const current = statusOptions.find((o) => o.value === status) || statusOptions[0];
-  const colors = status ? statusColors[status] : null;
+  const current = options.find((o) => o.value === status) || options[0];
+  const clr = status ? colors[status] : null;
 
   return (
     <div className="relative">
@@ -973,9 +1078,9 @@ function StatusPill({ id, status, onChange }: { id: string; status: string | nul
         onClick={() => setOpen(!open)}
         className="text-xs font-medium px-2 py-0.5 rounded-full transition-colors"
         style={{
-          background: colors?.bg || 'var(--bg)',
-          color: colors?.color || 'var(--text-muted)',
-          border: `1px solid ${colors?.color || 'var(--border)'}20`,
+          background: clr?.bg || 'var(--bg)',
+          color: clr?.color || 'var(--text-muted)',
+          border: `1px solid ${clr?.color || 'var(--border)'}20`,
         }}
       >
         {current.label} <span style={{ fontSize: 9 }}>▾</span>
@@ -989,17 +1094,17 @@ function StatusPill({ id, status, onChange }: { id: string; status: string | nul
             boxShadow: 'var(--shadow-lg)',
           }}
         >
-          {statusOptions.map((opt) => (
+          {options.map((opt) => (
             <button
               key={opt.value || 'none'}
               onClick={() => { onChange(id, opt.value); setOpen(false); }}
               className="w-full text-left px-3 py-1.5 text-xs transition-colors"
               style={{
-                color: opt.value ? (statusColors[opt.value]?.color || 'var(--text)') : 'var(--text)',
-                background: opt.value === status ? (opt.value ? statusColors[opt.value]?.bg || 'var(--bg)' : 'var(--bg)') : 'transparent',
+                color: opt.value ? (colors[opt.value]?.color || 'var(--text)') : 'var(--text)',
+                background: opt.value === status ? (opt.value ? colors[opt.value]?.bg || 'var(--bg)' : 'var(--bg)') : 'transparent',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = opt.value ? (statusColors[opt.value]?.bg || 'var(--bg)') : 'var(--bg)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = opt.value === status ? (opt.value ? statusColors[opt.value]?.bg || 'var(--bg)' : 'var(--bg)') : 'transparent')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = opt.value ? (colors[opt.value]?.bg || 'var(--bg)') : 'var(--bg)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = opt.value === status ? (opt.value ? colors[opt.value]?.bg || 'var(--bg)' : 'var(--bg)') : 'transparent')}
             >
               {opt.label}
             </button>
