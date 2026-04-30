@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
+import Script from 'next/script';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ProjectSelector } from './project-selector';
@@ -78,6 +79,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <BrandingBar logoUrl={logoUrl} brandColors={brandColors} />
         {children}
       </main>
+
+      {/* Two Cents feedback widget on our own platform */}
+      <Script
+        src="/v1/widget.js"
+        data-key="cmom1ksk30001kvsnhz6mq5m0"
+        strategy="lazyOnload"
+      />
     </div>
   );
 }
