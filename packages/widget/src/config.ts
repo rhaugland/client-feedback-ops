@@ -8,6 +8,11 @@ export interface ThemeConfig {
 
 export type TriggerShape = 'pill' | 'coin' | 'square';
 
+export interface WidgetModes {
+  feedback: boolean;
+  support: boolean;
+}
+
 export interface TwoCentsConfig {
   key: string;
   mode: 'float' | 'tab' | 'manual';
@@ -17,6 +22,7 @@ export interface TwoCentsConfig {
   respectDNT: boolean;
   theme: ThemeConfig;
   triggerShape: TriggerShape;
+  modes: WidgetModes;
   metadata?: Record<string, string>;
   onSubmit?: (feedback: any) => void;
   apiUrl: string;
@@ -31,6 +37,7 @@ export type TwoCentsUserConfig = {
   respectDNT?: boolean;
   theme?: Partial<ThemeConfig>;
   triggerShape?: TriggerShape;
+  modes?: Partial<WidgetModes>;
   metadata?: Record<string, string>;
   onSubmit?: (feedback: any) => void;
   apiUrl?: string;
@@ -43,6 +50,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   screenshot: true,
   respectDNT: true,
   triggerShape: 'pill',
+  modes: { feedback: true, support: true },
   apiUrl: 'https://api.twocents.dev',
   theme: {
     accentColor: '#4F46E5',
@@ -59,5 +67,6 @@ export function resolveConfig(input: TwoCentsUserConfig): TwoCentsConfig {
     ...DEFAULTS,
     ...input,
     theme: { ...DEFAULTS.theme, ...input.theme },
+    modes: { ...DEFAULTS.modes, ...input.modes },
   };
 }

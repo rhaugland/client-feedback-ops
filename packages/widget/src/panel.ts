@@ -20,7 +20,20 @@ export function renderPanel(
   panel.style[config.position === 'bottom-right' ? 'right' : 'left'] = '20px';
   panel.style.bottom = '72px';
 
+  const hasFeedback = config.modes?.feedback !== false;
+  const hasSupport = config.modes?.support !== false;
+
   function renderModeSelector(): void {
+    // If only one mode enabled, skip selector and go straight to that flow
+    if (hasFeedback && !hasSupport) {
+      renderFeedbackFlow(false);
+      return;
+    }
+    if (hasSupport && !hasFeedback) {
+      renderSupportMode(false);
+      return;
+    }
+
     panel.innerHTML = '';
 
     const heading = document.createElement('div');
@@ -58,15 +71,17 @@ export function renderPanel(
     panel.appendChild(selector);
   }
 
-  function renderFeedbackFlow(): void {
+  function renderFeedbackFlow(showBack = true): void {
     panel.innerHTML = '';
 
-    const backBtn = document.createElement('button');
-    backBtn.className = 'tc-back-btn';
-    backBtn.type = 'button';
-    backBtn.textContent = '\u2190 Back';
-    backBtn.addEventListener('click', () => renderModeSelector());
-    panel.appendChild(backBtn);
+    if (showBack) {
+      const backBtn = document.createElement('button');
+      backBtn.className = 'tc-back-btn';
+      backBtn.type = 'button';
+      backBtn.textContent = '\u2190 Back';
+      backBtn.addEventListener('click', () => renderModeSelector());
+      panel.appendChild(backBtn);
+    }
 
     const heading = document.createElement('div');
     heading.className = 'tc-heading';
@@ -99,15 +114,17 @@ export function renderPanel(
     });
   }
 
-  function renderSupportMode(): void {
+  function renderSupportMode(showBack = true): void {
     panel.innerHTML = '';
 
-    const backBtn = document.createElement('button');
-    backBtn.className = 'tc-back-btn';
-    backBtn.type = 'button';
-    backBtn.textContent = '\u2190 Back';
-    backBtn.addEventListener('click', () => renderModeSelector());
-    panel.appendChild(backBtn);
+    if (showBack) {
+      const backBtn = document.createElement('button');
+      backBtn.className = 'tc-back-btn';
+      backBtn.type = 'button';
+      backBtn.textContent = '\u2190 Back';
+      backBtn.addEventListener('click', () => renderModeSelector());
+      panel.appendChild(backBtn);
+    }
 
     const heading = document.createElement('div');
     heading.className = 'tc-heading';

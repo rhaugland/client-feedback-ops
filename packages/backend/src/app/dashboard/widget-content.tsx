@@ -1,11 +1,16 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 
 interface WidgetColors {
   accent: string;
   bg: string;
   text: string;
+}
+
+interface WidgetModes {
+  feedback: boolean;
+  support: boolean;
 }
 
 interface WidgetProject {
@@ -14,6 +19,7 @@ interface WidgetProject {
   apiKeySecret: string;
   widgetShape: string;
   widgetColors: WidgetColors;
+  widgetModes: WidgetModes;
 }
 
 const shapes = [
@@ -41,24 +47,12 @@ function ShapePreview({ shape, colors }: { shape: Shape; colors: WidgetColors })
   };
 
   if (shape === 'pill') {
-    return (
-      <div style={{ ...base, padding: '8px 16px', borderRadius: 20, fontSize: 13, letterSpacing: 0.2 }}>
-        Two Cents
-      </div>
-    );
+    return <div style={{ ...base, padding: '8px 16px', borderRadius: 20, fontSize: 13, letterSpacing: 0.2 }}>Two Cents</div>;
   }
   if (shape === 'coin') {
-    return (
-      <div style={{ ...base, width: 48, height: 48, borderRadius: '50%', fontSize: 14, letterSpacing: -0.5 }}>
-        2C
-      </div>
-    );
+    return <div style={{ ...base, width: 48, height: 48, borderRadius: '50%', fontSize: 14, letterSpacing: -0.5 }}>2C</div>;
   }
-  return (
-    <div style={{ ...base, width: 48, height: 48, borderRadius: 10, fontSize: 14, letterSpacing: -0.5 }}>
-      2C
-    </div>
-  );
+  return <div style={{ ...base, width: 48, height: 48, borderRadius: 10, fontSize: 14, letterSpacing: -0.5 }}>2C</div>;
 }
 
 function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -98,7 +92,7 @@ function CopyBlock({ code, label }: { code: string; label?: string }) {
   }
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div>
       {label && (
         <div
           className="text-xs font-medium px-3 py-1 rounded-t-lg"
@@ -107,44 +101,80 @@ function CopyBlock({ code, label }: { code: string; label?: string }) {
           {label}
         </div>
       )}
-      <div style={{ position: 'relative' }}>
-        <pre
-          className="text-sm font-mono leading-relaxed overflow-x-auto"
-          style={{
-            background: '#1e1e1e',
-            color: '#d4d4d4',
-            padding: '16px',
-            borderRadius: label ? '0 0 8px 8px' : 8,
-            margin: 0,
-          }}
-        >{code}</pre>
-        <button
-          onClick={copy}
-          className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md transition-all"
-          style={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            background: copied ? '#1A7F6D' : 'rgba(255,255,255,0.1)',
-            color: copied ? '#fff' : '#999',
-            border: 'none',
-            cursor: 'pointer',
-          }}
-        >
-          {copied ? (
-            <>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.5L4.5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Copied
-            </>
-          ) : (
-            <>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M8 4V2.5A1.5 1.5 0 006.5 1H2.5A1.5 1.5 0 001 2.5v4A1.5 1.5 0 002.5 8H4" stroke="currentColor" strokeWidth="1.2"/></svg>
-              Copy
-            </>
-          )}
-        </button>
-      </div>
+      <pre
+        className="text-sm font-mono leading-relaxed overflow-x-auto"
+        style={{
+          background: '#1e1e1e',
+          color: '#d4d4d4',
+          padding: '16px',
+          borderRadius: label ? '0 0 0 0' : '8px 8px 0 0',
+          margin: 0,
+        }}
+      >{code}</pre>
+      <button
+        onClick={copy}
+        className="w-full flex items-center justify-center gap-2 text-xs font-medium py-2 transition-all"
+        style={{
+          background: copied ? '#1A7F6D' : '#2d2d2d',
+          color: copied ? '#fff' : '#999',
+          border: 'none',
+          borderRadius: '0 0 8px 8px',
+          cursor: 'pointer',
+          borderTop: '1px solid #333',
+        }}
+      >
+        {copied ? (
+          <>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.5L4.5 8.5L9.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            Copied to clipboard
+          </>
+        ) : (
+          <>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M8 4V2.5A1.5 1.5 0 006.5 1H2.5A1.5 1.5 0 001 2.5v4A1.5 1.5 0 002.5 8H4" stroke="currentColor" strokeWidth="1.2"/></svg>
+            Click to copy
+          </>
+        )}
+      </button>
     </div>
+  );
+}
+
+function Toggle({ checked, onChange, label, desc }: { checked: boolean; onChange: (v: boolean) => void; label: string; desc: string }) {
+  return (
+    <button
+      onClick={() => onChange(!checked)}
+      className="flex items-center gap-3 p-3 rounded-lg text-left w-full transition-all"
+      style={{
+        border: `2px solid ${checked ? 'var(--accent)' : 'var(--border)'}`,
+        background: checked ? 'var(--accent-light)' : 'transparent',
+        cursor: 'pointer',
+      }}
+    >
+      <div
+        className="flex-shrink-0 rounded-full transition-all"
+        style={{
+          width: 36,
+          height: 20,
+          padding: 2,
+          background: checked ? 'var(--accent)' : '#ccc',
+        }}
+      >
+        <div
+          className="rounded-full transition-all"
+          style={{
+            width: 16,
+            height: 16,
+            background: '#fff',
+            transform: checked ? 'translateX(16px)' : 'translateX(0)',
+            transition: 'transform 0.15s',
+          }}
+        />
+      </div>
+      <div>
+        <div className="text-sm font-medium">{label}</div>
+        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{desc}</div>
+      </div>
+    </button>
   );
 }
 
@@ -184,6 +214,7 @@ function FrameworkTabs({ active, onChange }: { active: Framework; onChange: (f: 
 export function WidgetContent({ project, appUrl }: { project: WidgetProject; appUrl: string }) {
   const [shape, setShape] = useState<Shape>(project.widgetShape as Shape);
   const [colors, setColors] = useState<WidgetColors>(project.widgetColors);
+  const [modes, setModes] = useState<WidgetModes>(project.widgetModes);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [framework, setFramework] = useState<Framework>('html');
@@ -194,7 +225,18 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
   const hasChanges = shape !== project.widgetShape
     || colors.accent !== project.widgetColors.accent
     || colors.bg !== project.widgetColors.bg
-    || colors.text !== project.widgetColors.text;
+    || colors.text !== project.widgetColors.text
+    || modes.feedback !== project.widgetModes.feedback
+    || modes.support !== project.widgetModes.support;
+
+  function setMode(key: keyof WidgetModes, value: boolean) {
+    // Prevent disabling both
+    if (!value) {
+      const other = key === 'feedback' ? 'support' : 'feedback';
+      if (!modes[other]) return;
+    }
+    setModes({ ...modes, [key]: value });
+  }
 
   async function save() {
     setSaving(true);
@@ -203,7 +245,7 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
       await fetch('/api/v1/projects/widget', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ widgetShape: shape, widgetColors: colors }),
+        body: JSON.stringify({ widgetShape: shape, widgetColors: colors, widgetModes: modes }),
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -234,10 +276,7 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
 
   const htmlSnippet = `<script src="${appUrl}/v1/widget.js" data-key="${project.apiKeyPublic}"></script>`;
 
-  const reactSnippet = `// 1. Install (skip if using script tag)
-// npm install @anthropic-ai/two-cents  (coming soon)
-
-// 2. Add this anywhere in your app — e.g. App.tsx or layout
+  const reactSnippet = `// Add this to your root component (e.g. App.tsx)
 useEffect(() => {
   const s = document.createElement('script');
   s.src = '${appUrl}/v1/widget.js';
@@ -246,7 +285,7 @@ useEffect(() => {
   return () => { document.body.removeChild(s); };
 }, []);`;
 
-  const nextjsSnippet = `// app/layout.tsx (or any layout file)
+  const nextjsSnippet = `// app/layout.tsx
 import Script from 'next/script';
 
 export default function Layout({ children }) {
@@ -264,12 +303,16 @@ export default function Layout({ children }) {
   );
 }`;
 
+  const modesSnippet = !modes.feedback || !modes.support
+    ? `\n    modes: { feedback: ${modes.feedback}, support: ${modes.support} },`
+    : '';
+
   const advancedSnippet = `<script src="${appUrl}/v1/widget.js"></script>
 <script>
   TwoCents.init({
     key: "${project.apiKeyPublic}",
     apiUrl: "${appUrl}",
-    triggerShape: "${shape}",
+    triggerShape: "${shape}",${modesSnippet}
     theme: {
       accentColor: "${colors.accent}",
       backgroundColor: "${colors.bg}",
@@ -278,11 +321,11 @@ export default function Layout({ children }) {
   });
 </script>`;
 
-  const snippets: Record<Framework, string> = {
-    html: htmlSnippet,
-    react: reactSnippet,
-    nextjs: nextjsSnippet,
-  };
+  const modesLabel = modes.feedback && modes.support
+    ? 'Feedback + Support'
+    : modes.feedback
+    ? 'Feedback only'
+    : 'Support only';
 
   return (
     <>
@@ -347,7 +390,7 @@ export default function Layout({ children }) {
           >
             <path d="M3 1.5L7 5L3 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Advanced: custom init with your shape &amp; color settings
+          Advanced: custom init with your shape, color &amp; mode settings
         </button>
         {showAdvanced && (
           <div className="mt-2">
@@ -433,12 +476,37 @@ export default function Layout({ children }) {
               Make it yours
             </h2>
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Pick a shape and colors. Changes apply instantly to the preview.
+              Choose what&apos;s enabled, pick a shape, and set your colors.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Widget modes */}
+          <div className="card p-5">
+            <h3 className="text-sm font-semibold mb-3">Widget Modes</h3>
+            <div className="flex flex-col gap-2">
+              <Toggle
+                checked={modes.feedback}
+                onChange={(v) => setMode('feedback', v)}
+                label="Feedback"
+                desc="Users share thoughts and ideas"
+              />
+              <Toggle
+                checked={modes.support}
+                onChange={(v) => setMode('support', v)}
+                label="Support"
+                desc="Users request help"
+              />
+            </div>
+            <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
+              Currently: <strong>{modesLabel}</strong>
+              {modes.feedback && modes.support && ' — users choose which flow.'}
+              {modes.feedback && !modes.support && ' — opens directly to feedback.'}
+              {!modes.feedback && modes.support && ' — opens directly to support.'}
+            </p>
+          </div>
+
           {/* Shape selector */}
           <div className="card p-5">
             <h3 className="text-sm font-semibold mb-3">Trigger Shape</h3>
@@ -476,7 +544,7 @@ export default function Layout({ children }) {
                 <p className="text-xs font-medium mb-2" style={{ color: 'var(--text-muted)' }}>Preview</p>
                 <div
                   className="rounded-lg p-4 flex items-end justify-end"
-                  style={{ background: '#f8f8f6', minHeight: 100 }}
+                  style={{ background: '#f8f8f6', minHeight: 80 }}
                 >
                   <ShapePreview shape={shape} colors={colors} />
                 </div>
@@ -502,7 +570,7 @@ export default function Layout({ children }) {
           </button>
           {saved && (
             <span className="text-xs font-medium" style={{ color: '#1A7F6D' }}>
-              Settings saved. Use the advanced snippet above to apply custom colors.
+              Settings saved. Use the advanced snippet above to apply custom settings.
             </span>
           )}
         </div>
@@ -518,8 +586,8 @@ export default function Layout({ children }) {
         </p>
         <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)' }}>
           <iframe
-            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}`}
-            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}`}
+            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}`}
+            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}`}
             className="w-full border-0"
             style={{ height: 480, background: '#f8f8f6' }}
             title="Widget preview"

@@ -19,6 +19,8 @@ export async function GET(req: NextRequest) {
   const bg = params.get('bg') || ((project as any).widgetColors as any)?.bg || '#ffffff';
   const text = params.get('text') || ((project as any).widgetColors as any)?.text || '#1a1a1a';
 
+  const feedbackEnabled = params.get('feedback') !== 'false';
+  const supportEnabled = params.get('support') !== 'false';
   const radius = shape === 'coin' ? '50%' : shape === 'square' ? '10px' : '20px';
 
   const html = `<!DOCTYPE html>
@@ -134,7 +136,8 @@ export async function GET(req: NextRequest) {
         textColor: "${text}",
         radius: "${radius}"
       },
-      triggerShape: "${shape}"
+      triggerShape: "${shape}",
+      modes: { feedback: ${feedbackEnabled}, support: ${supportEnabled} }
     });
   </script>
 </body>

@@ -30,6 +30,17 @@ export async function PATCH(req: Request) {
     data.widgetColors = { accent, bg, text };
   }
 
+  if (body.widgetModes !== undefined) {
+    const { feedback, support } = body.widgetModes;
+    if (typeof feedback !== 'boolean' || typeof support !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid modes' }, { status: 400 });
+    }
+    if (!feedback && !support) {
+      return NextResponse.json({ error: 'At least one mode must be enabled' }, { status: 400 });
+    }
+    data.widgetModes = { feedback, support };
+  }
+
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
   }
@@ -37,7 +48,7 @@ export async function PATCH(req: Request) {
   const updated = await db.project.update({
     where: { id: membership.projectId },
     data,
-    select: { widgetShape: true, widgetColors: true },
+    select: { widgetShape: true, widgetColors: true, widgetModes: true },
   });
 
   return NextResponse.json(updated);

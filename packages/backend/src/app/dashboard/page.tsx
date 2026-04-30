@@ -180,8 +180,9 @@ async function SuggestionsTab({ projectId }: { projectId: string }) {
   );
 }
 
-async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string; widgetShape: string; widgetColors: any }; appUrl: string }) {
+async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string; widgetShape: string; widgetColors: any; widgetModes: any }; appUrl: string }) {
   const colors = (project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' };
+  const modes = (project.widgetModes as { feedback: boolean; support: boolean }) || { feedback: true, support: true };
   return (
     <>
       <div className="mb-8">
@@ -199,6 +200,7 @@ async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyP
           apiKeySecret: project.apiKeySecret,
           widgetShape: project.widgetShape || 'pill',
           widgetColors: colors,
+          widgetModes: modes,
         }}
         appUrl={appUrl}
       />
