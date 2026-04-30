@@ -131,6 +131,14 @@ export function buildStyles(theme: ThemeConfig): string {
     }
     .tc-category-emoji { font-size: 24px; }
     .tc-category-label { font-size: 13px; font-weight: 600; }
+    .tc-category-hint {
+      font-size: 10px; color: #999; font-weight: 400;
+      max-height: 0; overflow: hidden; opacity: 0;
+      transition: max-height 0.2s, opacity 0.15s;
+    }
+    .tc-category-card:hover .tc-category-hint {
+      max-height: 30px; opacity: 1;
+    }
     .tc-back-btn {
       background: none; border: none; cursor: pointer;
       font-size: 12px; color: ${theme.accentColor};

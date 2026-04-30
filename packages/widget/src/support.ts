@@ -34,6 +34,7 @@ export function renderSupportFlow(
     const card = document.createElement('button');
     card.className = 'tc-category-card';
     card.type = 'button';
+    card.title = cat.starter;
 
     const emoji = document.createElement('span');
     emoji.className = 'tc-category-emoji';
@@ -43,8 +44,13 @@ export function renderSupportFlow(
     label.className = 'tc-category-label';
     label.textContent = cat.label;
 
+    const hint = document.createElement('span');
+    hint.className = 'tc-category-hint';
+    hint.textContent = cat.starter;
+
     card.appendChild(emoji);
     card.appendChild(label);
+    card.appendChild(hint);
 
     card.addEventListener('click', () => {
       renderSupportInput(container, cat, onSubmit);
