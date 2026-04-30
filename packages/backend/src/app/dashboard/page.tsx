@@ -28,37 +28,113 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 
   const modes = (membership.project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean }) || {};
 
-  // Build tabs dynamically: Widget first, then toggled modes, then Data + Suggestions
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'widget', label: 'Widget' },
-  ];
-  if (modes.feedback !== false) tabs.push({ key: 'feedback', label: 'Feedback' });
-  if (modes.support !== false) tabs.push({ key: 'support', label: 'Support' });
-  if (modes.onboarding) tabs.push({ key: 'onboarding', label: 'Onboarding' });
-  tabs.push({ key: 'trends', label: 'Trends' });
-  tabs.push({ key: 'insights', label: 'Insights' });
-  tabs.push({ key: 'commonalities', label: 'Commonalities' });
+  // Build feature tabs dynamically based on toggled modes
+  const featureTabs: { key: Tab; label: string }[] = [];
+  if (modes.feedback !== false) featureTabs.push({ key: 'feedback', label: 'Feedback' });
+  if (modes.support !== false) featureTabs.push({ key: 'support', label: 'Support' });
+  if (modes.onboarding) featureTabs.push({ key: 'onboarding', label: 'Onboarding' });
 
-  const tab: Tab = tabs.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'widget';
+  const intelligenceTabs: { key: Tab; label: string }[] = [
+    { key: 'trends', label: 'Trends' },
+    { key: 'insights', label: 'Insights' },
+    { key: 'commonalities', label: 'Commonalities' },
+  ];
+
+  const allTabs: Tab[] = ['widget', ...featureTabs.map((t) => t.key), ...intelligenceTabs.map((t) => t.key)];
+  const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'widget';
+
+  const featureActive = featureTabs.some((t) => t.key === tab);
+  const intelligenceActive = intelligenceTabs.some((t) => t.key === tab);
 
   return (
     <div>
       {/* Tab navigation */}
-      <div className="flex gap-0 mb-6" style={{ borderBottom: '1px solid var(--border)' }}>
-        {tabs.map((t) => (
-          <a
-            key={t.key}
-            href={`/dashboard?tab=${t.key}`}
-            className="px-4 py-2.5 text-sm font-medium no-underline transition-colors"
+      <style>{`
+        .tc-dropdown { position: relative; }
+        .tc-dropdown-menu {
+          display: none;
+          position: absolute;
+          top: 100%;
+          left: 0;
+          z-index: 20;
+          min-width: 160px;
+          background: var(--card-bg, #fff);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+          padding: 4px 0;
+          margin-top: 4px;
+        }
+        .tc-dropdown:hover .tc-dropdown-menu { display: block; }
+        .tc-dropdown-menu a {
+          display: block;
+          padding: 8px 16px;
+          font-size: 13px;
+          font-weight: 500;
+          text-decoration: none;
+          color: var(--text-muted);
+          transition: background 0.15s, color 0.15s;
+        }
+        .tc-dropdown-menu a:hover { background: var(--bg, #f8f8f6); color: var(--text); }
+        .tc-dropdown-menu a[data-active="true"] { color: var(--accent); }
+      `}</style>
+      <div className="flex items-center gap-0 mb-6" style={{ borderBottom: '1px solid var(--border)' }}>
+        {/* Widget tab */}
+        <a
+          href="/dashboard?tab=widget"
+          className="px-4 py-2.5 text-sm font-medium no-underline transition-colors"
+          style={{
+            color: tab === 'widget' ? 'var(--accent)' : 'var(--text-muted)',
+            borderBottom: tab === 'widget' ? '2px solid var(--accent)' : '2px solid transparent',
+            marginBottom: -1,
+          }}
+        >
+          Widget
+        </a>
+
+        {/* Features dropdown */}
+        {featureTabs.length > 0 && (
+          <div className="tc-dropdown">
+            <span
+              className="px-4 py-2.5 text-sm font-medium cursor-default inline-block"
+              style={{
+                color: featureActive ? 'var(--accent)' : 'var(--text-muted)',
+                borderBottom: featureActive ? '2px solid var(--accent)' : '2px solid transparent',
+                marginBottom: -1,
+              }}
+            >
+              Features <span style={{ fontSize: 10, marginLeft: 2 }}>{'\u25BE'}</span>
+            </span>
+            <div className="tc-dropdown-menu">
+              {featureTabs.map((t) => (
+                <a key={t.key} href={`/dashboard?tab=${t.key}`} data-active={tab === t.key}>
+                  {t.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Intelligence dropdown */}
+        <div className="tc-dropdown">
+          <span
+            className="px-4 py-2.5 text-sm font-medium cursor-default inline-block"
             style={{
-              color: tab === t.key ? 'var(--accent)' : 'var(--text-muted)',
-              borderBottom: tab === t.key ? '2px solid var(--accent)' : '2px solid transparent',
+              color: intelligenceActive ? 'var(--accent)' : 'var(--text-muted)',
+              borderBottom: intelligenceActive ? '2px solid var(--accent)' : '2px solid transparent',
               marginBottom: -1,
             }}
           >
-            {t.label}
-          </a>
-        ))}
+            Intelligence <span style={{ fontSize: 10, marginLeft: 2 }}>{'\u25BE'}</span>
+          </span>
+          <div className="tc-dropdown-menu">
+            {intelligenceTabs.map((t) => (
+              <a key={t.key} href={`/dashboard?tab=${t.key}`} data-active={tab === t.key}>
+                {t.label}
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Tab content */}
@@ -163,7 +239,7 @@ async function TrendsTab({ projectId }: { projectId: string }) {
     <>
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Data
+          Trends
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           Real-time metrics across feedback and support.
