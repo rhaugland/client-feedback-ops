@@ -72,9 +72,7 @@ const categoryStyles: Record<string, { label: string; bg: string; color: string 
   bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
   ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
   feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
-  praise: { label: 'Praise', bg: '#E8F5F2', color: '#1A7F6D' },
   question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
-  other: { label: 'Other', bg: '#F3F4F6', color: '#6B7280' },
 };
 
 export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFeedback: FeedbackItem[]; type?: string }) {

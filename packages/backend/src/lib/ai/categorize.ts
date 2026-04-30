@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-const CATEGORIES = ['bug', 'feature_request', 'ux_issue', 'praise', 'question', 'other'] as const;
+const CATEGORIES = ['bug', 'feature_request', 'ux_issue', 'question'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export async function categorizeFeedback(text: string): Promise<Category> {
-  if (!process.env.ANTHROPIC_API_KEY) return 'other';
+  if (!process.env.ANTHROPIC_API_KEY) return 'question';
 
   try {
     const client = new Anthropic();
@@ -20,9 +20,9 @@ export async function categorizeFeedback(text: string): Promise<Category> {
     });
 
     const result = (response.content[0] as { text: string }).text.trim().toLowerCase();
-    return CATEGORIES.includes(result as Category) ? (result as Category) : 'other';
+    return CATEGORIES.includes(result as Category) ? (result as Category) : 'question';
   } catch (err) {
-    console.error('AI categorization failed, defaulting to "other":', err);
-    return 'other';
+    console.error('AI categorization failed, defaulting to "question":', err);
+    return 'question';
   }
 }
