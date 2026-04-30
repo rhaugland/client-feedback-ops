@@ -27,6 +27,7 @@ interface FeedbackItem {
   supportCategory?: string | null;
   replyToken?: string | null;
   cluster: { count: number } | null;
+  tags?: string[];
   comments: CommentItem[];
   subscriptions: SubscriptionItem[];
   createdAt: string;
@@ -344,6 +345,13 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
                 <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
                   {fb.responses.primary}
                 </p>
+                {fb.tags && fb.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {fb.tags.map((tag) => (
+                      <span key={tag} className="tag-pill">{tag}</span>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-2">
                   <button
                     onClick={() => setExpandedId(expandedId === fb.id ? null : fb.id)}

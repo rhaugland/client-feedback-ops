@@ -38,7 +38,7 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
     where: { projectId: membership.projectId, ...typeFilter },
     orderBy: tab === 'support' ? { createdAt: 'desc' } : { votes: 'desc' },
     take: 50,
-    include: { cluster: true, comments: { orderBy: { createdAt: 'asc' } }, subscriptions: true },
+    include: { cluster: true, comments: { orderBy: { createdAt: 'asc' } }, subscriptions: true, tags: { include: { tag: true } } },
   });
 
   const serialized = feedback.map((fb) => ({
@@ -60,6 +60,7 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
       visibleToSubmitter: c.visibleToSubmitter,
       createdAt: c.createdAt.toISOString(),
     })),
+    tags: fb.tags.map((t) => t.tag.name),
     subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
     createdAt: fb.createdAt.toISOString(),
   }));
