@@ -11,6 +11,7 @@ interface WidgetColors {
 interface WidgetModes {
   feedback: boolean;
   support: boolean;
+  onboarding: boolean;
 }
 
 interface WidgetProject {
@@ -227,13 +228,14 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
     || colors.bg !== project.widgetColors.bg
     || colors.text !== project.widgetColors.text
     || modes.feedback !== project.widgetModes.feedback
-    || modes.support !== project.widgetModes.support;
+    || modes.support !== project.widgetModes.support
+    || modes.onboarding !== project.widgetModes.onboarding;
 
   function setMode(key: keyof WidgetModes, value: boolean) {
-    // Prevent disabling both
-    if (!value) {
-      const other = key === 'feedback' ? 'support' : 'feedback';
-      if (!modes[other]) return;
+    // Prevent disabling all — at least one of feedback/support must be on (onboarding is optional)
+    if (!value && key !== 'onboarding') {
+      const remaining = ['feedback', 'support'].filter((k) => k !== key) as (keyof WidgetModes)[];
+      if (!remaining.some((k) => modes[k])) return;
     }
     setModes({ ...modes, [key]: value });
   }
@@ -320,12 +322,6 @@ export default function Layout({ children }) {
     }
   });
 </script>`;
-
-  const modesLabel = modes.feedback && modes.support
-    ? 'Feedback + Support'
-    : modes.feedback
-    ? 'Feedback only'
-    : 'Support only';
 
   return (
     <>
@@ -498,12 +494,17 @@ export default function Layout({ children }) {
                 label="Support"
                 desc="Users request help"
               />
+              <Toggle
+                checked={modes.onboarding}
+                onChange={(v) => setMode('onboarding', v)}
+                label="Onboarding"
+                desc="Survey new users during setup"
+              />
             </div>
             <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
-              Currently: <strong>{modesLabel}</strong>
-              {modes.feedback && modes.support && ' — users choose which flow.'}
-              {modes.feedback && !modes.support && ' — opens directly to feedback.'}
-              {!modes.feedback && modes.support && ' — opens directly to support.'}
+              {modes.onboarding
+                ? 'Onboarding survey shows first when users have pending stages. Configure stages in the Onboarding tab.'
+                : 'Enable onboarding to survey new users during setup.'}
             </p>
           </div>
 

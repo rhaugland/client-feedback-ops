@@ -5,10 +5,12 @@ import { FeedbackList } from './feedback-list';
 import { TrendsContent } from './trends-content';
 import { SuggestionsContent } from './suggestions-content';
 import { WidgetContent } from './widget-content';
+import { OnboardingContent } from './onboarding-content';
 
 const tabs = [
   { key: 'feedback', label: 'Feedback' },
   { key: 'support', label: 'Support' },
+  { key: 'onboarding', label: 'Onboarding' },
   { key: 'data', label: 'Data' },
   { key: 'suggestions', label: 'Suggestions' },
   { key: 'widget', label: 'Widget' },
@@ -57,6 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
+      {tab === 'onboarding' && <OnboardingTab projectId={membership.projectId} />}
       {tab === 'data' && <TrendsTab projectId={membership.projectId} />}
       {tab === 'suggestions' && <SuggestionsTab projectId={membership.projectId} />}
       {tab === 'widget' && <WidgetTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
@@ -182,7 +185,7 @@ async function SuggestionsTab({ projectId }: { projectId: string }) {
 
 async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string; widgetShape: string; widgetColors: any; widgetModes: any }; appUrl: string }) {
   const colors = (project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' };
-  const modes = (project.widgetModes as { feedback: boolean; support: boolean }) || { feedback: true, support: true };
+  const modes = (project.widgetModes as { feedback: boolean; support: boolean; onboarding: boolean }) || { feedback: true, support: true, onboarding: false };
   return (
     <>
       <div className="mb-8">
@@ -203,6 +206,74 @@ async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyP
           widgetModes: modes,
         }}
         appUrl={appUrl}
+      />
+    </>
+  );
+}
+
+async function OnboardingTab({ projectId }: { projectId: string }) {
+  const stages = await db.onboardingStage.findMany({
+    where: { projectId },
+    orderBy: { order: 'asc' },
+  });
+
+  const responses = await db.onboardingResponse.findMany({
+    where: { projectId },
+    include: { stage: { select: { question: true, type: true, order: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  // Analytics
+  const uniqueSessions = new Set(responses.map((r) => r.sessionId)).size;
+  const stageCompletionMap: Record<string, number> = {};
+  for (const r of responses) {
+    stageCompletionMap[r.stageId] = (stageCompletionMap[r.stageId] || 0) + 1;
+  }
+
+  // Rating responses
+  const ratingResponses = responses.filter((r) => r.stage.type === 'rating');
+  const avgRating = ratingResponses.length > 0
+    ? ratingResponses.reduce((sum, r) => sum + ((r.answer as any)?.rating || 0), 0) / ratingResponses.length
+    : 0;
+
+  const serializedStages = stages.map((s) => ({
+    id: s.id,
+    order: s.order,
+    type: s.type,
+    question: s.question,
+    options: s.options as string[],
+    triggerDay: s.triggerDay,
+  }));
+
+  const serializedResponses = responses.slice(0, 50).map((r) => ({
+    id: r.id,
+    sessionId: r.sessionId.slice(0, 8),
+    stageQuestion: r.stage.question,
+    stageType: r.stage.type,
+    answer: r.answer,
+    createdAt: r.createdAt.toISOString(),
+  }));
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Onboarding
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Survey new users during setup. Configure stages and track completion.
+        </p>
+      </div>
+      <OnboardingContent
+        stages={serializedStages}
+        responses={serializedResponses}
+        stats={{
+          uniqueSessions,
+          stageCompletionMap,
+          avgRating: Math.round(avgRating * 10) / 10,
+          totalResponses: responses.length,
+          totalCompleted: responses.filter((r) => r.stage.order === stages.length - 1).length,
+        }}
       />
     </>
   );

@@ -11,6 +11,7 @@ export type TriggerShape = 'pill' | 'coin' | 'square';
 export interface WidgetModes {
   feedback: boolean;
   support: boolean;
+  onboarding?: boolean;
 }
 
 export interface TwoCentsConfig {

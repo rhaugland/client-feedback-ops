@@ -23,13 +23,15 @@ model Project {
   webhookUrls  Json            @default("[]")
   widgetShape  String          @default("pill")    // "pill" | "coin" | "square"
   widgetColors Json            @default("{\"accent\":\"#1A7F6D\",\"bg\":\"#ffffff\",\"text\":\"#1a1a1a\"}")
-  widgetModes  Json            @default("{\"feedback\":true,\"support\":true}")
+  widgetModes  Json            @default("{\"feedback\":true,\"support\":true,\"onboarding\":false}")
   retention    Int             @default(90)
   createdAt    DateTime        @default(now())
   members      ProjectMember[]
   feedback     Feedback[]
   tags         Tag[]
   clusters     Cluster[]
+  onboardingStages OnboardingStage[]
+  onboardingResponses OnboardingResponse[]
 }
 
 model ProjectMember {
@@ -113,6 +115,36 @@ model FeedbackTag {
   tag        Tag      @relation(fields: [tagId], references: [id])
 
   @@id([feedbackId, tagId])
+}
+
+model OnboardingStage {
+  id        String   @id @default(cuid())
+  projectId String
+  order     Int
+  type      String   // "goal" | "checkin" | "rating"
+  question  String
+  options   Json     @default("[]") // string[] for multi-choice
+  triggerDay Int     @default(0)    // show after N days since first visit
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id])
+  responses OnboardingResponse[]
+
+  @@index([projectId, order])
+}
+
+model OnboardingResponse {
+  id        String   @id @default(cuid())
+  projectId String
+  sessionId String   // anonymous user identifier (stored in localStorage)
+  stageId   String
+  answer    Json     // { selected: string } or { rating: number } or { text: string }
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id])
+  stage     OnboardingStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, stageId])
+  @@index([projectId, createdAt])
+  @@index([stageId])
 }
 
 model Cluster {
