@@ -587,8 +587,8 @@ export default function Layout({ children }) {
         </p>
         <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)' }}>
           <iframe
-            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}`}
-            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}`}
+            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}-${modes.onboarding}`}
+            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}&onboarding=${modes.onboarding}`}
             className="w-full border-0"
             style={{ height: 480, background: '#f8f8f6' }}
             title="Widget preview"
