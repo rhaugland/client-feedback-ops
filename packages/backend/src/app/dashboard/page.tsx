@@ -3,12 +3,14 @@ import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
 import { FeedbackList } from './feedback-list';
 import { TrendsContent } from './trends-content';
+import { SuggestionsContent } from './suggestions-content';
 import { WidgetContent } from './widget-content';
 
 const tabs = [
   { key: 'feedback', label: 'Feedback' },
   { key: 'support', label: 'Support' },
   { key: 'data', label: 'Data' },
+  { key: 'suggestions', label: 'Suggestions' },
   { key: 'widget', label: 'Widget' },
 ] as const;
 
@@ -56,6 +58,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
       {tab === 'data' && <TrendsTab projectId={membership.projectId} />}
+      {tab === 'suggestions' && <SuggestionsTab projectId={membership.projectId} />}
       {tab === 'widget' && <WidgetTab project={membership.project} />}
     </div>
   );
@@ -157,6 +160,22 @@ async function TrendsTab({ projectId }: { projectId: string }) {
         </p>
       </div>
       <TrendsContent projectId={projectId} />
+    </>
+  );
+}
+
+async function SuggestionsTab({ projectId }: { projectId: string }) {
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Suggestions
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          AI-generated recommendations based on your real feedback and support data.
+        </p>
+      </div>
+      <SuggestionsContent projectId={projectId} />
     </>
   );
 }
