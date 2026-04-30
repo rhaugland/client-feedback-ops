@@ -160,6 +160,17 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     },
   });
 
+  // Fetch project members for the assign dropdown
+  const projectMembers = await db.projectMember.findMany({
+    where: { projectId: membership.projectId },
+    include: { user: { select: { id: true, email: true, name: true } } },
+  });
+  const members = projectMembers.map((m) => ({
+    id: m.user.id,
+    email: m.user.email,
+    name: m.user.name,
+  }));
+
   const typeFilter = tab === 'support' ? { type: 'support' } : { type: 'feedback' };
 
   const feedback = await db.feedback.findMany({
@@ -228,7 +239,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
           </a>
         </div>
       ) : (
-        <FeedbackList initialFeedback={serialized} type={tab} />
+        <FeedbackList initialFeedback={serialized} type={tab} members={members} />
       )}
     </>
   );

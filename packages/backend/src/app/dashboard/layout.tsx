@@ -39,6 +39,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {projects.length > 0 && (
             <ProjectSelector projects={projects} selectedId={selectedProjectId} />
           )}
+          <div style={{ marginLeft: 'auto' }}>
+            <a
+              href="/dashboard/members"
+              className="text-sm font-medium no-underline flex items-center gap-1.5"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <circle cx="5" cy="4.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M0.5 13c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                <circle cx="10" cy="4.5" r="2" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M10 8.5c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              Members
+            </a>
+          </div>
         </div>
       </header>
 

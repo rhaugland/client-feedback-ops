@@ -88,7 +88,13 @@ const categoryStyles: Record<string, { label: string; bg: string; color: string 
   question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
 };
 
-export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFeedback: FeedbackItem[]; type?: string }) {
+export interface MemberOption {
+  id: string;
+  name: string | null;
+  email: string;
+}
+
+export function FeedbackList({ initialFeedback, type = 'feedback', members = [] }: { initialFeedback: FeedbackItem[]; type?: string; members?: MemberOption[] }) {
   const [items, setItems] = useState(initialFeedback);
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -352,7 +358,7 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
                         colors={isSupport ? supportStatusColors : feedbackStatusColors}
                       />
                     </div>
-                    {!isSupport && <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} />}
+                    <OwnerPill id={fb.id} owner={fb.owner} onChange={setOwner} members={members} />
                   </div>
                 </div>
                 <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
@@ -530,58 +536,103 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
   );
 }
 
-function OwnerPill({ id, owner, onChange }: { id: string; owner: string | null; onChange: (id: string, owner: string) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(owner || '');
+function OwnerPill({ id, owner, onChange, members }: { id: string; owner: string | null; onChange: (id: string, owner: string) => void; members: MemberOption[] }) {
+  const [open, setOpen] = useState(false);
 
-  function handleSubmit() {
-    const trimmed = name.trim();
-    onChange(id, trimmed);
-    setEditing(false);
-  }
-
-  if (editing) {
-    return (
-      <form
-        onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
-        className="flex items-center gap-1"
-      >
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Owner name"
-          autoFocus
-          className="text-xs px-2 py-0.5 rounded"
-          style={{
-            width: 100,
-            border: '1px solid var(--border)',
-            outline: 'none',
-            background: 'var(--bg-card)',
-          }}
-          onBlur={handleSubmit}
-          onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}
-        />
-      </form>
-    );
+  function handleSelect(name: string) {
+    onChange(id, name);
+    setOpen(false);
   }
 
   return (
-    <button
-      onClick={() => setEditing(true)}
-      className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
-      style={{
-        background: owner ? 'var(--accent-light)' : 'transparent',
-        color: owner ? 'var(--accent)' : 'var(--text-muted)',
-        border: `1px solid ${owner ? 'var(--accent)' + '30' : 'var(--border)'}`,
-      }}
-    >
-      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-        <circle cx="5" cy="3.5" r="2" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M1 9.5c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-      {owner || 'Assign'}
-    </button>
+    <div style={{ position: 'relative' }}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+        style={{
+          background: owner ? 'var(--accent-light)' : 'transparent',
+          color: owner ? 'var(--accent)' : 'var(--text-muted)',
+          border: `1px solid ${owner ? 'var(--accent)' + '30' : 'var(--border)'}`,
+          cursor: 'pointer',
+        }}
+      >
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <circle cx="5" cy="3.5" r="2" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M1 9.5c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+        {owner || 'Assign'}
+        <span style={{ fontSize: 8, marginLeft: 2 }}>{'\u25BE'}</span>
+      </button>
+
+      {open && (
+        <>
+          <div
+            style={{ position: 'fixed', inset: 0, zIndex: 40 }}
+            onClick={() => setOpen(false)}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              top: '100%',
+              right: 0,
+              zIndex: 50,
+              marginTop: 4,
+              minWidth: 160,
+              background: 'var(--card-bg, #fff)',
+              border: '1px solid var(--border)',
+              borderRadius: 8,
+              boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+              padding: '4px 0',
+            }}
+          >
+            {owner && (
+              <button
+                onClick={() => handleSelect('')}
+                className="w-full text-left text-xs px-3 py-2 flex items-center gap-2"
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
+              >
+                Unassign
+              </button>
+            )}
+            {members.map((m) => {
+              const label = m.name || m.email.split('@')[0];
+              const isActive = owner === label;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => handleSelect(label)}
+                  className="w-full text-left text-xs px-3 py-2 flex items-center gap-2"
+                  style={{
+                    background: isActive ? 'var(--accent-light)' : 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: isActive ? 'var(--accent)' : 'var(--text)',
+                    fontWeight: isActive ? 600 : 400,
+                  }}
+                >
+                  <span
+                    className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{ background: 'var(--accent-light)', color: 'var(--accent)', fontSize: 9, fontWeight: 600 }}
+                  >
+                    {label.charAt(0).toUpperCase()}
+                  </span>
+                  <span>{label}</span>
+                  <span className="ml-auto" style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                    {m.email}
+                  </span>
+                </button>
+              );
+            })}
+            {members.length === 0 && (
+              <div className="text-xs px-3 py-2" style={{ color: 'var(--text-muted)' }}>
+                No members yet.{' '}
+                <a href="/dashboard/members" style={{ color: 'var(--accent)' }}>Add members</a>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
