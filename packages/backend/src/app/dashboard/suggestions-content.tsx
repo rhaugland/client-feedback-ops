@@ -75,6 +75,162 @@ Reply in this exact JSON format (no other text):
   }
 }
 
+type FeedbackInput = { text: string; category: string | null; votes: number; status: string | null; sentiment: number; daysOld: number };
+type SupportInput = { text: string; supportCategory: string | null; hasReply: boolean; daysOld: number; status: string | null };
+
+function buildFeedbackFallback(items: FeedbackInput[]): Suggestion[] {
+  const suggestions: Suggestion[] = [];
+
+  // High-vote items not in dev
+  const hotUnworked = items.filter((fb) => fb.votes >= 3 && fb.status !== 'in_dev').sort((a, b) => b.votes - a.votes);
+  if (hotUnworked.length > 0) {
+    const top = hotUnworked[0];
+    suggestions.push({
+      priority: 'high',
+      title: 'Prioritize highest-voted unworked items',
+      detail: `"${top.text.slice(0, 60)}${top.text.length > 60 ? '...' : ''}" has ${top.votes} votes but isn't in dev. Start here for max user impact.`,
+      evidence: `${hotUnworked.length} items with 3+ votes not yet in development`,
+    });
+  }
+
+  // Bug cluster
+  const bugs = items.filter((fb) => fb.category === 'bug');
+  const openBugs = bugs.filter((fb) => fb.status !== 'in_dev' && fb.status !== 'delete');
+  if (openBugs.length >= 2) {
+    suggestions.push({
+      priority: 'high',
+      title: 'Address open bug backlog',
+      detail: `${openBugs.length} bug reports are unaddressed. Bugs erode trust faster than missing features — fix before building new.`,
+      evidence: `${openBugs.length} of ${bugs.length} total bugs have no dev status`,
+    });
+  }
+
+  // Stale items
+  const stale = items.filter((fb) => !fb.status && fb.daysOld >= 3);
+  if (stale.length > 0) {
+    suggestions.push({
+      priority: 'medium',
+      title: 'Triage untouched feedback items',
+      detail: `${stale.length} items have been sitting with no status for ${Math.max(...stale.map((fb) => fb.daysOld))}+ days. Set a status or assign an owner.`,
+      evidence: `${stale.length} items with no status, oldest ${Math.max(...stale.map((fb) => fb.daysOld))}d`,
+    });
+  }
+
+  // Feature requests
+  const features = items.filter((fb) => fb.category === 'feature_request');
+  if (features.length >= 2) {
+    const topFeature = features.sort((a, b) => b.votes - a.votes)[0];
+    suggestions.push({
+      priority: 'medium',
+      title: 'Review top feature requests together',
+      detail: `${features.length} feature requests — the top one has ${topFeature.votes} votes. Group related requests to find themes before building.`,
+      evidence: `${features.length} feature requests, top: "${topFeature.text.slice(0, 40)}..."`,
+    });
+  }
+
+  // Low sentiment
+  const angry = items.filter((fb) => fb.sentiment <= 2);
+  if (angry.length >= 2) {
+    suggestions.push({
+      priority: 'medium',
+      title: 'Investigate low-sentiment feedback',
+      detail: `${angry.length} items have sentiment 2 or below. These users are frustrated — resolving their issues prevents churn.`,
+      evidence: `${angry.length} items with sentiment 1-2 out of ${items.length} total`,
+    });
+  }
+
+  // Unowned items
+  const noOwner = items.filter((fb) => fb.status && fb.status !== 'delete' && !('owner' in fb));
+  if (items.filter((fb) => fb.status === 'waiting' || fb.status === 'in_dev').length > 0) {
+    suggestions.push({
+      priority: 'low',
+      title: 'Ensure all active items have owners',
+      detail: 'Items in "waiting" or "in dev" should have a named owner so nothing falls through the cracks.',
+      evidence: `${items.filter((fb) => fb.status === 'waiting' || fb.status === 'in_dev').length} items with active statuses`,
+    });
+  }
+
+  return suggestions.slice(0, 6);
+}
+
+function buildSupportFallback(items: SupportInput[]): Suggestion[] {
+  const suggestions: Suggestion[] = [];
+
+  // Unreplied requests
+  const unreplied = items.filter((s) => !s.hasReply && s.status !== 'resolved');
+  if (unreplied.length > 0) {
+    const oldest = Math.max(...unreplied.map((s) => s.daysOld));
+    suggestions.push({
+      priority: 'high',
+      title: 'Reply to unanswered support requests',
+      detail: `${unreplied.length} requests have no team reply — the oldest has been waiting ${oldest}d. Every hour without a reply hurts trust.`,
+      evidence: `${unreplied.length} unreplied requests, oldest ${oldest}d`,
+    });
+  }
+
+  // Common question categories
+  const categoryCounts: Record<string, number> = {};
+  for (const s of items) {
+    const cat = s.supportCategory || 'general';
+    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+  }
+  const topCategory = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1])[0];
+  if (topCategory && topCategory[1] >= 2) {
+    suggestions.push({
+      priority: 'medium',
+      title: `Create FAQ for "${topCategory[0]}" questions`,
+      detail: `${topCategory[1]} of ${items.length} requests are "${topCategory[0]}" questions. A help article or FAQ could deflect these before they become tickets.`,
+      evidence: `${topCategory[1]} requests in the "${topCategory[0]}" category`,
+    });
+  }
+
+  // Stale open conversations
+  const staleOpen = items.filter((s) => s.hasReply && s.status !== 'resolved' && s.daysOld >= 3);
+  if (staleOpen.length > 0) {
+    suggestions.push({
+      priority: 'medium',
+      title: 'Close or follow up on stale conversations',
+      detail: `${staleOpen.length} conversations have a reply but aren't resolved after ${Math.max(...staleOpen.map((s) => s.daysOld))}+ days. Follow up or mark resolved.`,
+      evidence: `${staleOpen.length} open conversations older than 3 days`,
+    });
+  }
+
+  // Resolution rate
+  const resolved = items.filter((s) => s.status === 'resolved').length;
+  const resolveRate = items.length > 0 ? Math.round((resolved / items.length) * 100) : 0;
+  if (resolveRate < 50 && items.length >= 3) {
+    suggestions.push({
+      priority: 'medium',
+      title: 'Improve support resolution rate',
+      detail: `Only ${resolveRate}% of requests are resolved. Set a target to resolve or close all requests within 48 hours.`,
+      evidence: `${resolved} of ${items.length} requests marked resolved (${resolveRate}%)`,
+    });
+  }
+
+  // Volume trend
+  const recentItems = items.filter((s) => s.daysOld <= 7).length;
+  const olderItems = items.filter((s) => s.daysOld > 7).length;
+  if (recentItems > olderItems && items.length >= 4) {
+    suggestions.push({
+      priority: 'low',
+      title: 'Support volume is trending up',
+      detail: `${recentItems} requests in the last 7 days vs ${olderItems} prior. Consider if a product issue is driving increased tickets.`,
+      evidence: `${recentItems} recent vs ${olderItems} older requests`,
+    });
+  }
+
+  if (suggestions.length === 0) {
+    suggestions.push({
+      priority: 'low',
+      title: 'Support queue looks healthy',
+      detail: 'No urgent issues detected. Keep monitoring response times and resolution rates.',
+      evidence: `${items.length} total requests analyzed`,
+    });
+  }
+
+  return suggestions.slice(0, 6);
+}
+
 function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
   const style = priorityStyles[suggestion.priority];
   return (
@@ -158,12 +314,18 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
   });
 
   // Generate suggestions in parallel
-  const [feedbackSuggestions, supportSuggestions] = await Promise.all([
+  let [feedbackSuggestions, supportSuggestions] = await Promise.all([
     generateSuggestions('feedback', feedbackForAI),
     generateSuggestions('support', supportForAI),
   ]);
 
-  const noApiKey = !process.env.ANTHROPIC_API_KEY;
+  // Fallback: generate suggestions from the data itself when AI is unavailable
+  if (feedbackSuggestions.length === 0 && feedbackForAI.length >= 2) {
+    feedbackSuggestions = buildFeedbackFallback(feedbackForAI);
+  }
+  if (supportSuggestions.length === 0 && supportForAI.length >= 2) {
+    supportSuggestions = buildSupportFallback(supportForAI);
+  }
 
   return (
     <div className="flex flex-col gap-10">
@@ -181,22 +343,10 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
           </div>
         </div>
 
-        {noApiKey ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Add an ANTHROPIC_API_KEY environment variable to enable AI suggestions.
-            </p>
-          </div>
-        ) : feedbackForAI.length < 2 ? (
+        {feedbackForAI.length < 2 ? (
           <div className="card p-6 text-center">
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
               Need at least 2 feedback items to generate suggestions.
-            </p>
-          </div>
-        ) : feedbackSuggestions.length === 0 ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Could not generate suggestions. Try again later.
             </p>
           </div>
         ) : (
@@ -222,22 +372,10 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
           </div>
         </div>
 
-        {noApiKey ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Add an ANTHROPIC_API_KEY environment variable to enable AI suggestions.
-            </p>
-          </div>
-        ) : supportForAI.length < 2 ? (
+        {supportForAI.length < 2 ? (
           <div className="card p-6 text-center">
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
               Need at least 2 support requests to generate suggestions.
-            </p>
-          </div>
-        ) : supportSuggestions.length === 0 ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Could not generate suggestions. Try again later.
             </p>
           </div>
         ) : (
