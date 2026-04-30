@@ -235,7 +235,7 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
 
   function setMode(key: keyof WidgetModes, value: boolean) {
     // Prevent disabling all — at least one of feedback/support must be on (onboarding is optional)
-    if (!value && key !== 'onboarding') {
+    if (!value && key !== 'onboarding' && key !== 'client') {
       const remaining = ['feedback', 'support'].filter((k) => k !== key) as (keyof WidgetModes)[];
       if (!remaining.some((k) => modes[k])) return;
     }
