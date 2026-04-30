@@ -2,10 +2,21 @@ import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
 import { FeedbackList } from './feedback-list';
+import { TrendsContent } from './trends-content';
+import { WidgetContent } from './widget-content';
 
-export default async function FeedPage({ searchParams }: { searchParams: { tab?: string } }) {
+const tabs = [
+  { key: 'feedback', label: 'Feedback' },
+  { key: 'support', label: 'Support' },
+  { key: 'trends', label: 'Trends' },
+  { key: 'widget', label: 'Widget' },
+] as const;
+
+type Tab = (typeof tabs)[number]['key'];
+
+export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
-  const tab = params.tab === 'support' ? 'support' : 'feedback';
+  const tab: Tab = tabs.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'feedback';
 
   const session = await getSession();
   if (!session) return null;
@@ -20,6 +31,37 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
     </div>
   );
 
+  return (
+    <div>
+      {/* Tab navigation */}
+      <div className="flex gap-0 mb-6" style={{ borderBottom: '1px solid var(--border)' }}>
+        {tabs.map((t) => (
+          <a
+            key={t.key}
+            href={`/dashboard?tab=${t.key}`}
+            className="px-4 py-2.5 text-sm font-medium no-underline transition-colors"
+            style={{
+              color: tab === t.key ? 'var(--accent)' : 'var(--text-muted)',
+              borderBottom: tab === t.key ? '2px solid var(--accent)' : '2px solid transparent',
+              marginBottom: -1,
+            }}
+          >
+            {t.label}
+          </a>
+        ))}
+      </div>
+
+      {/* Tab content */}
+      {(tab === 'feedback' || tab === 'support') && (
+        <FeedbackSupportTab tab={tab} membership={membership} />
+      )}
+      {tab === 'trends' && <TrendsTab projectId={membership.projectId} />}
+      {tab === 'widget' && <WidgetTab project={membership.project} />}
+    </div>
+  );
+}
+
+async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'support'; membership: any }) {
   // Clean up items marked "delete" older than 24h
   await db.feedback.deleteMany({
     where: {
@@ -29,10 +71,7 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
     },
   });
 
-  // type field has @default("feedback") and is non-nullable, so old records will have "feedback"
-  const typeFilter = tab === 'support'
-    ? { type: 'support' }
-    : { type: 'feedback' };
+  const typeFilter = tab === 'support' ? { type: 'support' } : { type: 'feedback' };
 
   const feedback = await db.feedback.findMany({
     where: { projectId: membership.projectId, ...typeFilter },
@@ -68,68 +107,31 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
   const isSupport = tab === 'support';
   const title = isSupport ? 'Support' : 'Feedback';
   const subtitle = isSupport
-    ? 'Support requests from your users, newest first.'
+    ? 'Support requests from your users, oldest open first.'
     : 'Recent responses from your users, sorted by votes.';
-  const emptyIcon = isSupport ? '🎧' : '💬';
-  const emptyTitle = isSupport ? 'No support requests yet' : 'No feedback yet';
-  const emptyDesc = isSupport
-    ? 'When users submit support requests through the widget, they will appear here.'
-    : 'Add the Two Cents widget to your app and feedback will start appearing here in real time.';
 
   return (
-    <div>
-      {/* Tab navigation */}
-      <div className="flex gap-0 mb-6" style={{ borderBottom: '1px solid var(--border)' }}>
-        <a
-          href="/dashboard?tab=feedback"
-          className="px-4 py-2.5 text-sm font-medium no-underline transition-colors"
-          style={{
-            color: !isSupport ? 'var(--accent)' : 'var(--text-muted)',
-            borderBottom: !isSupport ? '2px solid var(--accent)' : '2px solid transparent',
-            marginBottom: -1,
-          }}
-        >
-          Feedback
-        </a>
-        <a
-          href="/dashboard?tab=support"
-          className="px-4 py-2.5 text-sm font-medium no-underline transition-colors"
-          style={{
-            color: isSupport ? 'var(--accent)' : 'var(--text-muted)',
-            borderBottom: isSupport ? '2px solid var(--accent)' : '2px solid transparent',
-            marginBottom: -1,
-          }}
-        >
-          Support
-        </a>
-      </div>
-
+    <>
       <div className="mb-8">
-        <h1
-          className="text-3xl font-bold mb-2"
-          style={{ fontFamily: 'var(--font-heading)' }}
-        >
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
           {title}
         </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          {subtitle}
-        </p>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>
       </div>
 
       {feedback.length === 0 ? (
         <div className="card p-12 text-center">
-          <div className="text-4xl mb-4">{emptyIcon}</div>
-          <h2
-            className="text-xl font-semibold mb-2"
-            style={{ fontFamily: 'var(--font-heading)' }}
-          >
-            {emptyTitle}
+          <div className="text-4xl mb-4">{isSupport ? '\u{1F3A7}' : '\u{1F4AC}'}</div>
+          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            {isSupport ? 'No support requests yet' : 'No feedback yet'}
           </h2>
           <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            {emptyDesc}
+            {isSupport
+              ? 'When users submit support requests through the widget, they will appear here.'
+              : 'Add the Two Cents widget to your app and feedback will start appearing here in real time.'}
           </p>
           <a
-            href="/dashboard/settings"
+            href="/dashboard?tab=widget"
             className="inline-block mt-6 text-sm font-medium"
             style={{ color: 'var(--accent)' }}
           >
@@ -139,6 +141,38 @@ export default async function FeedPage({ searchParams }: { searchParams: { tab?:
       ) : (
         <FeedbackList initialFeedback={serialized} type={tab} />
       )}
-    </div>
+    </>
+  );
+}
+
+async function TrendsTab({ projectId }: { projectId: string }) {
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Trends
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Patterns and insights from your feedback.
+        </p>
+      </div>
+      <TrendsContent projectId={projectId} />
+    </>
+  );
+}
+
+async function WidgetTab({ project }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string } }) {
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Widget
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Add the Two Cents feedback widget to your app in under 2 minutes.
+        </p>
+      </div>
+      <WidgetContent project={project} />
+    </>
   );
 }
