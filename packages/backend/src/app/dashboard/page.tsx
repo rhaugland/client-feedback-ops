@@ -8,7 +8,7 @@ import { WidgetContent } from './widget-content';
 const tabs = [
   { key: 'feedback', label: 'Feedback' },
   { key: 'support', label: 'Support' },
-  { key: 'trends', label: 'Trends' },
+  { key: 'data', label: 'Data' },
   { key: 'widget', label: 'Widget' },
 ] as const;
 
@@ -55,7 +55,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
-      {tab === 'trends' && <TrendsTab projectId={membership.projectId} />}
+      {tab === 'data' && <TrendsTab projectId={membership.projectId} />}
       {tab === 'widget' && <WidgetTab project={membership.project} />}
     </div>
   );
@@ -150,10 +150,10 @@ async function TrendsTab({ projectId }: { projectId: string }) {
     <>
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Trends
+          Data
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Patterns and insights from your feedback.
+          Real-time metrics across feedback and support.
         </p>
       </div>
       <TrendsContent projectId={projectId} />

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function TrendsPage() {
-  redirect('/dashboard?tab=trends');
+  redirect('/dashboard?tab=data');
 }
