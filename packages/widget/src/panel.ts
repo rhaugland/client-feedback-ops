@@ -25,19 +25,14 @@ export function renderPanel(
   const hasSupport = config.modes?.support !== false;
   const hasOnboarding = config.modes?.onboarding === true;
 
-  // Count enabled modes (excluding onboarding which auto-triggers)
-  const enabledModes = [hasFeedback, hasSupport].filter(Boolean).length;
+  const enabledModes = [hasFeedback, hasSupport, hasOnboarding].filter(Boolean).length;
 
   function renderModeSelector(): void {
-    // If only one mode enabled, skip selector
+    // If only one mode enabled, skip selector and go straight to that flow
     if (enabledModes === 1) {
       if (hasFeedback) { renderFeedbackFlow(false); return; }
       if (hasSupport) { renderSupportMode(false); return; }
-    }
-    if (enabledModes === 0 && hasOnboarding) {
-      // Only onboarding enabled — will be handled by auto-trigger
-      renderOnboardingMode(false);
-      return;
+      if (hasOnboarding) { renderOnboardingMode(false); return; }
     }
 
     panel.innerHTML = '';
@@ -74,6 +69,19 @@ export function renderPanel(
       `;
       supportCard.addEventListener('click', () => renderSupportMode());
       selector.appendChild(supportCard);
+    }
+
+    if (hasOnboarding) {
+      const onboardingCard = document.createElement('button');
+      onboardingCard.className = 'tc-mode-card';
+      onboardingCard.type = 'button';
+      onboardingCard.innerHTML = `
+        <span class="tc-mode-icon">\u{1F680}</span>
+        <span class="tc-mode-label">Get Started</span>
+        <span class="tc-mode-desc">Quick setup guide</span>
+      `;
+      onboardingCard.addEventListener('click', () => renderOnboardingMode());
+      selector.appendChild(onboardingCard);
     }
 
     panel.appendChild(selector);
@@ -217,31 +225,10 @@ export function renderPanel(
 
   root.appendChild(panel);
 
-  // Auto-trigger onboarding check on open
-  async function checkOnboarding(): Promise<boolean> {
-    if (!hasOnboarding) return false;
-    const state = await fetchOnboardingState(config);
-    if (!state) return false;
-    const stage = getNextStage(state, config.key);
-    return stage !== null;
-  }
-
   return {
     open: () => {
-      if (hasOnboarding) {
-        // Check if onboarding has pending stages — show it first
-        checkOnboarding().then((hasPending) => {
-          if (hasPending) {
-            renderOnboardingMode(enabledModes > 0);
-          } else {
-            renderModeSelector();
-          }
-          panel.classList.add('open');
-        });
-      } else {
-        renderModeSelector();
-        panel.classList.add('open');
-      }
+      renderModeSelector();
+      panel.classList.add('open');
     },
     close: () => panel.classList.remove('open'),
   };
