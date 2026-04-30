@@ -26,7 +26,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const modes = (membership.project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean }) || {};
+  const modes = (membership.project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean; client?: boolean }) || {};
 
   // Build feature tabs dynamically based on toggled modes
   const featureTabs: { key: Tab; label: string }[] = [];
@@ -381,7 +381,8 @@ async function CommonalitiesTab({ userId }: { userId: string }) {
 
 async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string; widgetShape: string; widgetColors: any; widgetModes: any }; appUrl: string }) {
   const colors = (project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' };
-  const modes = (project.widgetModes as { feedback: boolean; support: boolean; onboarding: boolean }) || { feedback: true, support: true, onboarding: false };
+  const rawModes = (project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean; client?: boolean }) || {};
+  const modes = { feedback: rawModes.feedback !== false, support: rawModes.support !== false, onboarding: rawModes.onboarding === true, client: rawModes.client === true };
   return (
     <>
       <div className="mb-8">

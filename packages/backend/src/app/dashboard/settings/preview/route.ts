@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
   const feedbackEnabled = params.get('feedback') !== 'false';
   const supportEnabled = params.get('support') !== 'false';
   const onboardingEnabled = params.get('onboarding') === 'true';
+  const clientEnabled = params.get('client') === 'true';
   const radius = shape === 'coin' ? '50%' : shape === 'square' ? '10px' : '20px';
 
   const html = `<!DOCTYPE html>
@@ -138,7 +139,7 @@ export async function GET(req: NextRequest) {
         radius: "${radius}"
       },
       triggerShape: "${shape}",
-      modes: { feedback: ${feedbackEnabled}, support: ${supportEnabled}, onboarding: ${onboardingEnabled} }
+      modes: { feedback: ${feedbackEnabled}, support: ${supportEnabled}, onboarding: ${onboardingEnabled}, client: ${clientEnabled} }
     });
   </script>
 </body>

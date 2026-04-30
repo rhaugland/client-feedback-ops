@@ -12,6 +12,7 @@ interface WidgetModes {
   feedback: boolean;
   support: boolean;
   onboarding: boolean;
+  client: boolean;
 }
 
 interface WidgetProject {
@@ -229,7 +230,8 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
     || colors.text !== project.widgetColors.text
     || modes.feedback !== project.widgetModes.feedback
     || modes.support !== project.widgetModes.support
-    || modes.onboarding !== project.widgetModes.onboarding;
+    || modes.onboarding !== project.widgetModes.onboarding
+    || modes.client !== project.widgetModes.client;
 
   function setMode(key: keyof WidgetModes, value: boolean) {
     // Prevent disabling all — at least one of feedback/support must be on (onboarding is optional)
@@ -500,9 +502,17 @@ export default function Layout({ children }) {
                 label="Onboarding"
                 desc="Survey new users during setup"
               />
+              <Toggle
+                checked={modes.client}
+                onChange={(v) => setMode('client', v)}
+                label="Client Portal"
+                desc="Users see updates & ticket status"
+              />
             </div>
             <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
-              {modes.onboarding
+              {modes.client
+                ? 'Client Portal lets users see shipped updates, track support tickets, and view onboarding progress.'
+                : modes.onboarding
                 ? 'Onboarding survey shows first when users have pending stages. Configure stages in the Onboarding tab.'
                 : 'Enable onboarding to survey new users during setup.'}
             </p>
@@ -587,8 +597,8 @@ export default function Layout({ children }) {
         </p>
         <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)' }}>
           <iframe
-            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}-${modes.onboarding}`}
-            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}&onboarding=${modes.onboarding}`}
+            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}-${modes.onboarding}-${modes.client}`}
+            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}&onboarding=${modes.onboarding}&client=${modes.client}`}
             className="w-full border-0"
             style={{ height: 480, background: '#f8f8f6' }}
             title="Widget preview"

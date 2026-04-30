@@ -3,6 +3,7 @@ import { renderSentimentPicker } from './sentiment';
 import { getFollowUpQuestions, renderFollowUp } from './follow-up';
 import { renderSupportFlow, type SupportData, type SupportCategory } from './support';
 import { fetchOnboardingState, getNextStage, renderOnboardingFlow } from './onboarding';
+import { renderClientPortal } from './client-portal';
 
 export interface FeedbackData {
   type: 'feedback' | 'support';
@@ -24,8 +25,9 @@ export function renderPanel(
   const hasFeedback = config.modes?.feedback !== false;
   const hasSupport = config.modes?.support !== false;
   const hasOnboarding = config.modes?.onboarding === true;
+  const hasClient = config.modes?.client === true;
 
-  const enabledModes = [hasFeedback, hasSupport, hasOnboarding].filter(Boolean).length;
+  const enabledModes = [hasFeedback, hasSupport, hasOnboarding, hasClient].filter(Boolean).length;
 
   function renderModeSelector(): void {
     // If only one mode enabled, skip selector and go straight to that flow
@@ -33,6 +35,7 @@ export function renderPanel(
       if (hasFeedback) { renderFeedbackFlow(false); return; }
       if (hasSupport) { renderSupportMode(false); return; }
       if (hasOnboarding) { renderOnboardingMode(false); return; }
+      if (hasClient) { renderClientMode(false); return; }
     }
 
     panel.innerHTML = '';
@@ -82,6 +85,19 @@ export function renderPanel(
       `;
       onboardingCard.addEventListener('click', () => renderOnboardingMode());
       selector.appendChild(onboardingCard);
+    }
+
+    if (hasClient) {
+      const clientCard = document.createElement('button');
+      clientCard.className = 'tc-mode-card';
+      clientCard.type = 'button';
+      clientCard.innerHTML = `
+        <span class="tc-mode-icon">\u{1F4CB}</span>
+        <span class="tc-mode-label">Your Dashboard</span>
+        <span class="tc-mode-desc">Updates & ticket status</span>
+      `;
+      clientCard.addEventListener('click', () => renderClientMode());
+      selector.appendChild(clientCard);
     }
 
     panel.appendChild(selector);
@@ -218,6 +234,11 @@ export function renderPanel(
 
       showStage(stage);
     });
+  }
+
+  function renderClientMode(showBack = true): void {
+    panel.innerHTML = '';
+    renderClientPortal(panel, config, () => renderModeSelector());
   }
 
   // Initial render

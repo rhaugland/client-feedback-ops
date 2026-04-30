@@ -12,6 +12,7 @@ export interface WidgetModes {
   feedback: boolean;
   support: boolean;
   onboarding?: boolean;
+  client?: boolean;
 }
 
 export interface TwoCentsConfig {
