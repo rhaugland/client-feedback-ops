@@ -1,11 +1,24 @@
 import { db } from '@/lib/db';
 import Anthropic from '@anthropic-ai/sdk';
 
+interface LinkedItem {
+  id: string;
+  text: string;
+  votes: number;
+  status: string | null;
+  category: string | null;
+  sentiment: number;
+  supportCategory: string | null;
+  hasReply: boolean;
+  daysOld: number;
+  type: 'feedback' | 'support';
+}
+
 interface Suggestion {
   priority: 'high' | 'medium' | 'low';
   title: string;
-  detail: string;
-  evidence: string;
+  action: string;
+  items: LinkedItem[];
 }
 
 const priorityStyles = {
@@ -14,49 +27,50 @@ const priorityStyles = {
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Low' },
 };
 
-async function generateSuggestions(
+const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
+  bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
+  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
+  feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
+  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+};
+
+const statusLabels: Record<string, { label: string; bg: string; color: string }> = {
+  waiting: { label: 'Waiting', bg: '#FEF3E2', color: '#B8860B' },
+  in_dev: { label: 'In Dev', bg: '#E8F5F2', color: '#1A7F6D' },
+  in_progress: { label: 'In Progress', bg: '#E0E7FF', color: '#4338CA' },
+  resolved: { label: 'Resolved', bg: '#E8F5F2', color: '#1A7F6D' },
+};
+
+const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
+
+// --- AI generation ---
+
+async function generateAISuggestions(
   type: 'feedback' | 'support',
-  items: { text: string; category: string | null; votes: number; status: string | null; sentiment: number; supportCategory: string | null; hasReply: boolean; daysOld: number }[],
+  items: LinkedItem[],
 ): Promise<Suggestion[]> {
   if (!process.env.ANTHROPIC_API_KEY || items.length < 2) return [];
 
-  const context = type === 'feedback'
-    ? items.map((fb) => `[${fb.category || 'uncategorized'}] (${fb.votes} votes, status: ${fb.status || 'none'}, sentiment: ${fb.sentiment}/5, ${fb.daysOld}d old) "${fb.text}"`).join('\n')
-    : items.map((s) => `[${s.supportCategory || 'general'}] (${s.hasReply ? 'replied' : 'NO REPLY'}, ${s.daysOld}d old) "${s.text}"`).join('\n');
+  const indexed = items.map((fb, i) => {
+    if (type === 'feedback') {
+      return `[#${i}] [${fb.category || 'uncategorized'}] ${fb.votes} votes, status: ${fb.status || 'none'}, sentiment: ${fb.sentiment}/5, ${fb.daysOld}d old — "${fb.text}"`;
+    }
+    return `[#${i}] [${fb.supportCategory || 'general'}] ${fb.hasReply ? 'replied' : 'NO REPLY'}, status: ${fb.status || 'open'}, ${fb.daysOld}d old — "${fb.text}"`;
+  }).join('\n');
 
   const prompt = type === 'feedback'
-    ? `You are analyzing real user feedback for a product team. Based on the data below, provide 4-6 specific, actionable suggestions to improve the product. Consider:
-- High-vote items that aren't being worked on
-- Patterns across bug reports
-- Feature requests that would address multiple complaints
-- UX issues that could be quick wins
-- Items that have been sitting without status for too long
+    ? `Analyze this user feedback. Provide 4-6 actionable suggestions. Each must reference specific items by their #index numbers.
 
-Each suggestion must reference specific feedback items as evidence.
+${indexed}
 
-User feedback data:
-${context}
+Reply in this exact JSON (no other text):
+[{"priority":"high","title":"8 words max","action":"specific next step, 20 words max","itemIndices":[0,3,5]}]`
+    : `Analyze these support requests. Provide 4-6 actionable suggestions. Each must reference specific items by their #index numbers.
 
-Reply in this exact JSON format (no other text):
-[
-  {"priority": "high", "title": "short title (8 words max)", "detail": "what to do and why (25 words max)", "evidence": "which feedback items support this (15 words max)"}
-]`
-    : `You are analyzing real support requests for a product team. Based on the data below, provide 4-6 specific, actionable suggestions to improve support operations and reduce incoming tickets. Consider:
-- Common question patterns that could be addressed with documentation
-- Unreplied requests that need immediate attention
-- Recurring issues that indicate product problems
-- Process improvements for faster resolution
-- Self-service opportunities to reduce ticket volume
+${indexed}
 
-Each suggestion must reference specific support data as evidence.
-
-Support request data:
-${context}
-
-Reply in this exact JSON format (no other text):
-[
-  {"priority": "high", "title": "short title (8 words max)", "detail": "what to do and why (25 words max)", "evidence": "which support items support this (15 words max)"}
-]`;
+Reply in this exact JSON (no other text):
+[{"priority":"high","title":"8 words max","action":"specific next step, 20 words max","itemIndices":[0,2]}]`;
 
   try {
     const client = new Anthropic();
@@ -68,154 +82,140 @@ Reply in this exact JSON format (no other text):
 
     const text = (response.content[0] as { text: string }).text;
     const parsed = JSON.parse(text);
-    return parsed.filter((s: any) => s.priority && s.title && s.detail && s.evidence);
+    return parsed
+      .filter((s: any) => s.priority && s.title && s.action && Array.isArray(s.itemIndices))
+      .map((s: any) => ({
+        priority: s.priority,
+        title: s.title,
+        action: s.action,
+        items: s.itemIndices
+          .filter((i: number) => i >= 0 && i < items.length)
+          .map((i: number) => items[i]),
+      }));
   } catch (err) {
     console.error(`AI suggestions (${type}) failed:`, err);
     return [];
   }
 }
 
-type FeedbackInput = { text: string; category: string | null; votes: number; status: string | null; sentiment: number; daysOld: number };
-type SupportInput = { text: string; supportCategory: string | null; hasReply: boolean; daysOld: number; status: string | null };
+// --- Fallback builders ---
 
-function buildFeedbackFallback(items: FeedbackInput[]): Suggestion[] {
+function buildFeedbackFallback(items: LinkedItem[]): Suggestion[] {
   const suggestions: Suggestion[] = [];
 
-  // High-vote items not in dev
-  const hotUnworked = items.filter((fb) => fb.votes >= 3 && fb.status !== 'in_dev').sort((a, b) => b.votes - a.votes);
+  const hotUnworked = items
+    .filter((fb) => fb.votes >= 3 && fb.status !== 'in_dev' && fb.status !== 'delete')
+    .sort((a, b) => b.votes - a.votes);
   if (hotUnworked.length > 0) {
-    const top = hotUnworked[0];
     suggestions.push({
       priority: 'high',
-      title: 'Prioritize highest-voted unworked items',
-      detail: `"${top.text.slice(0, 60)}${top.text.length > 60 ? '...' : ''}" has ${top.votes} votes but isn't in dev. Start here for max user impact.`,
-      evidence: `${hotUnworked.length} items with 3+ votes not yet in development`,
+      title: 'Start working on highest-voted items',
+      action: `${hotUnworked.length} items have 3+ votes but aren't in dev. Pick the top one and move it to "In Dev" now.`,
+      items: hotUnworked.slice(0, 4),
     });
   }
 
-  // Bug cluster
-  const bugs = items.filter((fb) => fb.category === 'bug');
-  const openBugs = bugs.filter((fb) => fb.status !== 'in_dev' && fb.status !== 'delete');
+  const openBugs = items.filter((fb) => fb.category === 'bug' && fb.status !== 'in_dev' && fb.status !== 'delete');
   if (openBugs.length >= 2) {
     suggestions.push({
       priority: 'high',
-      title: 'Address open bug backlog',
-      detail: `${openBugs.length} bug reports are unaddressed. Bugs erode trust faster than missing features — fix before building new.`,
-      evidence: `${openBugs.length} of ${bugs.length} total bugs have no dev status`,
+      title: 'Fix open bugs before building features',
+      action: `${openBugs.length} bugs have no dev status. Bugs erode trust — assign an owner and move to "In Dev".`,
+      items: openBugs.slice(0, 4),
     });
   }
 
-  // Stale items
-  const stale = items.filter((fb) => !fb.status && fb.daysOld >= 3);
+  const stale = items.filter((fb) => !fb.status && fb.daysOld >= 3).sort((a, b) => b.daysOld - a.daysOld);
   if (stale.length > 0) {
     suggestions.push({
       priority: 'medium',
-      title: 'Triage untouched feedback items',
-      detail: `${stale.length} items have been sitting with no status for ${Math.max(...stale.map((fb) => fb.daysOld))}+ days. Set a status or assign an owner.`,
-      evidence: `${stale.length} items with no status, oldest ${Math.max(...stale.map((fb) => fb.daysOld))}d`,
+      title: 'Triage items sitting without a status',
+      action: `${stale.length} items have no status. Review each one — set to Waiting, In Dev, or Delete.`,
+      items: stale.slice(0, 4),
     });
   }
 
-  // Feature requests
-  const features = items.filter((fb) => fb.category === 'feature_request');
+  const features = items.filter((fb) => fb.category === 'feature_request').sort((a, b) => b.votes - a.votes);
   if (features.length >= 2) {
-    const topFeature = features.sort((a, b) => b.votes - a.votes)[0];
     suggestions.push({
       priority: 'medium',
-      title: 'Review top feature requests together',
-      detail: `${features.length} feature requests — the top one has ${topFeature.votes} votes. Group related requests to find themes before building.`,
-      evidence: `${features.length} feature requests, top: "${topFeature.text.slice(0, 40)}..."`,
+      title: 'Group and prioritize feature requests',
+      action: `${features.length} feature requests. Look for themes — can one change address multiple requests?`,
+      items: features.slice(0, 4),
     });
   }
 
-  // Low sentiment
-  const angry = items.filter((fb) => fb.sentiment <= 2);
+  const angry = items.filter((fb) => fb.sentiment <= 2).sort((a, b) => a.sentiment - b.sentiment);
   if (angry.length >= 2) {
     suggestions.push({
       priority: 'medium',
-      title: 'Investigate low-sentiment feedback',
-      detail: `${angry.length} items have sentiment 2 or below. These users are frustrated — resolving their issues prevents churn.`,
-      evidence: `${angry.length} items with sentiment 1-2 out of ${items.length} total`,
+      title: 'Address frustrated users to prevent churn',
+      action: `${angry.length} items have sentiment 1-2. These users may leave — resolving their issues is urgent.`,
+      items: angry.slice(0, 4),
     });
   }
 
-  // Unowned items
-  const noOwner = items.filter((fb) => fb.status && fb.status !== 'delete' && !('owner' in fb));
-  if (items.filter((fb) => fb.status === 'waiting' || fb.status === 'in_dev').length > 0) {
+  const uxIssues = items.filter((fb) => fb.category === 'ux_issue' && fb.status !== 'in_dev');
+  if (uxIssues.length >= 2) {
     suggestions.push({
       priority: 'low',
-      title: 'Ensure all active items have owners',
-      detail: 'Items in "waiting" or "in dev" should have a named owner so nothing falls through the cracks.',
-      evidence: `${items.filter((fb) => fb.status === 'waiting' || fb.status === 'in_dev').length} items with active statuses`,
+      title: 'Ship quick UX wins for easy impact',
+      action: `${uxIssues.length} UX issues are often cheaper to fix than feature builds. Review for quick wins.`,
+      items: uxIssues.slice(0, 4),
     });
   }
 
   return suggestions.slice(0, 6);
 }
 
-function buildSupportFallback(items: SupportInput[]): Suggestion[] {
+function buildSupportFallback(items: LinkedItem[]): Suggestion[] {
   const suggestions: Suggestion[] = [];
 
-  // Unreplied requests
-  const unreplied = items.filter((s) => !s.hasReply && s.status !== 'resolved');
+  const unreplied = items.filter((s) => !s.hasReply && s.status !== 'resolved').sort((a, b) => b.daysOld - a.daysOld);
   if (unreplied.length > 0) {
-    const oldest = Math.max(...unreplied.map((s) => s.daysOld));
     suggestions.push({
       priority: 'high',
       title: 'Reply to unanswered support requests',
-      detail: `${unreplied.length} requests have no team reply — the oldest has been waiting ${oldest}d. Every hour without a reply hurts trust.`,
-      evidence: `${unreplied.length} unreplied requests, oldest ${oldest}d`,
+      action: `${unreplied.length} requests have no team reply. Reply to the oldest ones first — every hour matters.`,
+      items: unreplied.slice(0, 4),
     });
   }
 
-  // Common question categories
-  const categoryCounts: Record<string, number> = {};
+  const categoryCounts: Record<string, LinkedItem[]> = {};
   for (const s of items) {
     const cat = s.supportCategory || 'general';
-    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+    if (!categoryCounts[cat]) categoryCounts[cat] = [];
+    categoryCounts[cat].push(s);
   }
-  const topCategory = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1])[0];
-  if (topCategory && topCategory[1] >= 2) {
+  const topCat = Object.entries(categoryCounts).sort((a, b) => b[1].length - a[1].length)[0];
+  if (topCat && topCat[1].length >= 2) {
     suggestions.push({
       priority: 'medium',
-      title: `Create FAQ for "${topCategory[0]}" questions`,
-      detail: `${topCategory[1]} of ${items.length} requests are "${topCategory[0]}" questions. A help article or FAQ could deflect these before they become tickets.`,
-      evidence: `${topCategory[1]} requests in the "${topCategory[0]}" category`,
+      title: `Write a help doc for "${topCat[0]}" questions`,
+      action: `${topCat[1].length} of ${items.length} requests are "${topCat[0]}" questions. An FAQ could deflect these.`,
+      items: topCat[1].slice(0, 4),
     });
   }
 
-  // Stale open conversations
-  const staleOpen = items.filter((s) => s.hasReply && s.status !== 'resolved' && s.daysOld >= 3);
+  const staleOpen = items.filter((s) => s.hasReply && s.status !== 'resolved' && s.daysOld >= 3).sort((a, b) => b.daysOld - a.daysOld);
   if (staleOpen.length > 0) {
     suggestions.push({
       priority: 'medium',
-      title: 'Close or follow up on stale conversations',
-      detail: `${staleOpen.length} conversations have a reply but aren't resolved after ${Math.max(...staleOpen.map((s) => s.daysOld))}+ days. Follow up or mark resolved.`,
-      evidence: `${staleOpen.length} open conversations older than 3 days`,
+      title: 'Close or follow up on stale threads',
+      action: `${staleOpen.length} conversations are open ${Math.max(...staleOpen.map((s) => s.daysOld))}+ days. Follow up or resolve.`,
+      items: staleOpen.slice(0, 4),
     });
   }
 
-  // Resolution rate
   const resolved = items.filter((s) => s.status === 'resolved').length;
   const resolveRate = items.length > 0 ? Math.round((resolved / items.length) * 100) : 0;
-  if (resolveRate < 50 && items.length >= 3) {
+  const unresolved = items.filter((s) => s.status !== 'resolved').sort((a, b) => b.daysOld - a.daysOld);
+  if (resolveRate < 50 && unresolved.length >= 3) {
     suggestions.push({
       priority: 'medium',
-      title: 'Improve support resolution rate',
-      detail: `Only ${resolveRate}% of requests are resolved. Set a target to resolve or close all requests within 48 hours.`,
-      evidence: `${resolved} of ${items.length} requests marked resolved (${resolveRate}%)`,
-    });
-  }
-
-  // Volume trend
-  const recentItems = items.filter((s) => s.daysOld <= 7).length;
-  const olderItems = items.filter((s) => s.daysOld > 7).length;
-  if (recentItems > olderItems && items.length >= 4) {
-    suggestions.push({
-      priority: 'low',
-      title: 'Support volume is trending up',
-      detail: `${recentItems} requests in the last 7 days vs ${olderItems} prior. Consider if a product issue is driving increased tickets.`,
-      evidence: `${recentItems} recent vs ${olderItems} older requests`,
+      title: 'Improve resolution rate from ' + resolveRate + '%',
+      action: `Only ${resolved} of ${items.length} resolved. Set a 48h resolution target. Start with the oldest.`,
+      items: unresolved.slice(0, 4),
     });
   }
 
@@ -223,22 +223,80 @@ function buildSupportFallback(items: SupportInput[]): Suggestion[] {
     suggestions.push({
       priority: 'low',
       title: 'Support queue looks healthy',
-      detail: 'No urgent issues detected. Keep monitoring response times and resolution rates.',
-      evidence: `${items.length} total requests analyzed`,
+      action: 'No urgent issues detected. Keep monitoring response times and resolution rates.',
+      items: items.slice(0, 2),
     });
   }
 
   return suggestions.slice(0, 6);
 }
 
+// --- Components ---
+
+function ItemCard({ item }: { item: LinkedItem }) {
+  const cat = item.type === 'feedback' && item.category ? categoryLabels[item.category] : null;
+  const stat = item.status ? statusLabels[item.status] : null;
+
+  return (
+    <div
+      className="flex items-start gap-3 px-3 py-2.5 rounded-lg"
+      style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
+    >
+      {/* Left indicator */}
+      {item.type === 'feedback' ? (
+        <div className="flex flex-col items-center" style={{ minWidth: 28 }}>
+          <span className="text-base leading-none">{sentimentEmojis[item.sentiment] || ''}</span>
+          {item.votes > 0 && (
+            <span className="text-xs font-semibold mt-0.5" style={{ color: 'var(--accent)' }}>{item.votes}</span>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center" style={{ minWidth: 28 }}>
+          <span
+            className="w-5 h-5 rounded-full flex items-center justify-center"
+            style={{
+              background: item.hasReply ? '#E8F5F2' : '#FEE2E2',
+              fontSize: 10,
+            }}
+          >
+            {item.hasReply ? '\u2713' : '!'}
+          </span>
+        </div>
+      )}
+
+      {/* Content */}
+      <div className="flex-1 min-w-0">
+        <p className="text-xs leading-relaxed" style={{ color: 'var(--text)' }}>
+          {item.text.length > 80 ? item.text.slice(0, 80) + '...' : item.text}
+        </p>
+        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+          {cat && (
+            <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: cat.bg, color: cat.color, fontSize: 10 }}>
+              {cat.label}
+            </span>
+          )}
+          {stat && (
+            <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: stat.bg, color: stat.color, fontSize: 10 }}>
+              {stat.label}
+            </span>
+          )}
+          <span className="text-xs" style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+            {item.daysOld}d ago
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
   const style = priorityStyles[suggestion.priority];
   return (
     <div
-      className="card p-5 flex gap-4"
+      className="card overflow-hidden"
       style={{ borderLeft: `3px solid ${style.border}` }}
     >
-      <div className="flex-1">
+      <div className="p-5">
         <div className="flex items-center gap-2 mb-1.5">
           <span
             className="text-xs font-semibold px-2 py-0.5 rounded-full"
@@ -250,43 +308,54 @@ function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
             {suggestion.title}
           </h3>
         </div>
-        <p className="text-sm mb-2" style={{ color: 'var(--text)' }}>
-          {suggestion.detail}
-        </p>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Evidence: {suggestion.evidence}
+        <p className="text-sm" style={{ color: 'var(--text)' }}>
+          {suggestion.action}
         </p>
       </div>
+
+      {suggestion.items.length > 0 && (
+        <div className="px-5 pb-4 flex flex-col gap-2">
+          <span className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            Related items ({suggestion.items.length})
+          </span>
+          {suggestion.items.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
+// --- Main ---
+
 export async function SuggestionsContent({ projectId }: { projectId: string }) {
   const now = new Date();
 
-  // Fetch real feedback data
   const feedbackItems = await db.feedback.findMany({
     where: { projectId, type: 'feedback', status: { not: 'delete' } },
-    select: { responses: true, category: true, votes: true, status: true, sentiment: true, createdAt: true },
+    select: { id: true, responses: true, category: true, votes: true, status: true, sentiment: true, createdAt: true },
     orderBy: { votes: 'desc' },
     take: 50,
   });
 
-  const feedbackForAI = feedbackItems.map((fb) => ({
+  const feedbackLinked: LinkedItem[] = feedbackItems.map((fb) => ({
+    id: fb.id,
     text: (fb.responses as any)?.primary || '',
-    category: fb.category,
     votes: fb.votes,
     status: fb.status,
+    category: fb.category,
     sentiment: fb.sentiment,
     supportCategory: null,
     hasReply: false,
     daysOld: Math.floor((now.getTime() - fb.createdAt.getTime()) / (1000 * 60 * 60 * 24)),
+    type: 'feedback',
   }));
 
-  // Fetch real support data
   const supportItems = await db.feedback.findMany({
     where: { projectId, type: 'support' },
     select: {
+      id: true,
       responses: true,
       supportCategory: true,
       status: true,
@@ -298,38 +367,36 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
     take: 50,
   });
 
-  const supportForAI = supportItems.map((s) => {
+  const supportLinked: LinkedItem[] = supportItems.map((s) => {
     const subscriberName = s.subscriptions[0]?.name || '';
-    const hasTeamReply = s.comments.some((c) => c.author !== subscriberName);
     return {
+      id: s.id,
       text: (s.responses as any)?.primary || '',
-      category: null,
       votes: 0,
       status: s.status,
+      category: null,
       sentiment: 0,
       supportCategory: s.supportCategory,
-      hasReply: hasTeamReply,
+      hasReply: s.comments.some((c) => c.author !== subscriberName),
       daysOld: Math.floor((now.getTime() - s.createdAt.getTime()) / (1000 * 60 * 60 * 24)),
+      type: 'support',
     };
   });
 
-  // Generate suggestions in parallel
   let [feedbackSuggestions, supportSuggestions] = await Promise.all([
-    generateSuggestions('feedback', feedbackForAI),
-    generateSuggestions('support', supportForAI),
+    generateAISuggestions('feedback', feedbackLinked),
+    generateAISuggestions('support', supportLinked),
   ]);
 
-  // Fallback: generate suggestions from the data itself when AI is unavailable
-  if (feedbackSuggestions.length === 0 && feedbackForAI.length >= 2) {
-    feedbackSuggestions = buildFeedbackFallback(feedbackForAI);
+  if (feedbackSuggestions.length === 0 && feedbackLinked.length >= 2) {
+    feedbackSuggestions = buildFeedbackFallback(feedbackLinked);
   }
-  if (supportSuggestions.length === 0 && supportForAI.length >= 2) {
-    supportSuggestions = buildSupportFallback(supportForAI);
+  if (supportSuggestions.length === 0 && supportLinked.length >= 2) {
+    supportSuggestions = buildSupportFallback(supportLinked);
   }
 
   return (
     <div className="flex flex-col gap-10">
-      {/* Feedback suggestions */}
       <section>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-xl">{'\u{1F4AC}'}</span>
@@ -338,19 +405,19 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
               Product Improvements
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Based on {feedbackForAI.length} feedback items
+              Based on {feedbackLinked.length} feedback items
             </p>
           </div>
         </div>
 
-        {feedbackForAI.length < 2 ? (
+        {feedbackLinked.length < 2 ? (
           <div className="card p-6 text-center">
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
               Need at least 2 feedback items to generate suggestions.
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {feedbackSuggestions.map((s, i) => (
               <SuggestionCard key={i} suggestion={s} />
             ))}
@@ -358,7 +425,6 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
         )}
       </section>
 
-      {/* Support suggestions */}
       <section>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-xl">{'\u{1F3A7}'}</span>
@@ -367,19 +433,19 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
               Support Operations
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Based on {supportForAI.length} support requests
+              Based on {supportLinked.length} support requests
             </p>
           </div>
         </div>
 
-        {supportForAI.length < 2 ? (
+        {supportLinked.length < 2 ? (
           <div className="card p-6 text-center">
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
               Need at least 2 support requests to generate suggestions.
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {supportSuggestions.map((s, i) => (
               <SuggestionCard key={i} suggestion={s} />
             ))}
