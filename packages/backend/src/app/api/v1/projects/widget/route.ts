@@ -31,14 +31,14 @@ export async function PATCH(req: Request) {
   }
 
   if (body.widgetModes !== undefined) {
-    const { feedback, support, onboarding } = body.widgetModes;
+    const { feedback, support, onboarding, client } = body.widgetModes;
     if (typeof feedback !== 'boolean' || typeof support !== 'boolean') {
       return NextResponse.json({ error: 'Invalid modes' }, { status: 400 });
     }
     if (!feedback && !support && !onboarding) {
       return NextResponse.json({ error: 'At least one mode must be enabled' }, { status: 400 });
     }
-    data.widgetModes = { feedback, support, onboarding: onboarding ?? false };
+    data.widgetModes = { feedback, support, onboarding: onboarding ?? false, client: client ?? false };
   }
 
   if (Object.keys(data).length === 0) {
