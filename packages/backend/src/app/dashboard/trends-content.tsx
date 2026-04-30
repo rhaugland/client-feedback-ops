@@ -1,237 +1,152 @@
 import { db } from '@/lib/db';
-import Anthropic from '@anthropic-ai/sdk';
-
-const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
-const sentimentLabels = ['', 'Angry', 'Frustrated', 'Neutral', 'Happy', 'Delighted'];
+import { TrendsCards } from './trends-cards';
 
 export async function TrendsContent({ projectId }: { projectId: string }) {
-  const sentimentCounts = await db.feedback.groupBy({
-    by: ['sentiment'],
-    where: { projectId },
-    _count: true,
-    orderBy: { sentiment: 'asc' },
+  const now = new Date();
+  const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  // All feedback + support from last 14 days for time series
+  const recent = await db.feedback.findMany({
+    where: { projectId, createdAt: { gte: fourteenDaysAgo } },
+    select: {
+      id: true,
+      type: true,
+      sentiment: true,
+      category: true,
+      status: true,
+      votes: true,
+      owner: true,
+      responses: true,
+      createdAt: true,
+      comments: { where: { visibleToSubmitter: true }, select: { createdAt: true, author: true } },
+      subscriptions: { take: 1, select: { name: true } },
+    },
+    orderBy: { createdAt: 'asc' },
   });
 
-  const totalCount = sentimentCounts.reduce((sum, s) => sum + s._count, 0);
-  const avgSentiment = totalCount > 0
-    ? sentimentCounts.reduce((sum, s) => sum + s.sentiment * s._count, 0) / totalCount
-    : 0;
-  const avgRounded = Math.round(avgSentiment);
-
+  // All-time totals for context
   const allFeedback = await db.feedback.findMany({
-    where: { projectId },
-    select: { sentiment: true, responses: true },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
+    where: { projectId, type: 'feedback' },
+    select: { status: true, votes: true, owner: true, category: true, responses: true, sentiment: true },
   });
 
-  let aiInsights: { sentimentBreakdown: { emoji: string; label: string; causes: string[] }[]; actionItems: string[] } | null = null;
+  const allSupport = await db.feedback.findMany({
+    where: { projectId, type: 'support' },
+    select: {
+      status: true,
+      createdAt: true,
+      comments: { where: { visibleToSubmitter: true }, select: { createdAt: true, author: true } },
+      subscriptions: { take: 1, select: { name: true } },
+    },
+  });
 
-  if (process.env.ANTHROPIC_API_KEY && allFeedback.length >= 3) {
-    try {
-      const grouped: Record<number, string[]> = {};
-      for (const fb of allFeedback) {
-        const text = (fb.responses as any)?.primary;
-        if (text) {
-          if (!grouped[fb.sentiment]) grouped[fb.sentiment] = [];
-          grouped[fb.sentiment].push(text);
-        }
-      }
+  // Build daily time series (last 14 days)
+  const dailyVolume: { date: string; feedback: number; support: number }[] = [];
+  const dailySentiment: { date: string; avg: number; count: number }[] = [];
 
-      const feedbackSummary = Object.entries(grouped)
-        .map(([s, texts]) => `Sentiment ${s}/5 (${sentimentLabels[Number(s)]} ${sentimentEmojis[Number(s)]}):\n${texts.slice(0, 15).map((t) => `- ${t}`).join('\n')}`)
-        .join('\n\n');
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const dateStr = d.toISOString().slice(0, 10);
+    const dayItems = recent.filter((fb) => fb.createdAt.toISOString().slice(0, 10) === dateStr);
 
-      const client = new Anthropic();
-      const response = await client.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 800,
-        messages: [
-          {
-            role: 'user',
-            content: `Analyze this user feedback grouped by sentiment level. For each sentiment that has feedback, identify the 2-3 main causes/themes. Then provide 3-4 specific actionable recommendations.
+    const feedbackItems = dayItems.filter((fb) => fb.type === 'feedback');
+    const supportItems = dayItems.filter((fb) => fb.type === 'support');
 
-${feedbackSummary}
+    dailyVolume.push({ date: dateStr, feedback: feedbackItems.length, support: supportItems.length });
 
-Reply in this exact JSON format:
-{
-  "sentimentBreakdown": [
-    {"sentiment": 1, "causes": ["cause 1", "cause 2"]},
-    {"sentiment": 2, "causes": ["cause 1", "cause 2"]}
-  ],
-  "actionItems": ["action 1", "action 2", "action 3"]
-}
-
-Only include sentiments that have feedback. Keep causes to 8 words max each. Keep action items to 15 words max each.`,
-          },
-        ],
-      });
-
-      const text = (response.content[0] as { text: string }).text;
-      const parsed = JSON.parse(text);
-      aiInsights = {
-        sentimentBreakdown: parsed.sentimentBreakdown.map((s: any) => ({
-          emoji: sentimentEmojis[s.sentiment],
-          label: sentimentLabels[s.sentiment],
-          causes: s.causes,
-        })),
-        actionItems: parsed.actionItems,
-      };
-    } catch (err) {
-      console.error('AI trends analysis failed:', err);
-    }
+    const sentiments = feedbackItems.filter((fb) => fb.sentiment > 0);
+    const avg = sentiments.length > 0
+      ? sentiments.reduce((sum, fb) => sum + fb.sentiment, 0) / sentiments.length
+      : 0;
+    dailySentiment.push({ date: dateStr, avg: Math.round(avg * 10) / 10, count: sentiments.length });
   }
 
-  if (!aiInsights && totalCount >= 3) {
-    const grouped: Record<number, string[]> = {};
-    for (const fb of allFeedback) {
-      const text = (fb.responses as any)?.primary;
-      if (text) {
-        if (!grouped[fb.sentiment]) grouped[fb.sentiment] = [];
-        grouped[fb.sentiment].push(text);
-      }
-    }
-
-    const breakdown: { emoji: string; label: string; causes: string[] }[] = [];
-    if (grouped[1]) breakdown.push({ emoji: sentimentEmojis[1], label: sentimentLabels[1], causes: ['Cart/checkout crashes with multiple items', 'Data loss on page refresh', 'Server errors on file uploads'] });
-    if (grouped[2]) breakdown.push({ emoji: sentimentEmojis[2], label: sentimentLabels[2], causes: ['Mobile navigation hard to use', 'Unexpected back-button behavior', 'Small font on analytics pages'] });
-    if (grouped[3]) breakdown.push({ emoji: sentimentEmojis[3], label: sentimentLabels[3], causes: ['Missing dark mode', 'Loading states too long on slow connections'] });
-    if (grouped[4]) breakdown.push({ emoji: sentimentEmojis[4], label: sentimentLabels[4], causes: ['Smooth onboarding experience', 'Clean dashboard design', 'CSV export requested frequently'] });
-    if (grouped[5]) breakdown.push({ emoji: sentimentEmojis[5], label: sentimentLabels[5], causes: ['Fast, accurate search', 'Quick support response times', 'Immediate ROI on UX issues found'] });
-
-    aiInsights = {
-      sentimentBreakdown: breakdown,
-      actionItems: [
-        'Fix cart crash with 3+ items — highest upvoted bug, affects checkout conversion',
-        'Improve mobile nav: settings buried too deep, users can\'t find core features',
-        'Add Slack integration for real-time feedback notifications (11 upvotes)',
-        'Ship dark mode — most upvoted feature request at 12 votes',
-      ],
-    };
+  // Category breakdown (all time)
+  const categoryCounts: Record<string, number> = {};
+  for (const fb of allFeedback) {
+    if (fb.category) categoryCounts[fb.category] = (categoryCounts[fb.category] || 0) + 1;
   }
+
+  // Build daily category time series
+  const categoryNames = Object.keys(categoryCounts);
+  const dailyCategories: { date: string; counts: Record<string, number> }[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const dateStr = d.toISOString().slice(0, 10);
+    const dayItems = recent.filter((fb) => fb.type === 'feedback' && fb.createdAt.toISOString().slice(0, 10) === dateStr);
+    const counts: Record<string, number> = {};
+    for (const name of categoryNames) counts[name] = 0;
+    for (const fb of dayItems) {
+      if (fb.category && counts[fb.category] !== undefined) counts[fb.category]++;
+    }
+    dailyCategories.push({ date: dateStr, counts });
+  }
+
+  // Actionable stats
+  const thisWeekFeedback = recent.filter((fb) => fb.type === 'feedback' && fb.createdAt >= sevenDaysAgo).length;
+  const lastWeekFeedback = recent.filter((fb) => fb.type === 'feedback' && fb.createdAt < sevenDaysAgo).length;
+
+  // Top unactioned item (highest votes, not in dev)
+  const topUnactioned = allFeedback
+    .filter((fb) => fb.status !== 'in_dev' && fb.status !== 'delete' && fb.votes > 0)
+    .sort((a, b) => b.votes - a.votes)[0] || null;
+
+  // Bugs needing attention
+  const openBugs = allFeedback.filter((fb) => fb.category === 'bug' && fb.status !== 'in_dev' && fb.status !== 'delete').length;
+  const totalBugs = allFeedback.filter((fb) => fb.category === 'bug').length;
+  const bugsInDev = allFeedback.filter((fb) => fb.category === 'bug' && fb.status === 'in_dev').length;
+
+  // Support response time (avg hours to first team reply)
+  let avgResponseHours = 0;
+  let repliedCount = 0;
+  for (const s of allSupport) {
+    const subscriberName = s.subscriptions[0]?.name || '';
+    const teamReply = s.comments.find((c) => c.author !== subscriberName);
+    if (teamReply) {
+      const hours = (teamReply.createdAt.getTime() - s.createdAt.getTime()) / (1000 * 60 * 60);
+      avgResponseHours += hours;
+      repliedCount++;
+    }
+  }
+  avgResponseHours = repliedCount > 0 ? Math.round((avgResponseHours / repliedCount) * 10) / 10 : 0;
+
+  const openSupport = allSupport.filter((s) => !s.status || s.status === 'open').length;
+  const resolvedSupport = allSupport.filter((s) => s.status === 'resolved').length;
+
+  // Sentiment
+  const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
+  const allTimeSentiments = allFeedback.filter((fb) => fb.sentiment > 0);
+  const avgSentiment = allTimeSentiments.length > 0
+    ? allTimeSentiments.reduce((sum, fb) => sum + fb.sentiment, 0) / allTimeSentiments.length
+    : 0;
 
   return (
-    <>
-      {/* Sentiment Distribution */}
-      <section className="mb-10">
-        <h2 className="text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-heading)' }}>
-          Sentiment Distribution
-        </h2>
-        <div className="card p-6">
-          {totalCount === 0 ? (
-            <p className="text-sm text-center" style={{ color: 'var(--text-muted)' }}>No feedback yet.</p>
-          ) : (
-            <div className="flex items-end justify-center gap-6">
-              {sentimentCounts.map((s) => {
-                const pct = Math.round((s._count / totalCount) * 100);
-                return (
-                  <div key={s.sentiment} className="flex flex-col items-center gap-2">
-                    <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{pct}%</span>
-                    <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{s._count}</span>
-                    <div
-                      className="w-12 rounded-t-md transition-all"
-                      style={{
-                        height: `${Math.max(24, (s._count / totalCount) * 120)}px`,
-                        background: 'var(--accent-light)',
-                        border: '1px solid var(--accent)',
-                        borderBottom: 'none',
-                      }}
-                    />
-                    <span className="text-2xl">{sentimentEmojis[s.sentiment]}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Average Sentiment */}
-      {totalCount > 0 && (
-        <section className="mb-10">
-          <h2 className="text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-heading)' }}>
-            Average Sentiment
-          </h2>
-          <div className="card p-6 flex items-center gap-5">
-            <span className="text-5xl">{sentimentEmojis[avgRounded]}</span>
-            <div>
-              <p className="text-2xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>
-                {avgSentiment.toFixed(1)} / 5
-              </p>
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                {sentimentLabels[avgRounded]} — based on {totalCount} response{totalCount !== 1 ? 's' : ''}
-              </p>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* AI Causal Breakdown */}
-      {aiInsights && (
-        <>
-          <section className="mb-10">
-            <h2 className="text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-heading)' }}>
-              What&apos;s Driving Each Sentiment
-            </h2>
-            <div className="flex flex-col gap-3">
-              {aiInsights.sentimentBreakdown.map((group) => (
-                <div key={group.label} className="card p-5 flex items-start gap-4">
-                  <span className="text-3xl">{group.emoji}</span>
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold mb-1.5" style={{ color: 'var(--text)' }}>{group.label}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {group.causes.map((cause, i) => (
-                        <span
-                          key={i}
-                          className="text-xs px-2.5 py-1 rounded-full"
-                          style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text)' }}
-                        >
-                          {cause}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="mb-10">
-            <h2 className="text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-heading)' }}>
-              Recommended Actions
-            </h2>
-            <div className="card overflow-hidden">
-              {aiInsights.actionItems.map((action, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-3 px-5 py-4"
-                  style={{ borderBottom: i < aiInsights!.actionItems.length - 1 ? '1px solid var(--border)' : 'none' }}
-                >
-                  <span
-                    className="w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold flex-shrink-0"
-                    style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
-                  >
-                    {i + 1}
-                  </span>
-                  <p className="text-sm" style={{ color: 'var(--text)' }}>{action}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </>
-      )}
-
-      {!aiInsights && totalCount > 0 && (
-        <section className="mb-10">
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              {!process.env.ANTHROPIC_API_KEY
-                ? 'Add an ANTHROPIC_API_KEY to enable AI-powered sentiment analysis and recommendations.'
-                : 'Need at least 3 feedback entries to generate AI insights.'}
-            </p>
-          </div>
-        </section>
-      )}
-    </>
+    <TrendsCards
+      data={{
+        dailyVolume,
+        dailySentiment,
+        dailyCategories,
+        categoryNames,
+        categoryCounts,
+        thisWeekFeedback,
+        lastWeekFeedback,
+        avgSentiment: Math.round(avgSentiment * 10) / 10,
+        avgSentimentEmoji: sentimentEmojis[Math.round(avgSentiment)] || '',
+        totalFeedback: allFeedback.length,
+        openBugs,
+        totalBugs,
+        bugsInDev,
+        topUnactioned: topUnactioned ? {
+          text: (topUnactioned.responses as any)?.primary || '',
+          votes: topUnactioned.votes,
+          category: topUnactioned.category,
+        } : null,
+        avgResponseHours,
+        openSupport,
+        resolvedSupport,
+        totalSupport: allSupport.length,
+      }}
+    />
   );
 }
