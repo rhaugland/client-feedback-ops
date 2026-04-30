@@ -8,7 +8,7 @@ import { WidgetContent } from './widget-content';
 import { OnboardingContent } from './onboarding-content';
 import { CommonalitiesContent } from './commonalities-content';
 
-type Tab = 'widget' | 'feedback' | 'support' | 'onboarding' | 'trends' | 'insights' | 'commonalities';
+type Tab = 'widget' | 'feedback' | 'support' | 'onboarding' | 'client' | 'trends' | 'insights' | 'commonalities';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -33,6 +33,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   if (modes.feedback !== false) featureTabs.push({ key: 'feedback', label: 'Feedback' });
   if (modes.support !== false) featureTabs.push({ key: 'support', label: 'Support' });
   if (modes.onboarding) featureTabs.push({ key: 'onboarding', label: 'Onboarding' });
+  if (modes.client) featureTabs.push({ key: 'client', label: 'Client Portal' });
 
   const intelligenceTabs: { key: Tab; label: string }[] = [
     { key: 'trends', label: 'Trends' },
@@ -142,6 +143,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
       {tab === 'onboarding' && <OnboardingTab projectId={membership.projectId} />}
+      {tab === 'client' && <ClientPortalTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
       {tab === 'trends' && <TrendsTab projectId={membership.projectId} />}
       {tab === 'insights' && <InsightsTab projectId={membership.projectId} />}
       {tab === 'commonalities' && <CommonalitiesTab userId={session.userId} />}
@@ -472,6 +474,35 @@ async function OnboardingTab({ projectId }: { projectId: string }) {
           totalCompleted: responses.filter((r) => r.stage.order === stages.length - 1).length,
         }}
       />
+    </>
+  );
+}
+
+async function ClientPortalTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; widgetColors: any }; appUrl: string }) {
+  const colors = (project.widgetColors as { accent?: string }) || {};
+  const accent = colors.accent || '#1A7F6D';
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Client Portal
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          This is what your users see when they open the Client Portal from the widget.
+        </p>
+      </div>
+      <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)', maxWidth: 420, margin: '0 auto' }}>
+        <iframe
+          src={`/dashboard/settings/client-preview?key=${project.apiKeyPublic}&accent=${encodeURIComponent(accent)}`}
+          className="w-full border-0"
+          style={{ height: 600, background: '#fff' }}
+          title="Client Portal preview"
+        />
+      </div>
+      <p className="text-xs mt-3 text-center" style={{ color: 'var(--text-muted)' }}>
+        Users access this by clicking &ldquo;Your Dashboard&rdquo; in the widget on your <strong>{project.name}</strong> app.
+      </p>
     </>
   );
 }

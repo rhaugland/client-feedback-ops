@@ -72,6 +72,27 @@ function showThankYou(root: HTMLElement): void {
   setTimeout(() => panel.classList.remove('open'), 2000);
 }
 
+// Render client portal standalone (used by dashboard preview iframe)
+export function _renderClientPortal(container: HTMLElement, options: { key: string; apiUrl: string; theme: { accentColor: string; backgroundColor: string; textColor: string } }) {
+  import('./client-portal').then(({ renderClientPortal }) => {
+    const config = resolveConfig({
+      key: options.key,
+      apiUrl: options.apiUrl,
+      theme: options.theme,
+    });
+    // Inject base styles
+    const style = document.createElement('style');
+    style.textContent = `
+      * { box-sizing: border-box; }
+      body { font-family: 'DM Sans', system-ui, sans-serif; }
+      .tc-back-btn { background:none;border:none;cursor:pointer;font-size:12px;color:#888;padding:4px 0;margin-bottom:8px;font-family:inherit; }
+      .tc-heading { font-size:16px;font-weight:600;text-align:center;margin-bottom:8px; }
+    `;
+    document.head.appendChild(style);
+    renderClientPortal(container, config, () => {});
+  });
+}
+
 // Re-export key types for consumers
 export type { TwoCentsUserConfig, TwoCentsConfig, ThemeConfig, TriggerShape, WidgetModes } from './config';
 export type { FeedbackData } from './panel';
