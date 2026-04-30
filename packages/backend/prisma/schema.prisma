@@ -53,6 +53,9 @@ model Feedback {
   status         String?       // "in_dev", "waiting", "delete"
   owner          String?
   deletedAt      DateTime?     // set when status becomes "delete", removed after 24h
+  type           String        @default("feedback") // "feedback" | "support"
+  supportCategory String?      // "who" | "what" | "where" | "when" | "why" | "how"
+  replyToken     String?       @unique // UUID for public reply page access
   createdAt      DateTime      @default(now())
   project        Project       @relation(fields: [projectId], references: [id])
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])
@@ -66,12 +69,13 @@ model Feedback {
 }
 
 model Comment {
-  id         String   @id @default(cuid())
-  feedbackId String
-  author     String
-  body       String
-  createdAt  DateTime @default(now())
-  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  id                String   @id @default(cuid())
+  feedbackId        String
+  author            String
+  body              String
+  visibleToSubmitter Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  feedback          Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
   @@index([feedbackId, createdAt])
 }
