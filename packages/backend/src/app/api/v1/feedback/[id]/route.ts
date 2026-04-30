@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { notifySubscribers } from '@/lib/email';
+import { notifySubscribers, notifySupportReply } from '@/lib/email';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
@@ -59,6 +59,34 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const email = (body.unsubscribe.email || '').trim();
     if (email) {
       await db.subscription.deleteMany({ where: { feedbackId: id, email } });
+    }
+  }
+
+  // Reply action — team member replies to support thread
+  if (body.reply) {
+    const author = (body.reply.author || '').trim();
+    const replyBody = (body.reply.body || '').trim();
+    if (!author || !replyBody) {
+      return NextResponse.json({ error: 'reply.author and reply.body are required' }, { status: 400 });
+    }
+
+    await db.comment.create({
+      data: { feedbackId: id, author, body: replyBody, visibleToSubmitter: true },
+    });
+
+    // If feedback has a replyToken, email the submitter
+    if (feedback.replyToken) {
+      const subscription = await db.subscription.findFirst({ where: { feedbackId: id } });
+      if (subscription) {
+        const feedbackText = (feedback.responses as any)?.primary || '';
+        notifySupportReply(
+          subscription.email,
+          feedback.replyToken,
+          author,
+          replyBody,
+          feedbackText,
+        ).catch((err) => console.error('Support reply email failed:', err));
+      }
     }
   }
 

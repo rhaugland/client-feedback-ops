@@ -2,6 +2,20 @@ import { Resend } from 'resend';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const FROM = process.env.RESEND_FROM || 'Two Cents <notifications@twocents.dev>';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+
+const CATEGORY_EMOJI: Record<string, string> = {
+  who: '\u{1F937}',
+  what: '\u{1F9D0}',
+  where: '\u{1F50D}',
+  when: '\u23F0',
+  why: '\u{1F914}',
+  how: '\u{1F6E0}\uFE0F',
+};
+
+export function getCategoryEmoji(category: string | null | undefined): string {
+  return (category && CATEGORY_EMOJI[category]) || '';
+}
 
 export async function notifySubscribers(
   subscribers: { email: string; name: string }[],
@@ -37,6 +51,88 @@ export async function notifySubscribers(
             <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
             <p style="margin: 0; font-size: 11px; color: #8A8580;">
               You're receiving this because you subscribed to updates on this feedback. Reply to this thread in your Two Cents dashboard to unsubscribe.
+            </p>
+          </div>
+        `,
+      })
+    ),
+  );
+}
+
+/**
+ * Team replies to user — sends email with link to reply page.
+ */
+export async function notifySupportReply(
+  recipientEmail: string,
+  replyToken: string,
+  teamAuthor: string,
+  replyBody: string,
+  originalMessage: string,
+) {
+  if (!resend) return;
+
+  const replyUrl = `${APP_URL}/support/reply/${replyToken}`;
+
+  await resend.emails.send({
+    from: FROM,
+    to: recipientEmail,
+    subject: 'Reply to your support request',
+    html: `
+      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+        <p style="margin: 0 0 4px;">
+          <strong>${teamAuthor}</strong>
+          <span style="color: #8A8580; font-size: 13px;"> replied to your support request:</span>
+        </p>
+        <p style="margin: 0 0 20px; font-size: 14px;">${replyBody}</p>
+        <a href="${replyUrl}" style="display: inline-block; padding: 10px 20px; background: #2D2A26; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View &amp; Reply</a>
+        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
+        <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">Your original request:</p>
+        <p style="margin: 0; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
+          "${originalMessage}"
+        </p>
+        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
+        <p style="margin: 0; font-size: 11px; color: #8A8580;">
+          You're receiving this because you submitted a support request via Two Cents.
+        </p>
+      </div>
+    `,
+  });
+}
+
+/**
+ * User replies on support thread — notify the project team.
+ */
+export async function notifyTeamOfUserReply(
+  teamEmails: string[],
+  userAuthor: string,
+  replyBody: string,
+  categoryEmoji: string,
+  originalMessage: string,
+  feedbackId: string,
+) {
+  if (!resend || teamEmails.length === 0) return;
+
+  const truncated = originalMessage.length > 60 ? originalMessage.slice(0, 60) + '...' : originalMessage;
+  const subject = `New reply on support request: ${categoryEmoji} \u2014 ${truncated}`;
+  const dashboardUrl = `${APP_URL}/dashboard`;
+
+  await Promise.allSettled(
+    teamEmails.map((email) =>
+      resend.emails.send({
+        from: FROM,
+        to: email,
+        subject,
+        html: `
+          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+            <p style="margin: 0 0 4px;">
+              <strong>${userAuthor}</strong>
+              <span style="color: #8A8580; font-size: 13px;"> replied on a support request:</span>
+            </p>
+            <p style="margin: 0 0 20px; font-size: 14px;">${replyBody}</p>
+            <a href="${dashboardUrl}" style="display: inline-block; padding: 10px 20px; background: #2D2A26; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View in Dashboard</a>
+            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #8A8580;">
+              You're receiving this because you're a member of this project on Two Cents.
             </p>
           </div>
         `,
