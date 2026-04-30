@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ProjectSelector } from './project-selector';
+import { BrandingBar } from './branding-bar';
+import { BrandLogoWrapper } from './brand-logo-wrapper';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -17,9 +19,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const projects = memberships.map((m) => m.project);
   const cookieStore = await cookies();
   const selectedProjectId = cookieStore.get('tc_project')?.value || projects[0]?.id || '';
+  const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
+
+  const logoUrl = selectedProject?.logoUrl || null;
+  const brandColors = (selectedProject?.brandColors as { primary: string; secondary: string; bg?: string; text?: string } | null) || null;
+
+  // Build inline CSS variables for brand colors
+  const brandStyle = brandColors ? {
+    '--accent': brandColors.primary,
+    '--accent-light': brandColors.primary + '12',
+  } as React.CSSProperties : {};
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
+    <div className="min-h-screen" style={{ background: 'var(--bg)', ...brandStyle }}>
       {/* Header */}
       <header
         className="sticky top-0 z-50 backdrop-blur-sm"
@@ -29,13 +41,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
         }}
       >
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-4">
-          <a
-            href="/dashboard"
-            className="text-xl font-bold tracking-tight no-underline"
-            style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)' }}
-          >
-            Two Cents
-          </a>
+          {/* Logo area */}
+          <div className="flex items-center gap-3">
+            {logoUrl && <BrandLogoWrapper logoUrl={logoUrl} />}
+            <a
+              href="/dashboard"
+              className="text-xl font-bold tracking-tight no-underline"
+              style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)' }}
+            >
+              Two Cents
+            </a>
+          </div>
           {projects.length > 0 && (
             <ProjectSelector projects={projects} selectedId={selectedProjectId} />
           )}
@@ -59,6 +75,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
       {/* Content */}
       <main className="max-w-5xl mx-auto px-6 py-10">
+        <BrandingBar logoUrl={logoUrl} brandColors={brandColors} />
         {children}
       </main>
     </div>

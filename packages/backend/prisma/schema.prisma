@@ -25,6 +25,8 @@ model Project {
   widgetShape  String          @default("pill")    // "pill" | "coin" | "square"
   widgetColors Json            @default("{\"accent\":\"#1A7F6D\",\"bg\":\"#ffffff\",\"text\":\"#1a1a1a\"}")
   widgetModes  Json            @default("{\"feedback\":true,\"support\":true,\"onboarding\":false}")
+  logoUrl      String?
+  brandColors  Json?           // { primary: string, secondary: string, bg: string }
   retention    Int             @default(90)
   createdAt    DateTime        @default(now())
   members      ProjectMember[]
