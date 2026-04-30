@@ -7,20 +7,10 @@ import { SuggestionsContent } from './suggestions-content';
 import { WidgetContent } from './widget-content';
 import { OnboardingContent } from './onboarding-content';
 
-const tabs = [
-  { key: 'feedback', label: 'Feedback' },
-  { key: 'support', label: 'Support' },
-  { key: 'onboarding', label: 'Onboarding' },
-  { key: 'data', label: 'Data' },
-  { key: 'suggestions', label: 'Suggestions' },
-  { key: 'widget', label: 'Widget' },
-] as const;
-
-type Tab = (typeof tabs)[number]['key'];
+type Tab = 'widget' | 'feedback' | 'support' | 'onboarding' | 'data' | 'suggestions';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
-  const tab: Tab = tabs.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'feedback';
 
   const session = await getSession();
   if (!session) return null;
@@ -34,6 +24,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       </p>
     </div>
   );
+
+  const modes = (membership.project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean }) || {};
+
+  // Build tabs dynamically: Widget first, then toggled modes, then Data + Suggestions
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'widget', label: 'Widget' },
+  ];
+  if (modes.feedback !== false) tabs.push({ key: 'feedback', label: 'Feedback' });
+  if (modes.support !== false) tabs.push({ key: 'support', label: 'Support' });
+  if (modes.onboarding) tabs.push({ key: 'onboarding', label: 'Onboarding' });
+  tabs.push({ key: 'data', label: 'Data' });
+  tabs.push({ key: 'suggestions', label: 'Suggestions' });
+
+  const tab: Tab = tabs.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'widget';
 
   return (
     <div>
