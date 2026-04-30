@@ -211,24 +211,28 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
           </button>
         ))}
 
-        {!isSupport && categories.length > 0 && (
+        {categories.length > 0 && (
           <span style={{ width: 1, height: 16, background: 'var(--border)', margin: '0 4px' }} />
         )}
 
-        {!isSupport && categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setFilterCategory(filterCategory === cat ? null : cat)}
-            className="text-xs font-medium px-2.5 py-1 rounded-full transition-all"
-            style={{
-              background: filterCategory === cat ? 'var(--accent-light)' : 'transparent',
-              color: filterCategory === cat ? 'var(--accent)' : 'var(--text-muted)',
-              border: `1px solid ${filterCategory === cat ? 'var(--accent)' + '40' : 'var(--border)'}`,
-            }}
-          >
-            {cat.replace('_', ' ')}
-          </button>
-        ))}
+        {categories.map((cat) => {
+          const style = categoryStyles[cat];
+          const isActive = filterCategory === cat;
+          return (
+            <button
+              key={cat}
+              onClick={() => setFilterCategory(isActive ? null : cat)}
+              className="text-xs font-medium px-2.5 py-1 rounded-full transition-all"
+              style={{
+                background: isActive ? (style?.bg || 'var(--accent-light)') : 'transparent',
+                color: isActive ? (style?.color || 'var(--accent)') : 'var(--text-muted)',
+                border: `1px solid ${isActive ? (style?.color || 'var(--accent)') + '40' : 'var(--border)'}`,
+              }}
+            >
+              {style?.label || cat.replace('_', ' ')}
+            </button>
+          );
+        })}
 
         {(filterStatus || filterCategory) && (
           <button
@@ -240,6 +244,11 @@ export function FeedbackList({ initialFeedback, type = 'feedback' }: { initialFe
           </button>
         )}
       </div>
+
+      {/* Triage insights — shown when a category filter is active */}
+      {filterCategory && sorted.length > 0 && (
+        <TriageInsights items={sorted} category={filterCategory} />
+      )}
 
       {/* Delete warning banner */}
       {filterStatus === 'delete' && sorted.length > 0 && (
@@ -818,6 +827,114 @@ function SubscribeForm({
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+function TriageInsights({ items, category }: { items: FeedbackItem[]; category: string }) {
+  const style = categoryStyles[category];
+  const insights: { icon: string; text: string; priority: 'high' | 'medium' | 'low' }[] = [];
+
+  // High-vote items stuck in waiting or no status
+  const hotUnactioned = items.filter((fb) => fb.votes >= 3 && (!fb.status || fb.status === 'waiting'));
+  if (hotUnactioned.length > 0) {
+    const topVotes = Math.max(...hotUnactioned.map((fb) => fb.votes));
+    insights.push({
+      icon: '\u{1F525}',
+      text: `${hotUnactioned.length} item${hotUnactioned.length !== 1 ? 's have' : ' has'} ${topVotes}+ votes but ${hotUnactioned.length !== 1 ? 'are' : 'is'} still ${hotUnactioned.some((fb) => fb.status === 'waiting') ? 'waiting' : 'unassigned'}`,
+      priority: 'high',
+    });
+  }
+
+  // Items without an owner
+  const unowned = items.filter((fb) => !fb.owner && fb.status !== 'delete');
+  if (unowned.length > 0) {
+    insights.push({
+      icon: '\u{1F464}',
+      text: `${unowned.length} item${unowned.length !== 1 ? 's need' : ' needs'} an owner assigned`,
+      priority: unowned.length > 2 ? 'high' : 'medium',
+    });
+  }
+
+  // Items with owners stuck in waiting
+  const ownedWaiting = items.filter((fb) => fb.owner && fb.status === 'waiting');
+  for (const fb of ownedWaiting) {
+    insights.push({
+      icon: '\u{1F4E9}',
+      text: `Reach out to ${fb.owner} \u2014 "${fb.responses.primary.slice(0, 50)}${fb.responses.primary.length > 50 ? '...' : ''}" is still waiting`,
+      priority: 'medium',
+    });
+  }
+
+  // Unreplied support requests (no visible comments)
+  const unreplied = items.filter((fb) =>
+    fb.type === 'support' && !fb.comments.some((c) => c.visibleToSubmitter && c.author !== fb.subscriptions[0]?.name)
+  );
+  if (unreplied.length > 0) {
+    insights.push({
+      icon: '\u{23F3}',
+      text: `${unreplied.length} support request${unreplied.length !== 1 ? 's' : ''} waiting for a reply`,
+      priority: unreplied.length > 2 ? 'high' : 'medium',
+    });
+  }
+
+  // Duplicates / cluster info
+  const clustered = items.filter((fb) => fb.cluster && fb.cluster.count > 1);
+  if (clustered.length > 0) {
+    const totalDupes = clustered.reduce((sum, fb) => sum + (fb.cluster?.count || 0), 0);
+    insights.push({
+      icon: '\u{1F4CB}',
+      text: `${totalDupes} duplicate reports across ${clustered.length} items \u2014 users are hitting the same issue`,
+      priority: 'medium',
+    });
+  }
+
+  if (insights.length === 0) {
+    insights.push({
+      icon: '\u2705',
+      text: `All ${items.length} ${style?.label || category} items look good \u2014 no action needed right now`,
+      priority: 'low',
+    });
+  }
+
+  // Sort by priority
+  const order = { high: 0, medium: 1, low: 2 };
+  insights.sort((a, b) => order[a.priority] - order[b.priority]);
+
+  const priorityBorder = { high: '#DC2626', medium: '#B8860B', low: 'var(--accent)' };
+
+  return (
+    <div
+      className="rounded-lg p-4 flex flex-col gap-2.5 mb-1"
+      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)' }}
+    >
+      <div className="flex items-center gap-2 mb-0.5">
+        <span className="text-sm">
+          {'\u{2728}'}
+        </span>
+        <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+          Triage Insights
+        </span>
+        <span
+          className="text-xs font-medium px-2 py-0.5 rounded-full"
+          style={{ background: style?.bg || 'var(--bg)', color: style?.color || 'var(--text-muted)' }}
+        >
+          {items.length} {style?.label || category}
+        </span>
+      </div>
+      {insights.map((insight, i) => (
+        <div
+          key={i}
+          className="flex items-start gap-2.5 text-sm rounded-md px-3 py-2"
+          style={{
+            background: 'var(--bg)',
+            borderLeft: `3px solid ${priorityBorder[insight.priority]}`,
+          }}
+        >
+          <span className="flex-shrink-0">{insight.icon}</span>
+          <span style={{ color: 'var(--text)' }}>{insight.text}</span>
+        </div>
+      ))}
     </div>
   );
 }
