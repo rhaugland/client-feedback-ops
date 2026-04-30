@@ -1,0 +1,44 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getSession } from '@/lib/auth';
+import { getSelectedProject } from '@/lib/project';
+
+const VALID_SHAPES = ['pill', 'coin', 'square'] as const;
+
+export async function PATCH(req: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const membership = await getSelectedProject(session.userId);
+  if (!membership) return NextResponse.json({ error: 'No project' }, { status: 404 });
+
+  const body = await req.json();
+  const data: Record<string, any> = {};
+
+  if (body.widgetShape !== undefined) {
+    if (!VALID_SHAPES.includes(body.widgetShape)) {
+      return NextResponse.json({ error: 'Invalid shape' }, { status: 400 });
+    }
+    data.widgetShape = body.widgetShape;
+  }
+
+  if (body.widgetColors !== undefined) {
+    const { accent, bg, text } = body.widgetColors;
+    if (typeof accent !== 'string' || typeof bg !== 'string' || typeof text !== 'string') {
+      return NextResponse.json({ error: 'Invalid colors' }, { status: 400 });
+    }
+    data.widgetColors = { accent, bg, text };
+  }
+
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
+  }
+
+  const updated = await db.project.update({
+    where: { id: membership.projectId },
+    data,
+    select: { widgetShape: true, widgetColors: true },
+  });
+
+  return NextResponse.json(updated);
+}

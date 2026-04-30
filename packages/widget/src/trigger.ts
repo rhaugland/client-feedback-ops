@@ -19,10 +19,21 @@ export function renderTrigger(
     return;
   }
 
-  // Float mode
+  // Float mode — shape determines trigger appearance
   const btn = document.createElement('button');
-  btn.className = 'tc-trigger';
-  btn.textContent = 'Two Cents';
+  const shape = config.triggerShape || 'pill';
+
+  if (shape === 'pill') {
+    btn.className = 'tc-trigger tc-trigger-pill';
+    btn.textContent = 'Two Cents';
+  } else if (shape === 'coin') {
+    btn.className = 'tc-trigger tc-trigger-coin';
+    btn.textContent = '2C';
+  } else {
+    btn.className = 'tc-trigger tc-trigger-square';
+    btn.textContent = '2C';
+  }
+
   btn.style.position = 'fixed';
   btn.style.bottom = '20px';
   btn.style[config.position === 'bottom-right' ? 'right' : 'left'] = '20px';

@@ -59,7 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       )}
       {tab === 'data' && <TrendsTab projectId={membership.projectId} />}
       {tab === 'suggestions' && <SuggestionsTab projectId={membership.projectId} />}
-      {tab === 'widget' && <WidgetTab project={membership.project} />}
+      {tab === 'widget' && <WidgetTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
     </div>
   );
 }
@@ -180,7 +180,8 @@ async function SuggestionsTab({ projectId }: { projectId: string }) {
   );
 }
 
-async function WidgetTab({ project }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string } }) {
+async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string; widgetShape: string; widgetColors: any }; appUrl: string }) {
+  const colors = (project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' };
   return (
     <>
       <div className="mb-8">
@@ -191,7 +192,16 @@ async function WidgetTab({ project }: { project: { name: string; apiKeyPublic: s
           Add the Two Cents feedback widget to your app in under 2 minutes.
         </p>
       </div>
-      <WidgetContent project={project} />
+      <WidgetContent
+        project={{
+          name: project.name,
+          apiKeyPublic: project.apiKeyPublic,
+          apiKeySecret: project.apiKeySecret,
+          widgetShape: project.widgetShape || 'pill',
+          widgetColors: colors,
+        }}
+        appUrl={appUrl}
+      />
     </>
   );
 }

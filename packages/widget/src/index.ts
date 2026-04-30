@@ -73,7 +73,7 @@ function showThankYou(root: HTMLElement): void {
 }
 
 // Re-export key types for consumers
-export type { TwoCentsUserConfig, TwoCentsConfig, ThemeConfig } from './config';
+export type { TwoCentsUserConfig, TwoCentsConfig, ThemeConfig, TriggerShape } from './config';
 export type { FeedbackData } from './panel';
 export type { FeedbackPayload } from './api';
 export type { Metadata } from './metadata';

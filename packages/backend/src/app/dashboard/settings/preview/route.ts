@@ -12,6 +12,15 @@ export async function GET(req: NextRequest) {
   const project = membership.project;
   const origin = req.nextUrl.origin;
 
+  // Read customization from query params (set by iframe src)
+  const params = req.nextUrl.searchParams;
+  const shape = params.get('shape') || (project as any).widgetShape || 'pill';
+  const accent = params.get('accent') || ((project as any).widgetColors as any)?.accent || '#1A7F6D';
+  const bg = params.get('bg') || ((project as any).widgetColors as any)?.bg || '#ffffff';
+  const text = params.get('text') || ((project as any).widgetColors as any)?.text || '#1a1a1a';
+
+  const radius = shape === 'coin' ? '50%' : shape === 'square' ? '10px' : '20px';
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -68,7 +77,7 @@ export async function GET(req: NextRequest) {
       padding: 20px 16px;
       text-align: center;
     }
-    .mock-card-num { font-size: 24px; font-weight: 600; color: #1A7F6D; }
+    .mock-card-num { font-size: 24px; font-weight: 600; color: ${accent}; }
     .mock-card-label { font-size: 11px; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
     .hint {
       text-align: center;
@@ -92,7 +101,7 @@ export async function GET(req: NextRequest) {
     </div>
     <div class="mock-hero">
       <h1>Welcome back</h1>
-      <p>This is a preview of what your users see. The Two Cents widget is loaded in the bottom-right corner. Click the chat bubble to try it.</p>
+      <p>This is a preview of what your users see. Click the trigger button to try the widget.</p>
     </div>
     <div class="mock-cards">
       <div class="mock-card">
@@ -113,8 +122,21 @@ export async function GET(req: NextRequest) {
       </div>
     </div>
   </div>
-  <p class="hint">Click the bubble in the bottom-right to open the feedback widget</p>
-  <script src="${origin}/v1/widget.js" data-key="${project.apiKeyPublic}"></script>
+  <p class="hint">Click the button in the bottom-right to open the feedback widget</p>
+  <script src="${origin}/v1/widget.js"></script>
+  <script>
+    TwoCents.init({
+      key: "${project.apiKeyPublic}",
+      apiUrl: "${origin}",
+      theme: {
+        accentColor: "${accent}",
+        backgroundColor: "${bg}",
+        textColor: "${text}",
+        radius: "${radius}"
+      },
+      triggerShape: "${shape}"
+    });
+  </script>
 </body>
 </html>`;
 

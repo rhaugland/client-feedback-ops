@@ -5,14 +5,10 @@ export function buildStyles(theme: ThemeConfig): string {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .tc-trigger {
       position: fixed;
-      padding: 8px 16px;
-      border-radius: 20px;
       background: ${theme.accentColor};
       color: #fff;
       font-family: ${theme.fontFamily};
-      font-size: 13px;
       font-weight: 600;
-      letter-spacing: 0.2px;
       border: none;
       cursor: pointer;
       display: flex;
@@ -24,6 +20,26 @@ export function buildStyles(theme: ThemeConfig): string {
     }
     .tc-trigger.visible { opacity: 1; }
     .tc-trigger:hover { transform: scale(1.05); }
+    .tc-trigger-pill {
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+    }
+    .tc-trigger-coin {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 14px;
+      letter-spacing: -0.5px;
+    }
+    .tc-trigger-square {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      font-size: 14px;
+      letter-spacing: -0.5px;
+    }
     .tc-panel {
       position: fixed;
       width: 320px;
