@@ -28,24 +28,24 @@ export async function GET(req: NextRequest) {
     const now = Date.now();
     return NextResponse.json({
       changelog: [
-        { id: 'demo-1', category: 'feature_request', text: 'Added dark mode support across the entire application, including all settings panels and the dashboard.', date: new Date(now - 2 * 3600000).toISOString() },
-        { id: 'demo-2', category: 'bug', text: 'Fixed an issue where notifications would not clear after being read on mobile devices.', date: new Date(now - 26 * 3600000).toISOString() },
-        { id: 'demo-3', category: 'ux_issue', text: 'Redesigned the onboarding flow to reduce steps from 7 to 3, improving completion rate by 40%.', date: new Date(now - 3 * 86400000).toISOString() },
-        { id: 'demo-4', category: 'feature_request', text: 'Export data to CSV is now available from the reports page.', date: new Date(now - 5 * 86400000).toISOString() },
-        { id: 'demo-5', category: 'bug', text: 'Resolved login timeout issue that affected users with slow connections.', date: new Date(now - 8 * 86400000).toISOString() },
+        { id: 'demo-1', category: 'feature_request', text: 'You asked for dark mode and we delivered! The whole app now supports it, including settings and the dashboard.', date: new Date(now - 2 * 3600000).toISOString() },
+        { id: 'demo-2', category: 'bug', text: 'Notifications should now clear properly after you read them on mobile. Sorry about that!', date: new Date(now - 26 * 3600000).toISOString() },
+        { id: 'demo-3', category: 'ux_issue', text: 'Getting started is way easier now — we cut the setup from 7 steps down to 3.', date: new Date(now - 3 * 86400000).toISOString() },
+        { id: 'demo-4', category: 'feature_request', text: 'You can now export your reports to a spreadsheet right from the reports page.', date: new Date(now - 5 * 86400000).toISOString() },
+        { id: 'demo-5', category: 'bug', text: 'Logging in should be much faster now, especially if you have a slower connection.', date: new Date(now - 8 * 86400000).toISOString() },
       ],
       tickets: [
         {
-          id: 'demo-t1', status: 'in_progress', category: 'bug', text: 'Cannot upload files larger than 10MB even though the limit says 50MB.', date: new Date(now - 4 * 3600000).toISOString(), queuePosition: 2,
-          replies: [{ body: 'We\'ve identified the issue — our CDN has a stricter limit. Deploying a fix today.', author: 'Sarah', date: new Date(now - 1 * 3600000).toISOString() }],
+          id: 'demo-t1', status: 'in_progress', category: 'bug', text: 'I can\'t upload files bigger than 10MB even though it says the limit is 50MB.', date: new Date(now - 4 * 3600000).toISOString(), queuePosition: 2,
+          replies: [{ body: 'Found the issue! We have a fix ready and it\'ll be live later today. Hang tight!', author: 'Sarah', date: new Date(now - 1 * 3600000).toISOString() }],
         },
         {
-          id: 'demo-t2', status: 'open', category: 'question', text: 'How do I connect my Slack workspace to receive notifications?', date: new Date(now - 12 * 3600000).toISOString(), queuePosition: 5,
+          id: 'demo-t2', status: 'open', category: 'question', text: 'How do I connect Slack so I get notifications there?', date: new Date(now - 12 * 3600000).toISOString(), queuePosition: 5,
           replies: [],
         },
         {
-          id: 'demo-t3', status: 'resolved', category: 'bug', text: 'Dashboard charts were not loading on Firefox.', date: new Date(now - 3 * 86400000).toISOString(), queuePosition: null,
-          replies: [{ body: 'This was a browser compatibility issue with our charting library. Fixed in v2.4.1!', author: 'Mike', date: new Date(now - 2 * 86400000).toISOString() }],
+          id: 'demo-t3', status: 'resolved', category: 'bug', text: 'My charts aren\'t showing up when I use Firefox.', date: new Date(now - 3 * 86400000).toISOString(), queuePosition: null,
+          replies: [{ body: 'This is fixed now! It was a compatibility issue on our end. Should work great in Firefox now.', author: 'Mike', date: new Date(now - 2 * 86400000).toISOString() }],
         },
       ],
       onboarding: {
