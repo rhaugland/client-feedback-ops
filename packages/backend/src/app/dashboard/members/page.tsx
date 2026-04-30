@@ -6,13 +6,38 @@ export default async function MembersPage() {
   const session = await getSession();
   if (!session) return null;
 
-  // Get all projects this user owns
-  const ownedMemberships = await db.projectMember.findMany({
-    where: { userId: session.userId, role: 'owner' },
+  // Get all projects this user can manage (owner or admin)
+  const manageableMemberships = await db.projectMember.findMany({
+    where: { userId: session.userId, role: { in: ['owner', 'admin'] } },
     include: { project: { select: { id: true, name: true } } },
   });
 
-  const projectIds = ownedMemberships.map((m) => m.projectId);
+  const callerIsOwner = manageableMemberships.some((m) => m.role === 'owner');
+  const callerRole = callerIsOwner ? 'owner' : manageableMemberships.length > 0 ? 'admin' : 'member';
+
+  // Regular members see a restricted view
+  if (callerRole === 'member') {
+    return (
+      <div>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            Members
+          </h1>
+        </div>
+        <div className="card p-12 text-center">
+          <div className="text-4xl mb-4">{'\u{1F512}'}</div>
+          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            Admin access required
+          </h2>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+            Only owners and admins can manage team members. Contact your workspace owner to request access.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const projectIds = manageableMemberships.map((m) => m.projectId);
 
   // Get all members across owned projects
   const allMemberships = await db.projectMember.findMany({
@@ -28,9 +53,11 @@ export default async function MembersPage() {
     id: string;
     email: string;
     name: string | null;
-    isOwner: boolean;
+    role: 'owner' | 'admin' | 'member';
     projects: { id: string; name: string }[];
   }> = {};
+
+  const roleRank = (r: string) => r === 'owner' ? 3 : r === 'admin' ? 2 : 1;
 
   for (const m of allMemberships) {
     if (!memberMap[m.userId]) {
@@ -38,9 +65,13 @@ export default async function MembersPage() {
         id: m.user.id,
         email: m.user.email,
         name: m.user.name,
-        isOwner: m.userId === session.userId,
+        role: m.role as 'owner' | 'admin' | 'member',
         projects: [],
       };
+    }
+    // Use highest role across projects
+    if (roleRank(m.role) > roleRank(memberMap[m.userId].role)) {
+      memberMap[m.userId].role = m.role as 'owner' | 'admin' | 'member';
     }
     memberMap[m.userId].projects.push({
       id: m.project.id,
@@ -49,12 +80,12 @@ export default async function MembersPage() {
   }
 
   const members = Object.values(memberMap).sort((a, b) => {
-    if (a.isOwner && !b.isOwner) return -1;
-    if (!a.isOwner && b.isOwner) return 1;
+    const ra = roleRank(a.role), rb = roleRank(b.role);
+    if (ra !== rb) return rb - ra;
     return (a.name || a.email).localeCompare(b.name || b.email);
   });
 
-  const projects = ownedMemberships.map((m) => ({
+  const projects = manageableMemberships.map((m) => ({
     id: m.project.id,
     name: m.project.name,
   }));
@@ -69,7 +100,7 @@ export default async function MembersPage() {
           Manage your team and control who sees which projects.
         </p>
       </div>
-      <MembersContent members={members} projects={projects} />
+      <MembersContent members={members} projects={projects} callerRole={callerRole as 'owner' | 'admin'} />
     </div>
   );
 }
