@@ -103,6 +103,16 @@ export function renderPanel(
     panel.appendChild(selector);
   }
 
+  function appendDashboardLink(target: HTMLElement): void {
+    if (!hasClient) return;
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${config.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;`;
+    link.textContent = 'See what\u2019s up \u2192';
+    link.addEventListener('click', () => renderClientMode());
+    target.appendChild(link);
+  }
+
   function renderFeedbackFlow(showBack = true): void {
     panel.innerHTML = '';
 
@@ -144,6 +154,8 @@ export function renderPanel(
       const secondary = (textareas[1] as HTMLTextAreaElement)?.value;
       onSubmit({ type: 'feedback', sentiment, responses: { primary, secondary } });
     });
+
+    appendDashboardLink(panel);
   }
 
   function renderSupportMode(showBack = true): void {
@@ -174,6 +186,8 @@ export function renderPanel(
         supportCategory: data.category,
       });
     });
+
+    appendDashboardLink(panel);
   }
 
   function renderOnboardingMode(showBack = true): void {
@@ -233,6 +247,7 @@ export function renderPanel(
       }
 
       showStage(stage);
+      appendDashboardLink(panel);
     });
   }
 

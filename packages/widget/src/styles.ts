@@ -94,12 +94,12 @@ export function buildStyles(theme: ThemeConfig): string {
     }
     .tc-thank-you { text-align: center; padding: 20px 0; font-size: 14px; }
     .tc-mode-selector {
-      display: flex; gap: 12px; margin-top: 12px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
     }
     .tc-mode-card {
-      flex: 1; display: flex; flex-direction: column;
+      display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 6px; padding: 16px 8px;
+      gap: 4px; padding: 14px 8px;
       border: 2px solid #e0e0e0; border-radius: 10px;
       background: none; cursor: pointer;
       font-family: ${theme.fontFamily}; font-size: 13px;
