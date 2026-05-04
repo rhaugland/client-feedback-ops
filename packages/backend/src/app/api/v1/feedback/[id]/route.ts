@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import Anthropic from '@anthropic-ai/sdk';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { notifySubscribers, notifySupportReply } from '@/lib/email';
+import { notifySubscribers, notifySupportReply, notifyShipped } from '@/lib/email';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
@@ -35,7 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   if (body.status !== undefined) {
-    const valid = [null, 'in_dev', 'waiting', 'delete'];
+    const valid = [null, 'in_dev', 'waiting', 'shipped', 'delete'];
     if (!valid.includes(body.status)) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
     }
@@ -92,6 +93,80 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const updated = await db.feedback.update({ where: { id }, data: update });
   const subscriptions = await db.subscription.findMany({ where: { feedbackId: id } });
+
+  // Generate human-friendly roadmap text when status changes to waiting/in_dev
+  if ((body.status === 'waiting' || body.status === 'in_dev') && feedback.status !== body.status) {
+    const feedbackText = (feedback.responses as any)?.primary || '';
+    const category = feedback.category || 'update';
+    const responses = (feedback.responses as any) || {};
+
+    if (process.env.ANTHROPIC_API_KEY && feedbackText && !responses.roadmap) {
+      try {
+        const client = new Anthropic();
+        const statusLabel = body.status === 'waiting' ? 'planned' : 'in progress';
+        const resp = await client.messages.create({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 100,
+          messages: [{
+            role: 'user',
+            content: `Rewrite this user feedback as a simple, friendly roadmap item that anyone can understand. Category: ${category}. Status: ${statusLabel}. Original: "${feedbackText}". Write one plain sentence from the product team's perspective, present tense. No jargon, no quotes, no prefix.`,
+          }],
+        });
+        const roadmapText = (resp.content[0] as { text: string }).text.trim();
+        await db.feedback.update({
+          where: { id },
+          data: { responses: { ...responses, roadmap: roadmapText } },
+        });
+      } catch (err) {
+        console.error('AI roadmap text generation failed:', err);
+      }
+    }
+  }
+
+  // Ship & Tell: when status changes to "shipped", generate changelog + notify
+  if (body.status === 'shipped' && feedback.status !== 'shipped') {
+    const feedbackText = (feedback.responses as any)?.primary || '';
+    const category = feedback.category || 'update';
+    const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+    const changelogUrl = `${APP_URL}/changelog/${feedback.project.apiKeyPublic}`;
+
+    // Generate AI changelog entry
+    let changelogText = feedbackText;
+    if (process.env.ANTHROPIC_API_KEY && feedbackText) {
+      try {
+        const client = new Anthropic();
+        const resp = await client.messages.create({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 150,
+          messages: [{
+            role: 'user',
+            content: `Write a one-sentence changelog entry for a product update. Category: ${category}. Original user feedback: "${feedbackText}". Write from the product team's perspective, past tense, friendly. Just the sentence, no quotes or prefix.`,
+          }],
+        });
+        changelogText = (resp.content[0] as { text: string }).text.trim();
+      } catch (err) {
+        console.error('AI changelog generation failed:', err);
+      }
+    }
+
+    // Save changelog text to the feedback responses
+    const responses = (feedback.responses as any) || {};
+    await db.feedback.update({
+      where: { id },
+      data: { responses: { ...responses, changelog: changelogText } },
+    });
+
+    // Email all subscribers
+    if (subscriptions.length > 0) {
+      notifyShipped(
+        subscriptions.map((s) => ({ email: s.email, name: s.name })),
+        feedbackText,
+        changelogText,
+        changelogUrl,
+        feedback.project.name,
+      ).catch((err) => console.error('Ship & Tell email failed:', err));
+    }
+  }
 
   return NextResponse.json({
     id: updated.id,

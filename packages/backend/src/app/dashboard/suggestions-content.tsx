@@ -411,9 +411,13 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
         </div>
 
         {feedbackLinked.length < 2 ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Need at least 2 feedback items to generate suggestions.
+          <div className="card p-8 text-center">
+            <div className="text-4xl mb-3">{'\u{1F4A1}'}</div>
+            <h3 className="text-base font-semibold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
+              Not enough data yet
+            </h3>
+            <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+              Once you have at least 2 feedback items, we&apos;ll analyze patterns and suggest what to work on next.
             </p>
           </div>
         ) : (
@@ -439,9 +443,13 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
         </div>
 
         {supportLinked.length < 2 ? (
-          <div className="card p-6 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              Need at least 2 support requests to generate suggestions.
+          <div className="card p-8 text-center">
+            <div className="text-4xl mb-3">{'\u{1F3AF}'}</div>
+            <h3 className="text-base font-semibold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
+              Waiting for support data
+            </h3>
+            <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+              After 2+ support requests come in, we&apos;ll spot trends and recommend how to improve response times.
             </p>
           </div>
         ) : (

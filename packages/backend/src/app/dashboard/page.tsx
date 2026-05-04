@@ -223,25 +223,42 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
 
       {feedback.length === 0 ? (
         <div className="card p-12 text-center">
-          <div className="text-4xl mb-4">{isSupport ? '\u{1F3A7}' : '\u{1F4AC}'}</div>
+          <div className="text-5xl mb-4">{isSupport ? '\u{1F3A7}' : '\u{1F4AC}'}</div>
           <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            {isSupport ? 'No support requests yet' : 'No feedback yet'}
+            {isSupport ? 'Your support inbox is empty' : 'No feedback yet — that\'s about to change'}
           </h2>
-          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
             {isSupport
-              ? 'When users submit support requests through the widget, they will appear here.'
-              : 'Add the Two Cents widget to your app and feedback will start appearing here in real time.'}
+              ? 'When users reach out for help through the widget, their questions show up here so you can reply directly.'
+              : 'Once you add the widget to your app, users can share what they love, what\'s broken, and what they wish existed.'}
+          </p>
+          <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
+            {isSupport
+              ? 'Typical first request arrives within 24 hours of installing the widget.'
+              : 'Most teams get their first feedback within minutes of going live.'}
           </p>
           <a
             href="/dashboard?tab=widget"
-            className="inline-block mt-6 text-sm font-medium"
+            className="inline-block mt-6 text-sm font-medium no-underline"
             style={{ color: 'var(--accent)' }}
           >
-            View integration guide &rarr;
+            Set up in 2 minutes &rarr;
           </a>
         </div>
       ) : (
-        <FeedbackList initialFeedback={serialized} type={tab} members={members} />
+        <>
+          <div className="flex justify-end mb-4">
+            <a
+              href={`/api/v1/export?type=${tab}`}
+              download
+              className="text-xs font-medium px-3 py-1.5 rounded-lg no-underline"
+              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+            >
+              Export CSV
+            </a>
+          </div>
+          <FeedbackList initialFeedback={serialized} type={tab} members={members} />
+        </>
       )}
     </>
   );
@@ -297,13 +314,15 @@ async function CommonalitiesTab({ userId }: { userId: string }) {
           </p>
         </div>
         <div className="card p-12 text-center">
-          <div className="text-4xl mb-4">{'\u{1F50D}'}</div>
+          <div className="text-5xl mb-4">{'\u{1F50D}'}</div>
           <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Need at least 2 projects
+            Cross-project insights unlock with 2+ projects
           </h2>
-          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Commonalities compares feedback and support patterns across your projects.
-            Add another project to unlock cross-project insights.
+          <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
+            When you manage multiple projects, we compare feedback patterns to find what your users have in common — shared pain points, popular requests, and trends that span products.
+          </p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
+            Create a second project from the project selector in the top bar.
           </p>
         </div>
       </>
@@ -479,8 +498,9 @@ async function OnboardingTab({ projectId }: { projectId: string }) {
 }
 
 async function ClientPortalTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; widgetColors: any }; appUrl: string }) {
-  const colors = (project.widgetColors as { accent?: string }) || {};
-  const accent = colors.accent || '#1A7F6D';
+  const portalUrl = `${appUrl}/my/${project.apiKeyPublic}`;
+  const roadmapUrl = `${appUrl}/roadmap/${project.apiKeyPublic}`;
+  const changelogUrl = `${appUrl}/changelog/${project.apiKeyPublic}`;
 
   return (
     <>
@@ -489,19 +509,75 @@ async function ClientPortalTab({ project, appUrl }: { project: { name: string; a
           Client Portal
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          This is what your users see when they open the Client Portal from the widget.
+          Your users can track their submissions, see what&apos;s shipped, and vote on the roadmap — no login needed.
         </p>
       </div>
-      <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)', maxWidth: 420, margin: '0 auto' }}>
-        <iframe
-          src={`/dashboard/settings/client-preview?key=${project.apiKeyPublic}&accent=${encodeURIComponent(accent)}`}
-          className="w-full border-0"
-          style={{ height: 600, background: '#fff' }}
-          title="Client Portal preview"
-        />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <a
+          href={portalUrl}
+          target="_blank"
+          rel="noopener"
+          className="card p-6 text-center no-underline transition-all hover:shadow-md"
+        >
+          <div className="text-3xl mb-3">{'\u{1F4CB}'}</div>
+          <h3 className="text-sm font-semibold mb-1">My Dashboard</h3>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Users look up their submissions and see status updates
+          </p>
+        </a>
+        <a
+          href={roadmapUrl}
+          target="_blank"
+          rel="noopener"
+          className="card p-6 text-center no-underline transition-all hover:shadow-md"
+        >
+          <div className="text-3xl mb-3">{'\u{1F5FA}\uFE0F'}</div>
+          <h3 className="text-sm font-semibold mb-1">Public Roadmap</h3>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Users see what&apos;s planned, in progress, and shipped — and vote
+          </p>
+        </a>
+        <a
+          href={changelogUrl}
+          target="_blank"
+          rel="noopener"
+          className="card p-6 text-center no-underline transition-all hover:shadow-md"
+        >
+          <div className="text-3xl mb-3">{'\u{1F680}'}</div>
+          <h3 className="text-sm font-semibold mb-1">Changelog</h3>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Auto-generated changelog of everything you&apos;ve shipped
+          </p>
+        </a>
       </div>
-      <p className="text-xs mt-3 text-center" style={{ color: 'var(--text-muted)' }}>
-        Users access this by clicking &ldquo;Your Dashboard&rdquo; in the widget on your <strong>{project.name}</strong> app.
+
+      <div className="card p-5">
+        <h3 className="text-sm font-semibold mb-3">Share with your users</h3>
+        <div className="flex flex-col gap-3">
+          <div>
+            <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>My Dashboard</label>
+            <code className="text-xs block p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
+              {portalUrl}
+            </code>
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>Public Roadmap</label>
+            <code className="text-xs block p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
+              {roadmapUrl}
+            </code>
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>Changelog</label>
+            <code className="text-xs block p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
+              {changelogUrl}
+            </code>
+          </div>
+        </div>
+      </div>
+
+      <p className="text-xs mt-4 text-center" style={{ color: 'var(--text-muted)' }}>
+        When users click &ldquo;Your Dashboard&rdquo; in the widget, they&apos;re taken to the My Dashboard page.
       </p>
     </>
   );

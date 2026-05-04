@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { ProjectSelector } from './project-selector';
 import { BrandingBar } from './branding-bar';
 import { BrandLogoWrapper } from './brand-logo-wrapper';
+import { LogoutButton } from './logout-button';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -56,7 +57,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {projects.length > 0 && (
             <ProjectSelector projects={projects} selectedId={selectedProjectId} />
           )}
-          <div style={{ marginLeft: 'auto' }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16 }}>
             <a
               href="/dashboard/members"
               className="text-sm font-medium no-underline flex items-center gap-1.5"
@@ -70,6 +71,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </svg>
               Members
             </a>
+            <LogoutButton />
           </div>
         </div>
       </header>

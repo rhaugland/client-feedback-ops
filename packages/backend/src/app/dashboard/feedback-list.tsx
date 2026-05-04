@@ -60,12 +60,14 @@ const feedbackStatusOptions = [
   { value: null, label: 'None' },
   { value: 'waiting', label: 'Waiting' },
   { value: 'in_dev', label: 'In Dev' },
+  { value: 'shipped', label: 'Shipped' },
   { value: 'delete', label: 'Delete' },
 ];
 
 const feedbackStatusColors: Record<string, { bg: string; color: string }> = {
   waiting: { bg: '#FEF3E2', color: '#B8860B' },
   in_dev: { bg: '#E8F5F2', color: '#1A7F6D' },
+  shipped: { bg: '#DBEAFE', color: '#1D4ED8' },
   delete: { bg: '#FEE2E2', color: '#DC2626' },
 };
 

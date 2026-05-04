@@ -100,6 +100,56 @@ export async function notifySupportReply(
 }
 
 /**
+ * Ship & Tell — notify subscribers that their feedback was shipped.
+ */
+export async function notifyShipped(
+  subscribers: { email: string; name: string }[],
+  feedbackText: string,
+  changelogText: string,
+  changelogUrl: string,
+  projectName: string,
+) {
+  if (!resend || subscribers.length === 0) return;
+
+  const preview = feedbackText.length > 60 ? feedbackText.slice(0, 60) + '...' : feedbackText;
+
+  await Promise.allSettled(
+    subscribers.map((sub) =>
+      resend.emails.send({
+        from: FROM,
+        to: sub.email,
+        subject: `We shipped it! "${preview}"`,
+        html: `
+          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+            <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
+              Hey ${sub.name} — great news!
+            </p>
+            <p style="margin: 0 0 12px; font-size: 14px;">
+              Something you asked for in <strong>${projectName}</strong> just shipped:
+            </p>
+            <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">Your feedback:</p>
+            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
+              "${feedbackText}"
+            </p>
+            <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">What we did:</p>
+            <p style="margin: 0 0 20px; font-size: 14px; padding: 12px; background: #E8F5F2; border-radius: 8px; border: 1px solid #C5E8E0;">
+              ${changelogText}
+            </p>
+            <a href="${changelogUrl}" style="display: inline-block; padding: 10px 20px; background: #1A7F6D; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">
+              See full changelog
+            </a>
+            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #8A8580;">
+              You're receiving this because you submitted feedback via Two Cents.
+            </p>
+          </div>
+        `,
+      })
+    ),
+  );
+}
+
+/**
  * User replies on support thread — notify the project team.
  */
 export async function notifyTeamOfUserReply(

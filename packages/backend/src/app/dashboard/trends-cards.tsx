@@ -160,6 +160,23 @@ export function TrendsCards({ data }: { data: TrendsData }) {
   const feedbackPoints = data.dailyVolume.map((d) => d.feedback);
   const supportPoints = data.dailyVolume.map((d) => d.support);
 
+  if (data.totalFeedback === 0 && data.totalSupport === 0) {
+    return (
+      <div className="card p-12 text-center">
+        <div className="text-5xl mb-4">{'\u{1F4CA}'}</div>
+        <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Your trends dashboard is warming up
+        </h2>
+        <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
+          As feedback and support requests come in, you&apos;ll see volume trends, sentiment patterns, category breakdowns, and response time metrics here.
+        </p>
+        <p className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
+          Charts populate automatically — no setup needed.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Volume card */}

@@ -3,8 +3,6 @@ import { renderSentimentPicker } from './sentiment';
 import { getFollowUpQuestions, renderFollowUp } from './follow-up';
 import { renderSupportFlow, type SupportData, type SupportCategory } from './support';
 import { fetchOnboardingState, getNextStage, renderOnboardingFlow } from './onboarding';
-import { renderClientPortal } from './client-portal';
-
 export interface FeedbackData {
   type: 'feedback' | 'support';
   sentiment: number;
@@ -35,7 +33,7 @@ export function renderPanel(
       if (hasFeedback) { renderFeedbackFlow(false); return; }
       if (hasSupport) { renderSupportMode(false); return; }
       if (hasOnboarding) { renderOnboardingMode(false); return; }
-      if (hasClient) { renderClientMode(false); return; }
+      if (hasClient) { window.open(dashboardUrl, '_blank', 'noopener'); return; }
     }
 
     panel.innerHTML = '';
@@ -88,28 +86,33 @@ export function renderPanel(
     }
 
     if (hasClient) {
-      const clientCard = document.createElement('button');
+      const clientCard = document.createElement('a');
       clientCard.className = 'tc-mode-card';
-      clientCard.type = 'button';
+      clientCard.href = dashboardUrl;
+      clientCard.target = '_blank';
+      clientCard.rel = 'noopener';
+      clientCard.style.textDecoration = 'none';
       clientCard.innerHTML = `
         <span class="tc-mode-icon">\u{1F4CB}</span>
         <span class="tc-mode-label">Your Dashboard</span>
         <span class="tc-mode-desc">Updates & ticket status</span>
       `;
-      clientCard.addEventListener('click', () => renderClientMode());
       selector.appendChild(clientCard);
     }
 
     panel.appendChild(selector);
   }
 
+  const dashboardUrl = `${config.apiUrl}/my/${config.key}`;
+
   function appendDashboardLink(target: HTMLElement): void {
     if (!hasClient) return;
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${config.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;`;
+    const link = document.createElement('a');
+    link.href = dashboardUrl;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${config.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;text-decoration:none;`;
     link.textContent = 'See what\u2019s up \u2192';
-    link.addEventListener('click', () => renderClientMode());
     target.appendChild(link);
   }
 
@@ -249,11 +252,6 @@ export function renderPanel(
       showStage(stage);
       appendDashboardLink(panel);
     });
-  }
-
-  function renderClientMode(showBack = true): void {
-    panel.innerHTML = '';
-    renderClientPortal(panel, config, () => renderModeSelector());
   }
 
   // Initial render
