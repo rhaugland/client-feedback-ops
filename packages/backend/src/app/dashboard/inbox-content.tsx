@@ -129,7 +129,6 @@ export function InboxContent({
 
   // Stage actions
   const [stageMenuId, setStageMenuId] = useState<string | null>(null);
-  const [floatDaysInput, setFloatDaysInput] = useState('7');
   const [stagingId, setStagingId] = useState<string | null>(null);
   const [stagedIds, setStagedIds] = useState<Set<string>>(new Set());
 
@@ -316,10 +315,10 @@ export function InboxContent({
     }
   }
 
-  async function setStage(itemId: string, stage: 'keep' | 'float' | 'kill', floatDays?: number) {
+  async function setStage(itemId: string, stage: 'pondering' | 'asking' | 'working' | 'completed') {
     setStagingId(itemId);
     const isTask = itemId.startsWith('task-');
-    const payload: any = { stage, floatDays };
+    const payload: any = { stage };
     if (isTask) {
       payload.taskId = itemId.replace('task-', '');
     } else {
@@ -559,46 +558,22 @@ export function InboxContent({
                           style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setStage(item.id, 'keep'); }}
-                            disabled={stagingId === item.id}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full hover:bg-gray-50"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
-                          >
-                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v6l4 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" /></svg>
-                            Keep
-                          </button>
-                          <div className="flex items-center gap-1 px-2 py-1.5">
+                          {([
+                            { key: 'pondering' as const, label: 'Pondering', color: 'var(--text)' },
+                            { key: 'asking' as const, label: 'Asking', color: 'var(--text)' },
+                            { key: 'working' as const, label: 'Working', color: 'var(--text)' },
+                            { key: 'completed' as const, label: 'Completed', color: 'var(--accent)' },
+                          ]).map((s) => (
                             <button
-                              onClick={(e) => { e.stopPropagation(); setStage(item.id, 'float', parseInt(floatDaysInput) || 7); }}
+                              key={s.key}
+                              onClick={(e) => { e.stopPropagation(); setStage(item.id, s.key); }}
                               disabled={stagingId === item.id}
-                              className="flex items-center gap-2 text-[11px] font-medium"
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
+                              className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full hover:bg-gray-50"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: s.color }}
                             >
-                              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 10c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><path d="M5 7V4M8 6V2M11 7V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
-                              Float
+                              {s.label}
                             </button>
-                            <input
-                              type="number"
-                              value={floatDaysInput}
-                              onChange={(e) => setFloatDaysInput(e.target.value)}
-                              onClick={(e) => e.stopPropagation()}
-                              min="1"
-                              max="90"
-                              className="text-[11px] px-1.5 py-0.5 rounded"
-                              style={{ width: 36, border: '1px solid var(--border)', background: 'var(--bg)', textAlign: 'center' }}
-                            />
-                            <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>days</span>
-                          </div>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setStage(item.id, 'kill'); }}
-                            disabled={stagingId === item.id}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full hover:bg-gray-50"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
-                          >
-                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
-                            Kill
-                          </button>
+                          ))}
                           <button
                             onClick={(e) => { e.stopPropagation(); setStageMenuId(null); }}
                             className="text-[10px] text-center mt-0.5"

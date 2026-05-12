@@ -12,9 +12,10 @@ interface SidebarProps {
   inboxCount: number;
   feedbackCount: number;
   supportCount: number;
-  keepCount: number;
-  floatCount: number;
-  killCount: number;
+  ponderingCount: number;
+  askingCount: number;
+  workingCount: number;
+  completedCount: number;
   taskCount: number;
   hasFeedback: boolean;
   hasSupport: boolean;
@@ -109,7 +110,7 @@ const buildsItems: NavLink[] = [
   },
 ];
 
-export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, floatCount, killCount, taskCount, hasFeedback, hasSupport, hasClient, projects }: SidebarProps) {
+export function Sidebar({ inboxCount, feedbackCount, supportCount, ponderingCount, askingCount, workingCount, completedCount, taskCount, hasFeedback, hasSupport, hasClient, projects }: SidebarProps) {
   const countsByKey: Record<string, number> = {
     feedback: feedbackCount,
     support: supportCount,
@@ -375,9 +376,10 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
         <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
         {(collapsed || stageOpen) && (
           <>
-            {stageLink('stage-keep', 'Keep', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v6l4 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" /></svg>, keepCount)}
-            {stageLink('stage-float', 'Float', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 10c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><path d="M5 7V4M8 6V2M11 7V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><path d="M2 13c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity="0.4" /></svg>, floatCount)}
-            {stageLink('stage-kill', 'Kill', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>, killCount)}
+            {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, ponderingCount)}
+            {stageLink('stage-asking', 'Asking', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H6l-4 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 6.5h6M5 8.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" /></svg>, askingCount)}
+            {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, workingCount)}
+            {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, completedCount)}
           </>
         )}
 

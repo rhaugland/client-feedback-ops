@@ -38,13 +38,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Get inbox counts for sidebar badge
   const projectIds = projects.map((p) => p.id);
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
-  const [feedbackCount, supportCount, keepCount, floatCount, killCount, taskCount] = await Promise.all([
+  const [feedbackCount, supportCount, ponderingCount, askingCount, workingCount, completedCount, taskCount] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'keep' } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'float', floatUntil: { gt: new Date() } } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'kill', deletedAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
-    db.task.count({ where: { assigneeId: session.userId, status: { in: ['assigned', 'in_progress'] } } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'asking' } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
+    db.task.count({ where: { assigneeId: session.userId, stage: null } }),
   ]);
   const inboxCount = feedbackCount + supportCount;
 
@@ -104,9 +105,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
             inboxCount={inboxCount}
             feedbackCount={feedbackCount}
             supportCount={supportCount}
-            keepCount={keepCount}
-            floatCount={floatCount}
-            killCount={killCount}
+            ponderingCount={ponderingCount}
+            askingCount={askingCount}
+            workingCount={workingCount}
+            completedCount={completedCount}
             taskCount={taskCount}
             hasFeedback={modes.feedback !== false}
             hasSupport={modes.support !== false}

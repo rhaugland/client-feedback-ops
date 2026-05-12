@@ -6,7 +6,7 @@ import { InboxContent } from './inbox-content';
 import { CostsContent } from './costs-content';
 import { TasksContent } from './tasks-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-keep' | 'stage-float' | 'stage-kill' | 'tasks';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-pondering' | 'stage-asking' | 'stage-working' | 'stage-completed' | 'tasks';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -24,7 +24,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-keep', 'stage-float', 'stage-kill', 'tasks'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-pondering', 'stage-asking', 'stage-working', 'stage-completed', 'tasks'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -39,9 +39,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'builds-ai' && <BuildsTab userId={session.userId} source="ai" />}
       {tab === 'builds-team' && <BuildsTab userId={session.userId} source="team" />}
       {tab === 'costs' && <CostsTab userId={session.userId} />}
-      {tab === 'stage-keep' && <StageTab userId={session.userId} stage="keep" />}
-      {tab === 'stage-float' && <StageTab userId={session.userId} stage="float" />}
-      {tab === 'stage-kill' && <StageTab userId={session.userId} stage="kill" />}
+      {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
+      {tab === 'stage-asking' && <StageTab userId={session.userId} stage="asking" />}
+      {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
+      {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
       {tab === 'tasks' && <TasksTab userId={session.userId} />}
     </div>
   );
@@ -636,7 +637,7 @@ async function CostsTab({ userId }: { userId: string }) {
   );
 }
 
-async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'float' | 'kill' }) {
+async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'asking' | 'working' | 'completed' }) {
   const memberships = await db.projectMember.findMany({
     where: { userId },
     include: { project: { select: { id: true, name: true } } },
@@ -644,10 +645,8 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
   const projectIds = memberships.map((m) => m.projectId);
 
   const where: any = { projectId: { in: projectIds }, stage };
-  if (stage === 'float') {
-    where.floatUntil = { gt: new Date() };
-  } else if (stage === 'kill') {
-    where.deletedAt = { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) };
+  if (stage === 'completed') {
+    where.completedStageAt = { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) };
   }
 
   const items = await db.feedback.findMany({
@@ -661,12 +660,15 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
     take: 200,
   });
 
-  const label = stage === 'keep' ? 'Keep' : stage === 'float' ? 'Float' : 'Kill';
-  const desc = stage === 'keep'
-    ? 'Items you\'re actively working on. Remove them when done or move to Float.'
-    : stage === 'float'
-      ? 'Items snoozed for later. They\'ll return to your inbox when the timer expires.'
-      : 'Items marked for deletion. They\'ll be permanently removed after 24 hours.';
+  const labels: Record<string, string> = { pondering: 'Pondering', asking: 'Asking', working: 'Working', completed: 'Completed' };
+  const descriptions: Record<string, string> = {
+    pondering: 'Items you\'re thinking about. Take your time deciding what to do.',
+    asking: 'Items where you need more information or are waiting on a response.',
+    working: 'Items you\'re actively working on.',
+    completed: 'Done items. They\'ll be automatically removed after 72 hours.',
+  };
+  const label = labels[stage];
+  const desc = descriptions[stage];
 
   return (
     <>
@@ -679,20 +681,11 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
 
       {items.length === 0 ? (
         <div className="card p-12 text-center">
-          <div className="mb-3" style={{ opacity: 0.3 }}>
-            {stage === 'keep' && <svg width="48" height="48" viewBox="0 0 16 16" fill="none" style={{ margin: '0 auto' }}><path d="M8 2v6l4 2" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="8" cy="8" r="6.5" stroke="var(--text-muted)" strokeWidth="1.3" /></svg>}
-            {stage === 'float' && <svg width="48" height="48" viewBox="0 0 16 16" fill="none" style={{ margin: '0 auto' }}><path d="M2 10c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" /><path d="M5 7V4M8 6V2M11 7V4" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" /><path d="M2 13c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" opacity="0.4" /></svg>}
-            {stage === 'kill' && <svg width="48" height="48" viewBox="0 0 16 16" fill="none" style={{ margin: '0 auto' }}><path d="M4 4l8 8M12 4l-8 8" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" /></svg>}
-          </div>
           <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
             No {label.toLowerCase()} items
           </h2>
           <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            {stage === 'keep'
-              ? 'Move items here from your inbox when you start working on them.'
-              : stage === 'float'
-                ? 'Snooze items from your inbox to bring them back after a set number of days.'
-                : 'Items you mark as Kill will appear here until they\'re permanently deleted after 24 hours.'}
+            Move items here from your inbox by using the stage menu.
           </p>
         </div>
       ) : (
@@ -708,14 +701,9 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
                   <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#DBEAFE' : '#F3F4F6', color: item.type === 'support' ? '#1E40AF' : '#6B7280' }}>
                     {item.type}
                   </span>
-                  {stage === 'float' && item.floatUntil && (
+                  {stage === 'completed' && item.completedStageAt && (
                     <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                      Returns {new Date(item.floatUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </span>
-                  )}
-                  {stage === 'kill' && item.deletedAt && (
-                    <span className="text-[10px] font-medium" style={{ color: '#DC2626' }}>
-                      Deletes {new Date(new Date(item.deletedAt).getTime() + 24 * 60 * 60 * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                      Removes {new Date(new Date(item.completedStageAt).getTime() + 72 * 60 * 60 * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </span>
                   )}
                   <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>

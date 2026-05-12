@@ -69,8 +69,9 @@ model Feedback {
   type           String        @default("feedback") // "feedback" | "support"
   supportCategory String?      // "who" | "what" | "where" | "when" | "why" | "how"
   replyToken     String?       @unique // UUID for public reply page access
-  stage          String?       // "keep" | "float" | "kill"
-  floatUntil     DateTime?     // when to return to inbox (for float stage)
+  stage          String?       // "pondering" | "asking" | "working" | "completed"
+  floatUntil     DateTime?     // legacy, unused
+  completedStageAt DateTime?   // when moved to completed (auto-delete after 72h)
   createdAt      DateTime      @default(now())
   project        Project       @relation(fields: [projectId], references: [id])
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])
@@ -165,8 +166,8 @@ model Task {
   description String?
   status      String   @default("assigned") // "assigned" | "in_progress" | "done"
   completedAt DateTime?  // set when status becomes "done", auto-delete after 24h
-  stage       String?    // "keep" | "float" | "kill"
-  floatUntil  DateTime?  // when to return to inbox (for float stage)
+  stage       String?    // "pondering" | "asking" | "working" | "completed"
+  completedStageAt DateTime?  // when moved to completed (auto-delete after 72h)
   createdById String   // userId of creator
   assigneeId  String   // userId of assignee
   createdAt   DateTime @default(now())
