@@ -25,6 +25,8 @@ interface InboxItem {
   tags: string[];
   subscriptions: { email: string; name: string }[];
   createdAt: string;
+  assigneeName?: string;
+  createdByName?: string;
 }
 
 interface InboxTask {
@@ -172,11 +174,9 @@ export function InboxContent({
     tags: [],
     subscriptions: [{ email: '', name: t.createdByName }],
     createdAt: t.createdAt,
-    _taskId: t.id,
-    _taskStatus: taskStatuses[t.id] || t.status,
-    _assigneeName: t.assigneeName,
-    _createdByName: t.createdByName,
-  } as InboxItem & { _taskId: string; _taskStatus: string; _assigneeName: string; _createdByName: string }));
+    assigneeName: t.assigneeName,
+    createdByName: t.createdByName,
+  }));
 
   const allItems = [...items, ...taskItems];
 
@@ -529,12 +529,12 @@ export function InboxContent({
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                           {item.type === 'task' ? 'Task' : item.type === 'support' ? 'Support' : 'Feedback'}
                         </span>
-                        {item.type === 'task' && (item as any)._taskStatus && (
+                        {item.type === 'task' && item.status && (
                           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{
-                            background: (item as any)._taskStatus === 'done' ? '#DCFCE7' : (item as any)._taskStatus === 'in_progress' ? '#DBEAFE' : '#FEF3C7',
-                            color: (item as any)._taskStatus === 'done' ? '#166534' : (item as any)._taskStatus === 'in_progress' ? '#1E40AF' : '#92400E',
+                            background: item.status === 'done' ? '#DCFCE7' : item.status === 'in_progress' ? '#DBEAFE' : '#FEF3C7',
+                            color: item.status === 'done' ? '#166534' : item.status === 'in_progress' ? '#1E40AF' : '#92400E',
                           }}>
-                            {(item as any)._taskStatus === 'done' ? 'Completed' : (item as any)._taskStatus === 'in_progress' ? 'In Progress' : 'Assigned'}
+                            {item.status === 'done' ? 'Completed' : item.status === 'in_progress' ? 'In Progress' : 'Assigned'}
                           </span>
                         )}
                         {item.comments.length > 0 && (
@@ -702,9 +702,9 @@ export function InboxContent({
                         ? `From ${selected.subscriptions[0]?.name || 'teammate'}`
                         : (selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback'))}
                     </span>
-                    {selected.type === 'task' && (selected as any)._assigneeName && (
+                    {selected.type === 'task' && selected.assigneeName && (
                       <span className="text-[11px] ml-2" style={{ color: 'var(--text-muted)' }}>
-                        Assigned to {(selected as any)._assigneeName}
+                        Assigned to {selected.assigneeName}
                       </span>
                     )}
                     {selected.type !== 'task' && selected.subscriptions[0]?.email && (
@@ -772,8 +772,8 @@ export function InboxContent({
             <div style={{ borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
               {selected.type === 'task' ? (
                 <TaskStatusBar
-                  taskId={(selected as any)._taskId || selected.id.replace('task-', '')}
-                  currentStatus={(selected as any)._taskStatus || 'assigned'}
+                  taskId={selected.id.replace('task-', '')}
+                  currentStatus={selected.status || 'assigned'}
                   onUpdate={updateTaskStatus}
                 />
               ) : selected.type === 'support' ? (
