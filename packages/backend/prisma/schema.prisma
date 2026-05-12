@@ -165,6 +165,8 @@ model Task {
   description String?
   status      String   @default("assigned") // "assigned" | "in_progress" | "done"
   completedAt DateTime?  // set when status becomes "done", auto-delete after 24h
+  stage       String?    // "keep" | "float" | "kill"
+  floatUntil  DateTime?  // when to return to inbox (for float stage)
   createdById String   // userId of creator
   assigneeId  String   // userId of assignee
   createdAt   DateTime @default(now())

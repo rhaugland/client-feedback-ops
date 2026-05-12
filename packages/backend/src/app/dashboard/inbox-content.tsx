@@ -316,18 +316,25 @@ export function InboxContent({
     }
   }
 
-  async function setStage(feedbackId: string, stage: 'keep' | 'float' | 'kill', floatDays?: number) {
-    setStagingId(feedbackId);
+  async function setStage(itemId: string, stage: 'keep' | 'float' | 'kill', floatDays?: number) {
+    setStagingId(itemId);
+    const isTask = itemId.startsWith('task-');
+    const payload: any = { stage, floatDays };
+    if (isTask) {
+      payload.taskId = itemId.replace('task-', '');
+    } else {
+      payload.feedbackId = itemId;
+    }
     try {
       const res = await fetch('/api/v1/stage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feedbackId, stage, floatDays }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
-        setStagedIds((prev) => new Set([...prev, feedbackId]));
+        setStagedIds((prev) => new Set([...prev, itemId]));
         setStageMenuId(null);
-        if (selectedId === feedbackId) setSelectedId(null);
+        if (selectedId === itemId) setSelectedId(null);
       }
     } finally {
       setStagingId(null);
@@ -529,14 +536,6 @@ export function InboxContent({
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                           {item.type === 'task' ? 'Task' : item.type === 'support' ? 'Support' : 'Feedback'}
                         </span>
-                        {item.type === 'task' && item.status && (
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{
-                            background: item.status === 'done' ? '#DCFCE7' : item.status === 'in_progress' ? '#DBEAFE' : '#FEF3C7',
-                            color: item.status === 'done' ? '#166534' : item.status === 'in_progress' ? '#1E40AF' : '#92400E',
-                          }}>
-                            {item.status === 'done' ? 'Completed' : item.status === 'in_progress' ? 'In Progress' : 'Assigned'}
-                          </span>
-                        )}
                         {item.comments.length > 0 && (
                           <span className="text-[11px] flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -552,8 +551,8 @@ export function InboxContent({
                         )}
                       </div>
                     </div>
-                    {/* Stage action buttons (not for tasks) */}
-                    {item.type !== 'task' && <div className="flex items-center gap-0.5 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
+                    {/* Stage action buttons */}
+                    <div className="flex items-center gap-0.5 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
                       {stageMenuId === item.id ? (
                         <div
                           className="flex flex-col gap-1 p-2 rounded-lg shadow-lg"
@@ -622,7 +621,7 @@ export function InboxContent({
                           </svg>
                         </button>
                       )}
-                    </div>}
+                    </div>
                   </div>
                 </button>
               );
@@ -771,11 +770,11 @@ export function InboxContent({
             {/* Bottom action area */}
             <div style={{ borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
               {selected.type === 'task' ? (
-                <TaskStatusBar
-                  taskId={selected.id.replace('task-', '')}
-                  currentStatus={selected.status || 'assigned'}
-                  onUpdate={updateTaskStatus}
-                />
+                <div style={{ padding: '12px 24px' }}>
+                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    Use the stage buttons to triage this task.
+                  </span>
+                </div>
               ) : selected.type === 'support' ? (
                 /* Reply box for support — sends email to user */
                 <div style={{ padding: '12px 24px' }}>
