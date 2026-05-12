@@ -121,8 +121,9 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
   );
   const [collapsed, setCollapsed] = useState(false);
   const [stageOpen, setStageOpen] = useState(true);
-  const [clientChannelsOpen, setClientChannelsOpen] = useState(true);
-  const [internalChannelsOpen, setInternalChannelsOpen] = useState(true);
+  const [channelsOpen, setChannelsOpen] = useState(true);
+  const [clientSubOpen, setClientSubOpen] = useState(true);
+  const [internalSubOpen, setInternalSubOpen] = useState(true);
   const [intelligenceOpen, setIntelligenceOpen] = useState(true);
   const [buildsOpen, setBuildsOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
@@ -222,6 +223,27 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
           <path d="M2 1l4 3-4 3" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
         </svg>
         <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
+          {label}
+        </span>
+      </button>
+    );
+  }
+
+  function SubHeader({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
+    if (collapsed) return null;
+    return (
+      <button
+        onClick={onToggle}
+        className="flex items-center gap-1.5 pt-2 pb-1 px-2 ml-2 w-full text-left"
+        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+      >
+        <svg
+          width="7" height="7" viewBox="0 0 8 8" fill="none"
+          style={{ transform: open ? 'rotate(90deg)' : '', transition: 'transform 0.15s', flexShrink: 0 }}
+        >
+          <path d="M2 1l4 3-4 3" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.4" />
+        </svg>
+        <span className="text-[10px] font-medium tracking-wide" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
           {label}
         </span>
       </button>
@@ -359,13 +381,16 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
           </>
         )}
 
-        {/* Client Channels */}
-        <SectionHeader label="Client Channels" open={clientChannelsOpen} onToggle={() => setClientChannelsOpen(!clientChannelsOpen)} />
-        {(collapsed || clientChannelsOpen) && clientChannelItems.map(renderLink)}
-
-        {/* Internal Channels */}
-        <SectionHeader label="Internal Channels" open={internalChannelsOpen} onToggle={() => setInternalChannelsOpen(!internalChannelsOpen)} />
-        {(collapsed || internalChannelsOpen) && internalChannelItems.map(renderLink)}
+        {/* Channels */}
+        <SectionHeader label="Channels" open={channelsOpen} onToggle={() => setChannelsOpen(!channelsOpen)} />
+        {(collapsed || channelsOpen) && (
+          <>
+            <SubHeader label="Client" open={clientSubOpen} onToggle={() => setClientSubOpen(!clientSubOpen)} />
+            {(collapsed || clientSubOpen) && clientChannelItems.map(renderLink)}
+            <SubHeader label="Internal" open={internalSubOpen} onToggle={() => setInternalSubOpen(!internalSubOpen)} />
+            {(collapsed || internalSubOpen) && internalChannelItems.map(renderLink)}
+          </>
+        )}
 
         {/* Intelligence */}
         <SectionHeader label="Intelligence" open={intelligenceOpen} onToggle={() => setIntelligenceOpen(!intelligenceOpen)} />
