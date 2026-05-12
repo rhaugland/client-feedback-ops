@@ -43,6 +43,7 @@ interface MemberOption {
   id: string;
   email: string;
   name: string | null;
+  projectId?: string;
 }
 
 const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F60D}'];
@@ -143,8 +144,17 @@ export function InboxContent({
   // Task status management
   const [taskStatuses, setTaskStatuses] = useState<Record<string, string>>({});
 
+  // Create task state
+  const [showCreateTask, setShowCreateTask] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDescription, setNewTaskDescription] = useState('');
+  const [newTaskProjectId, setNewTaskProjectId] = useState(projects[0]?.id || '');
+  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState('');
+  const [creatingTask, setCreatingTask] = useState(false);
+  const [localTasks, setLocalTasks] = useState<InboxTask[]>(tasks);
+
   // Convert tasks to inbox items
-  const taskItems: InboxItem[] = tasks.map((t) => ({
+  const taskItems: InboxItem[] = localTasks.map((t) => ({
     id: `task-${t.id}`,
     projectId: t.projectId,
     projectName: t.projectName,
@@ -267,6 +277,45 @@ export function InboxContent({
     }
   }
 
+  const newTaskProjectMembers = members.filter((m) => m.projectId === newTaskProjectId);
+
+  async function createTask() {
+    if (!newTaskTitle.trim() || !newTaskProjectId || !newTaskAssigneeId) return;
+    setCreatingTask(true);
+    try {
+      const res = await fetch('/api/v1/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: newTaskProjectId,
+          title: newTaskTitle.trim(),
+          description: newTaskDescription.trim() || undefined,
+          assigneeId: newTaskAssigneeId,
+        }),
+      });
+      if (res.ok) {
+        const task = await res.json();
+        const newTask: InboxTask = {
+          id: task.id,
+          projectId: task.projectId,
+          projectName: task.project?.name || projects.find((p) => p.id === newTaskProjectId)?.name || '',
+          title: task.title,
+          description: task.description,
+          status: task.status,
+          createdByName: task.createdBy?.name || task.createdBy?.email || 'You',
+          assigneeName: task.assignee?.name || task.assignee?.email || '',
+          createdAt: task.createdAt,
+        };
+        setLocalTasks((prev) => [newTask, ...prev]);
+        setNewTaskTitle('');
+        setNewTaskDescription('');
+        setShowCreateTask(false);
+      }
+    } finally {
+      setCreatingTask(false);
+    }
+  }
+
   async function setStage(feedbackId: string, stage: 'keep' | 'float' | 'kill', floatDays?: number) {
     setStagingId(feedbackId);
     try {
@@ -299,6 +348,13 @@ export function InboxContent({
             <span className="text-sm font-semibold flex-1" style={{ fontFamily: 'var(--font-heading)' }}>
               Inbox
             </span>
+            <button
+              onClick={() => setShowCreateTask(!showCreateTask)}
+              className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all"
+              style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
+            >
+              + Task
+            </button>
           </div>
           <div className="flex gap-1 mb-2">
             {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['task', 'Tasks']] as const).map(([key, label]) => (
@@ -339,6 +395,70 @@ export function InboxContent({
             </div>
           )}
         </div>
+
+        {/* Create task form */}
+        {showCreateTask && (
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.8)' }}>
+            <div className="flex flex-col gap-2">
+              <input
+                type="text"
+                placeholder="Task title"
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                className="text-[13px] px-3 py-2 rounded-lg"
+                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+              />
+              <textarea
+                placeholder="Description (optional)"
+                value={newTaskDescription}
+                onChange={(e) => setNewTaskDescription(e.target.value)}
+                rows={2}
+                className="text-[13px] px-3 py-2 rounded-lg resize-none"
+                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+              />
+              <div className="flex gap-2">
+                <select
+                  value={newTaskProjectId}
+                  onChange={(e) => { setNewTaskProjectId(e.target.value); setNewTaskAssigneeId(''); }}
+                  className="text-[12px] px-2 py-1.5 rounded-lg flex-1"
+                  style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={newTaskAssigneeId}
+                  onChange={(e) => setNewTaskAssigneeId(e.target.value)}
+                  className="text-[12px] px-2 py-1.5 rounded-lg flex-1"
+                  style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                >
+                  <option value="">Assign to...</option>
+                  {newTaskProjectMembers.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name || m.email}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={() => setShowCreateTask(false)}
+                  className="text-[11px] px-2.5 py-1 rounded-lg"
+                  style={{ background: 'none', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={createTask}
+                  disabled={creatingTask || !newTaskTitle.trim() || !newTaskAssigneeId}
+                  className="text-[11px] font-medium px-3 py-1 rounded-lg"
+                  style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer', opacity: creatingTask || !newTaskTitle.trim() || !newTaskAssigneeId ? 0.5 : 1 }}
+                >
+                  {creatingTask ? 'Creating...' : 'Create'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Message list */}
         <div className="flex-1 overflow-y-auto">

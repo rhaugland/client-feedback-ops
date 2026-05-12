@@ -417,8 +417,8 @@ async function InboxTab({ userId }: { userId: string }) {
     createdAt: fb.createdAt.toISOString(),
   }));
 
-  const uniqueMembers = Object.values(membersByProject).flat().filter((m, i, arr) =>
-    arr.findIndex((x) => x.id === m.id) === i
+  const membersWithProject = Object.entries(membersByProject).flatMap(([projectId, ms]) =>
+    ms.map((m) => ({ ...m, projectId }))
   );
 
   return (
@@ -434,7 +434,7 @@ async function InboxTab({ userId }: { userId: string }) {
       <InboxContent
         projects={projects}
         items={serialized}
-        members={uniqueMembers}
+        members={membersWithProject}
         tasks={serializedTasks}
       />
     </>
