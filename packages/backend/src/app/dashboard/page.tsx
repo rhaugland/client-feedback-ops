@@ -342,6 +342,30 @@ async function InboxTab({ userId }: { userId: string }) {
     membersByProject[m.projectId].push({ id: m.user.id, email: m.user.email, name: m.user.name });
   }
 
+  // Fetch tasks assigned to this user
+  const tasks = await db.task.findMany({
+    where: { assigneeId: userId, status: 'open' },
+    include: {
+      project: { select: { id: true, name: true } },
+      createdBy: { select: { name: true, email: true } },
+      assignee: { select: { name: true, email: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  const serializedTasks = tasks.map((t) => ({
+    id: t.id,
+    projectId: t.project.id,
+    projectName: t.project.name,
+    title: t.title,
+    description: t.description,
+    status: t.status,
+    createdByName: t.createdBy.name || t.createdBy.email,
+    assigneeName: t.assignee.name || t.assignee.email,
+    createdAt: t.createdAt.toISOString(),
+  }));
+
   // Fetch open items across all projects (OR handles NULL status which notIn misses)
   const feedback = await db.feedback.findMany({
     where: {
@@ -403,6 +427,7 @@ async function InboxTab({ userId }: { userId: string }) {
         projects={projects}
         items={serialized}
         members={uniqueMembers}
+        tasks={serializedTasks}
       />
     </>
   );

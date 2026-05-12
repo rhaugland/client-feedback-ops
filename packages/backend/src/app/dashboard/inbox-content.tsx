@@ -27,6 +27,18 @@ interface InboxItem {
   createdAt: string;
 }
 
+interface InboxTask {
+  id: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  description: string | null;
+  status: string;
+  createdByName: string;
+  assigneeName: string;
+  createdAt: string;
+}
+
 interface MemberOption {
   id: string;
   email: string;
@@ -52,15 +64,17 @@ export function InboxContent({
   projects,
   items,
   members,
+  tasks = [],
 }: {
   projects: Project[];
   items: InboxItem[];
   members: MemberOption[];
+  tasks?: InboxTask[];
 }) {
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
-  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'task'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -95,7 +109,33 @@ export function InboxContent({
     return () => window.removeEventListener('tc-project-filter', handleFilter);
   }, []);
 
-  const filtered = items.filter((item) => {
+  // Convert tasks to inbox items
+  const taskItems: InboxItem[] = tasks.filter((t) => t.status === 'open').map((t) => ({
+    id: `task-${t.id}`,
+    projectId: t.projectId,
+    projectName: t.projectName,
+    sentiment: 0,
+    category: null,
+    responses: { primary: t.title + (t.description ? `\n${t.description}` : '') },
+    votes: 0,
+    status: null,
+    owner: null,
+    type: 'task',
+    supportCategory: null,
+    replyToken: null,
+    cluster: null,
+    comments: [],
+    tags: [],
+    subscriptions: [{ email: '', name: t.createdByName }],
+    createdAt: t.createdAt,
+    _taskId: t.id,
+    _assigneeName: t.assigneeName,
+    _createdByName: t.createdByName,
+  } as InboxItem & { _taskId: string; _assigneeName: string; _createdByName: string }));
+
+  const allItems = [...items, ...taskItems];
+
+  const filtered = allItems.filter((item) => {
     if (!selectedProjectIds.has(item.projectId)) return false;
     if (filterType !== 'all' && item.type !== filterType) return false;
     return true;
@@ -215,7 +255,7 @@ export function InboxContent({
             </span>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support']] as const).map(([key, label]) => (
+            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['task', 'Tasks']] as const).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
@@ -321,7 +361,7 @@ export function InboxContent({
                       </p>
                       <div className="flex items-center gap-2">
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {item.type === 'support' ? 'Support' : 'Feedback'}
+                          {item.type === 'task' ? 'Task' : item.type === 'support' ? 'Support' : 'Feedback'}
                         </span>
                         {item.comments.length > 0 && (
                           <span className="text-[11px] flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -338,8 +378,8 @@ export function InboxContent({
                         )}
                       </div>
                     </div>
-                    {/* Stage action buttons */}
-                    <div className="flex items-center gap-0.5 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
+                    {/* Stage action buttons (not for tasks) */}
+                    {item.type !== 'task' && <div className="flex items-center gap-0.5 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
                       {stageMenuId === item.id ? (
                         <div
                           className="flex flex-col gap-1 p-2 rounded-lg shadow-lg"
@@ -408,7 +448,7 @@ export function InboxContent({
                           </svg>
                         </button>
                       )}
-                    </div>
+                    </div>}
                   </div>
                 </button>
               );
@@ -449,13 +489,13 @@ export function InboxContent({
                   {selected.projectName}
                 </span>
                 <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {selected.type === 'support' ? 'Support request' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {selected.type === 'task' ? 'Task' : selected.type === 'support' ? 'Support request' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
-                {selected.sentiment > 0 && (
+                {selected.sentiment > 0 && selected.type !== 'task' && (
                   <span className="text-sm">{sentimentEmojis[selected.sentiment]}</span>
                 )}
                 <div className="flex-1" />
-                {selected.votes > 0 && (
+                {selected.votes > 0 && selected.type !== 'task' && (
                   <span className="text-xs font-medium flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
                     {'\u25B2'} {selected.votes} {selected.votes === 1 ? 'vote' : 'votes'}
                   </span>
@@ -473,20 +513,27 @@ export function InboxContent({
 
             {/* Detail body — scrollable */}
             <div className="flex-1 overflow-y-auto" style={{ padding: '24px' }}>
-              {/* Original message */}
+              {/* Original message / task detail */}
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-3">
                   <div
                     className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                    style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                    style={{ background: selected.type === 'task' ? '#DBEAFE' : 'var(--accent-light)', color: selected.type === 'task' ? '#1E40AF' : 'var(--accent)' }}
                   >
-                    {selected.subscriptions[0]?.name?.[0]?.toUpperCase() || selected.type === 'support' ? 'S' : 'F'}
+                    {selected.type === 'task' ? 'T' : (selected.subscriptions[0]?.name?.[0]?.toUpperCase() || (selected.type === 'support' ? 'S' : 'F'))}
                   </div>
                   <div>
                     <span className="text-sm font-medium">
-                      {selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback')}
+                      {selected.type === 'task'
+                        ? `From ${selected.subscriptions[0]?.name || 'teammate'}`
+                        : (selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback'))}
                     </span>
-                    {selected.subscriptions[0]?.email && (
+                    {selected.type === 'task' && (selected as any)._assigneeName && (
+                      <span className="text-[11px] ml-2" style={{ color: 'var(--text-muted)' }}>
+                        Assigned to {(selected as any)._assigneeName}
+                      </span>
+                    )}
+                    {selected.type !== 'task' && selected.subscriptions[0]?.email && (
                       <span className="text-[11px] ml-2" style={{ color: 'var(--text-muted)' }}>
                         {selected.subscriptions[0].email}
                       </span>
@@ -497,7 +544,14 @@ export function InboxContent({
                   className="text-sm leading-relaxed rounded-xl px-4 py-3"
                   style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}
                 >
-                  {selected.responses.primary}
+                  {selected.type === 'task' ? (
+                    <div>
+                      <p className="font-medium mb-1">{selected.responses.primary.split('\n')[0]}</p>
+                      {selected.responses.primary.includes('\n') && (
+                        <p style={{ color: 'var(--text-muted)' }}>{selected.responses.primary.split('\n').slice(1).join('\n')}</p>
+                      )}
+                    </div>
+                  ) : selected.responses.primary}
                 </div>
               </div>
 
@@ -542,7 +596,37 @@ export function InboxContent({
 
             {/* Bottom action area */}
             <div style={{ borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
-              {selected.type === 'support' ? (
+              {selected.type === 'task' ? (
+                /* Task actions — mark done */
+                <div style={{ padding: '12px 24px' }}>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={async () => {
+                        const taskId = (selected as any)._taskId || selected.id.replace('task-', '');
+                        const res = await fetch('/api/v1/tasks', {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ taskId, status: 'done' }),
+                        });
+                        if (res.ok) {
+                          setStagedIds((prev) => new Set([...prev, selected.id]));
+                          setSelectedId(null);
+                        }
+                      }}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white"
+                      style={{ background: 'var(--accent)', border: 'none', cursor: 'pointer' }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path d="M3 7l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      Mark Done
+                    </button>
+                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      Complete this task to remove it from your inbox
+                    </span>
+                  </div>
+                </div>
+              ) : selected.type === 'support' ? (
                 /* Reply box for support — sends email to user */
                 <div style={{ padding: '12px 24px' }}>
                   {selected.subscriptions[0]?.email && (
