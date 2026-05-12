@@ -103,16 +103,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Suspense fallback={null}>
           <Sidebar
             inboxCount={inboxCount}
-            feedbackCount={feedbackCount}
-            supportCount={supportCount}
             ponderingCount={ponderingCount}
             askingCount={askingCount}
             workingCount={workingCount}
             completedCount={completedCount}
             taskCount={taskCount}
-            hasFeedback={modes.feedback !== false}
-            hasSupport={modes.support !== false}
-            hasClient={modes.client === true}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}
           />
         </Suspense>
