@@ -6,7 +6,7 @@ import { InboxContent } from './inbox-content';
 import { CostsContent } from './costs-content';
 import { TasksContent } from './tasks-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-keep' | 'stage-float' | 'tasks';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-keep' | 'stage-float' | 'stage-kill' | 'tasks';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -24,7 +24,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-keep', 'stage-float', 'tasks'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-keep', 'stage-float', 'stage-kill', 'tasks'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -41,6 +41,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'costs' && <CostsTab userId={session.userId} />}
       {tab === 'stage-keep' && <StageTab userId={session.userId} stage="keep" />}
       {tab === 'stage-float' && <StageTab userId={session.userId} stage="float" />}
+      {tab === 'stage-kill' && <StageTab userId={session.userId} stage="kill" />}
       {tab === 'tasks' && <TasksTab userId={session.userId} />}
     </div>
   );
@@ -602,7 +603,7 @@ async function CostsTab({ userId }: { userId: string }) {
   );
 }
 
-async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'float' }) {
+async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'float' | 'kill' }) {
   const memberships = await db.projectMember.findMany({
     where: { userId },
     include: { project: { select: { id: true, name: true } } },
@@ -612,6 +613,8 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
   const where: any = { projectId: { in: projectIds }, stage };
   if (stage === 'float') {
     where.floatUntil = { gt: new Date() };
+  } else if (stage === 'kill') {
+    where.deletedAt = { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) };
   }
 
   const items = await db.feedback.findMany({
@@ -625,10 +628,12 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
     take: 200,
   });
 
-  const label = stage === 'keep' ? 'Keep' : 'Float';
+  const label = stage === 'keep' ? 'Keep' : stage === 'float' ? 'Float' : 'Kill';
   const desc = stage === 'keep'
     ? 'Items you\'re actively working on. Remove them when done or move to Float.'
-    : 'Items snoozed for later. They\'ll return to your inbox when the timer expires.';
+    : stage === 'float'
+      ? 'Items snoozed for later. They\'ll return to your inbox when the timer expires.'
+      : 'Items marked for deletion. They\'ll be permanently removed after 24 hours.';
 
   return (
     <>
@@ -641,14 +646,16 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
 
       {items.length === 0 ? (
         <div className="card p-12 text-center">
-          <div className="text-4xl mb-3">{stage === 'keep' ? '\u{1F4CC}' : '\u{1F4A4}'}</div>
+          <div className="text-4xl mb-3">{stage === 'keep' ? '\u{1F4CC}' : stage === 'float' ? '\u{1F4A4}' : '\u{1F5D1}\uFE0F'}</div>
           <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
             No {label.toLowerCase()} items
           </h2>
           <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
             {stage === 'keep'
               ? 'Move items here from your inbox when you start working on them.'
-              : 'Snooze items from your inbox to bring them back after a set number of days.'}
+              : stage === 'float'
+                ? 'Snooze items from your inbox to bring them back after a set number of days.'
+                : 'Items you mark as Kill will appear here until they\'re permanently deleted after 24 hours.'}
           </p>
         </div>
       ) : (
@@ -667,6 +674,11 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
                   {stage === 'float' && item.floatUntil && (
                     <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
                       Returns {new Date(item.floatUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
+                  )}
+                  {stage === 'kill' && item.deletedAt && (
+                    <span className="text-[10px] font-medium" style={{ color: '#DC2626' }}>
+                      Deletes {new Date(new Date(item.deletedAt).getTime() + 24 * 60 * 60 * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </span>
                   )}
                   <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>

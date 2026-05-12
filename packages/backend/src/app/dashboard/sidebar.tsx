@@ -14,6 +14,7 @@ interface SidebarProps {
   supportCount: number;
   keepCount: number;
   floatCount: number;
+  killCount: number;
   taskCount: number;
   hasFeedback: boolean;
   hasSupport: boolean;
@@ -108,7 +109,7 @@ const buildsItems: NavLink[] = [
   },
 ];
 
-export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, floatCount, taskCount, hasFeedback, hasSupport, hasClient, projects }: SidebarProps) {
+export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, floatCount, killCount, taskCount, hasFeedback, hasSupport, hasClient, projects }: SidebarProps) {
   const countsByKey: Record<string, number> = {
     feedback: feedbackCount,
     support: supportCount,
@@ -275,17 +276,8 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
       </button>
 
       <nav className="flex flex-col gap-0.5 px-2 flex-1" style={{ overflowY: 'auto' }}>
-        {/* Stage — above inbox */}
-        <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
-        {(collapsed || stageOpen) && (
-          <>
-            {stageLink('stage-keep', 'Keep', '\u{1F4CC}', keepCount)}
-            {stageLink('stage-float', 'Float', '\u{1F4A4}', floatCount)}
-          </>
-        )}
-
-        {/* Inbox */}
-        <div className="mt-1">
+        {/* Inbox — top of nav */}
+        <div>
           <a
             href="/dashboard"
             title={collapsed ? 'Inbox' : undefined}
@@ -356,6 +348,16 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
             </div>
           )}
         </div>
+
+        {/* Stage — below inbox */}
+        <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
+        {(collapsed || stageOpen) && (
+          <>
+            {stageLink('stage-keep', 'Keep', '\u{1F4CC}', keepCount)}
+            {stageLink('stage-float', 'Float', '\u{1F4A4}', floatCount)}
+            {stageLink('stage-kill', 'Kill', '\u{1F5D1}\uFE0F', killCount)}
+          </>
+        )}
 
         {/* Client Channels */}
         <SectionHeader label="Client Channels" open={clientChannelsOpen} onToggle={() => setClientChannelsOpen(!clientChannelsOpen)} />

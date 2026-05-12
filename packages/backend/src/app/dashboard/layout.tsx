@@ -38,11 +38,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Get inbox counts for sidebar badge
   const projectIds = projects.map((p) => p.id);
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
-  const [feedbackCount, supportCount, keepCount, floatCount, taskCount] = await Promise.all([
+  const [feedbackCount, supportCount, keepCount, floatCount, killCount, taskCount] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'keep' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'float', floatUntil: { gt: new Date() } } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'kill', deletedAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
     db.task.count({ where: { assigneeId: session.userId, status: 'open' } }),
   ]);
   const inboxCount = feedbackCount + supportCount;
@@ -105,6 +106,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             supportCount={supportCount}
             keepCount={keepCount}
             floatCount={floatCount}
+            killCount={killCount}
             taskCount={taskCount}
             hasFeedback={modes.feedback !== false}
             hasSupport={modes.support !== false}

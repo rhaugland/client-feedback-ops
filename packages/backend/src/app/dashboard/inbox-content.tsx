@@ -79,6 +79,12 @@ export function InboxContent({
   const [building, setBuilding] = useState(false);
   const [buildResult, setBuildResult] = useState<{ id: string; plan: string } | null>(null);
 
+  // Stage actions
+  const [stageMenuId, setStageMenuId] = useState<string | null>(null);
+  const [floatDaysInput, setFloatDaysInput] = useState('7');
+  const [stagingId, setStagingId] = useState<string | null>(null);
+  const [stagedIds, setStagedIds] = useState<Set<string>>(new Set());
+
   // Listen for project filter changes from sidebar
   useEffect(() => {
     function handleFilter(e: Event) {
@@ -95,7 +101,9 @@ export function InboxContent({
     return true;
   });
 
-  const sorted = [...filtered].sort((a, b) => {
+  const notStaged = filtered.filter((item) => !stagedIds.has(item.id));
+
+  const sorted = [...notStaged].sort((a, b) => {
     if (sortBy === 'most_voted') return b.votes - a.votes;
     if (sortBy === 'least_voted') return a.votes - b.votes;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -170,6 +178,24 @@ export function InboxContent({
       }
     } finally {
       setBuilding(false);
+    }
+  }
+
+  async function setStage(feedbackId: string, stage: 'keep' | 'float' | 'kill', floatDays?: number) {
+    setStagingId(feedbackId);
+    try {
+      const res = await fetch('/api/v1/stage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedbackId, stage, floatDays }),
+      });
+      if (res.ok) {
+        setStagedIds((prev) => new Set([...prev, feedbackId]));
+        setStageMenuId(null);
+        if (selectedId === feedbackId) setSelectedId(null);
+      }
+    } finally {
+      setStagingId(null);
     }
   }
 
@@ -311,6 +337,74 @@ export function InboxContent({
                           </span>
                         )}
                       </div>
+                    </div>
+                    {/* Stage action buttons */}
+                    <div className="flex items-center gap-0.5 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
+                      {stageMenuId === item.id ? (
+                        <div
+                          className="flex flex-col gap-1 p-2 rounded-lg shadow-lg"
+                          style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setStage(item.id, 'keep'); }}
+                            disabled={stagingId === item.id}
+                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full"
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
+                          >
+                            <span>{'\u{1F4CC}'}</span> Keep
+                          </button>
+                          <div className="flex items-center gap-1 px-2 py-1.5">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setStage(item.id, 'float', parseInt(floatDaysInput) || 7); }}
+                              disabled={stagingId === item.id}
+                              className="flex items-center gap-2 text-[11px] font-medium"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
+                            >
+                              <span>{'\u{1F4A4}'}</span> Float
+                            </button>
+                            <input
+                              type="number"
+                              value={floatDaysInput}
+                              onChange={(e) => setFloatDaysInput(e.target.value)}
+                              onClick={(e) => e.stopPropagation()}
+                              min="1"
+                              max="90"
+                              className="text-[11px] px-1.5 py-0.5 rounded"
+                              style={{ width: 36, border: '1px solid var(--border)', background: 'var(--bg)', textAlign: 'center' }}
+                            />
+                            <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>days</span>
+                          </div>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setStage(item.id, 'kill'); }}
+                            disabled={stagingId === item.id}
+                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full"
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
+                          >
+                            <span>{'\u{1F5D1}\uFE0F'}</span> Kill
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setStageMenuId(null); }}
+                            className="text-[10px] text-center mt-0.5"
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setStageMenuId(item.id); }}
+                          className="p-1 rounded transition-all"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', opacity: 0.5 }}
+                          title="Move to stage"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <circle cx="3" cy="7" r="1" fill="currentColor" />
+                            <circle cx="7" cy="7" r="1" fill="currentColor" />
+                            <circle cx="11" cy="7" r="1" fill="currentColor" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </button>
