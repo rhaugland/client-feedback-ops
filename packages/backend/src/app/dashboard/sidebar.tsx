@@ -47,28 +47,6 @@ const intelligenceItems: NavLink[] = [
   },
 ];
 
-const buildsItems: NavLink[] = [
-  {
-    key: 'builds-ai',
-    label: 'AI Builds',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M8 2l1.5 3.5L13 7l-3.5 1.5L8 12l-1.5-3.5L3 7l3.5-1.5L8 2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    key: 'builds-team',
-    label: 'Team Builds',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <circle cx="6" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M2 13c0-2 1.5-3.5 4-3.5s4 1.5 4 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-        <path d="M11 6h3M12.5 4.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-];
 
 export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount, completedCount, taskCount, projects }: SidebarProps) {
 
@@ -78,7 +56,6 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
   const [collapsed, setCollapsed] = useState(false);
   const [stageOpen, setStageOpen] = useState(true);
   const [intelligenceOpen, setIntelligenceOpen] = useState(true);
-  const [buildsOpen, setBuildsOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
 
   function toggleSidebarProject(id: string) {
@@ -305,9 +282,6 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         <SectionHeader label="Intelligence" open={intelligenceOpen} onToggle={() => setIntelligenceOpen(!intelligenceOpen)} />
         {(collapsed || intelligenceOpen) && intelligenceItems.map(renderLink)}
 
-        {/* Builds */}
-        <SectionHeader label="Builds" open={buildsOpen} onToggle={() => setBuildsOpen(!buildsOpen)} />
-        {(collapsed || buildsOpen) && buildsItems.map(renderLink)}
       </nav>
 
       {/* Bottom links */}
