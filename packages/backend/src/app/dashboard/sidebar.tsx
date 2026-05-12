@@ -179,7 +179,7 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
     );
   }
 
-  function stageLink(key: string, label: string, icon: string, count: number) {
+  function stageLink(key: string, label: string, icon: React.ReactNode, count: number) {
     const isActive = currentTab === key;
     return (
       <a
@@ -193,7 +193,7 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
-        <span className="text-[14px] leading-none" style={{ width: 16, textAlign: 'center' }}>{icon}</span>
+        {icon}
         {!collapsed && <span className="flex-1">{label}</span>}
         {!collapsed && count > 0 && (
           <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full min-w-[20px] text-center"
@@ -353,9 +353,9 @@ export function Sidebar({ inboxCount, feedbackCount, supportCount, keepCount, fl
         <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
         {(collapsed || stageOpen) && (
           <>
-            {stageLink('stage-keep', 'Keep', '\u{1F4CC}', keepCount)}
-            {stageLink('stage-float', 'Float', '\u{1F4A4}', floatCount)}
-            {stageLink('stage-kill', 'Kill', '\u{1F5D1}\uFE0F', killCount)}
+            {stageLink('stage-keep', 'Keep', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v6l4 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" /></svg>, keepCount)}
+            {stageLink('stage-float', 'Float', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 10c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><path d="M5 7V4M8 6V2M11 7V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><path d="M2 13c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity="0.4" /></svg>, floatCount)}
+            {stageLink('stage-kill', 'Kill', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>, killCount)}
           </>
         )}
 

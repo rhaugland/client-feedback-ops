@@ -349,10 +349,11 @@ export function InboxContent({
                           <button
                             onClick={(e) => { e.stopPropagation(); setStage(item.id, 'keep'); }}
                             disabled={stagingId === item.id}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full"
+                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full hover:bg-gray-50"
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
                           >
-                            <span>{'\u{1F4CC}'}</span> Keep
+                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v6l4 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" /></svg>
+                            Keep
                           </button>
                           <div className="flex items-center gap-1 px-2 py-1.5">
                             <button
@@ -361,7 +362,8 @@ export function InboxContent({
                               className="flex items-center gap-2 text-[11px] font-medium"
                               style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
                             >
-                              <span>{'\u{1F4A4}'}</span> Float
+                              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 10c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><path d="M5 7V4M8 6V2M11 7V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
+                              Float
                             </button>
                             <input
                               type="number"
@@ -378,10 +380,11 @@ export function InboxContent({
                           <button
                             onClick={(e) => { e.stopPropagation(); setStage(item.id, 'kill'); }}
                             disabled={stagingId === item.id}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full"
+                            className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full hover:bg-gray-50"
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
                           >
-                            <span>{'\u{1F5D1}\uFE0F'}</span> Kill
+                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
+                            Kill
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); setStageMenuId(null); }}

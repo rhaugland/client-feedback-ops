@@ -646,7 +646,11 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'fl
 
       {items.length === 0 ? (
         <div className="card p-12 text-center">
-          <div className="text-4xl mb-3">{stage === 'keep' ? '\u{1F4CC}' : stage === 'float' ? '\u{1F4A4}' : '\u{1F5D1}\uFE0F'}</div>
+          <div className="mb-3" style={{ opacity: 0.3 }}>
+            {stage === 'keep' && <svg width="48" height="48" viewBox="0 0 16 16" fill="none" style={{ margin: '0 auto' }}><path d="M8 2v6l4 2" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="8" cy="8" r="6.5" stroke="var(--text-muted)" strokeWidth="1.3" /></svg>}
+            {stage === 'float' && <svg width="48" height="48" viewBox="0 0 16 16" fill="none" style={{ margin: '0 auto' }}><path d="M2 10c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" /><path d="M5 7V4M8 6V2M11 7V4" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" /><path d="M2 13c1.5-1 3-1.5 6-1.5s4.5.5 6 1.5" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" opacity="0.4" /></svg>}
+            {stage === 'kill' && <svg width="48" height="48" viewBox="0 0 16 16" fill="none" style={{ margin: '0 auto' }}><path d="M4 4l8 8M12 4l-8 8" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" /></svg>}
+          </div>
           <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
             No {label.toLowerCase()} items
           </h2>
