@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { notifySubscribers, notifySupportReply, notifyShipped } from '@/lib/email';
+import { logAnthropicCost } from '@/lib/cost-logger';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
@@ -112,6 +113,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
             content: `Rewrite this user feedback as a simple, friendly roadmap item that anyone can understand. Category: ${category}. Status: ${statusLabel}. Original: "${feedbackText}". Write one plain sentence from the product team's perspective, present tense. No jargon, no quotes, no prefix.`,
           }],
         });
+        logAnthropicCost(feedback.projectId, resp as any);
         const roadmapText = (resp.content[0] as { text: string }).text.trim();
         await db.feedback.update({
           where: { id },
@@ -143,6 +145,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
             content: `Write a one-sentence changelog entry for a product update. Category: ${category}. Original user feedback: "${feedbackText}". Write from the product team's perspective, past tense, friendly. Just the sentence, no quotes or prefix.`,
           }],
         });
+        logAnthropicCost(feedback.projectId, resp as any);
         changelogText = (resp.content[0] as { text: string }).text.trim();
       } catch (err) {
         console.error('AI changelog generation failed:', err);

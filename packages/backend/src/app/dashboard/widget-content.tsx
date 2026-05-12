@@ -11,7 +11,6 @@ interface WidgetColors {
 interface WidgetModes {
   feedback: boolean;
   support: boolean;
-  onboarding: boolean;
   client: boolean;
 }
 
@@ -231,12 +230,11 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
     || colors.text !== project.widgetColors.text
     || modes.feedback !== project.widgetModes.feedback
     || modes.support !== project.widgetModes.support
-    || modes.onboarding !== project.widgetModes.onboarding
     || modes.client !== project.widgetModes.client;
 
   function setMode(key: keyof WidgetModes, value: boolean) {
-    // Prevent disabling all — at least one of feedback/support must be on (onboarding is optional)
-    if (!value && key !== 'onboarding' && key !== 'client') {
+    // Prevent disabling all — at least one of feedback/support must be on
+    if (!value && key !== 'client') {
       const remaining = ['feedback', 'support'].filter((k) => k !== key) as (keyof WidgetModes)[];
       if (!remaining.some((k) => modes[k])) return;
     }
@@ -650,12 +648,6 @@ export default function Layout({ children }) {
                 desc="Users request help"
               />
               <Toggle
-                checked={modes.onboarding}
-                onChange={(v) => setMode('onboarding', v)}
-                label="Onboarding"
-                desc="Survey new users during setup"
-              />
-              <Toggle
                 checked={modes.client}
                 onChange={(v) => setMode('client', v)}
                 label="Client Portal"
@@ -664,10 +656,8 @@ export default function Layout({ children }) {
             </div>
             <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
               {modes.client
-                ? 'Client Portal lets users see shipped updates, track support tickets, and view onboarding progress.'
-                : modes.onboarding
-                ? 'Onboarding survey shows first when users have pending stages. Configure stages in the Onboarding tab.'
-                : 'Enable onboarding to survey new users during setup.'}
+                ? 'Client Portal lets users see shipped updates and track support tickets.'
+                : 'Enable Client Portal so users can see updates and track support tickets.'}
             </p>
           </div>
 
@@ -750,8 +740,8 @@ export default function Layout({ children }) {
         </p>
         <div className="card overflow-hidden" style={{ borderRadius: 'var(--radius-card)' }}>
           <iframe
-            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}-${modes.onboarding}-${modes.client}`}
-            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}&onboarding=${modes.onboarding}&client=${modes.client}`}
+            key={`${shape}-${colors.accent}-${colors.bg}-${colors.text}-${modes.feedback}-${modes.support}-${modes.client}`}
+            src={`/dashboard/settings/preview?shape=${shape}&accent=${encodeURIComponent(colors.accent)}&bg=${encodeURIComponent(colors.bg)}&text=${encodeURIComponent(colors.text)}&feedback=${modes.feedback}&support=${modes.support}&client=${modes.client}`}
             className="w-full border-0"
             style={{ height: 480, background: '#f8f8f6' }}
             title="Widget preview"

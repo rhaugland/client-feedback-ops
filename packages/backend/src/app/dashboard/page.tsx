@@ -1,14 +1,12 @@
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
-import { FeedbackList } from './feedback-list';
-import { TrendsContent } from './trends-content';
-import { SuggestionsContent } from './suggestions-content';
-import { WidgetContent } from './widget-content';
-import { OnboardingContent } from './onboarding-content';
-import { CommonalitiesContent } from './commonalities-content';
+import { ActionItemsContent } from './action-items-content';
+import { InboxContent } from './inbox-content';
+import { CostsContent } from './costs-content';
+import { TasksContent } from './tasks-content';
 
-type Tab = 'widget' | 'feedback' | 'support' | 'onboarding' | 'client' | 'trends' | 'insights' | 'commonalities';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-keep' | 'stage-float' | 'tasks';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -26,128 +24,24 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const modes = (membership.project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean; client?: boolean }) || {};
-
-  // Build feature tabs dynamically based on toggled modes
-  const featureTabs: { key: Tab; label: string }[] = [];
-  if (modes.feedback !== false) featureTabs.push({ key: 'feedback', label: 'Feedback' });
-  if (modes.support !== false) featureTabs.push({ key: 'support', label: 'Support' });
-  if (modes.onboarding) featureTabs.push({ key: 'onboarding', label: 'Onboarding' });
-  if (modes.client) featureTabs.push({ key: 'client', label: 'Client Portal' });
-
-  const intelligenceTabs: { key: Tab; label: string }[] = [
-    { key: 'trends', label: 'Trends' },
-    { key: 'insights', label: 'Insights' },
-    { key: 'commonalities', label: 'Commonalities' },
-  ];
-
-  const allTabs: Tab[] = ['widget', ...featureTabs.map((t) => t.key), ...intelligenceTabs.map((t) => t.key)];
-  const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'widget';
-
-  const featureActive = featureTabs.some((t) => t.key === tab);
-  const intelligenceActive = intelligenceTabs.some((t) => t.key === tab);
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-keep', 'stage-float', 'tasks'];
+  const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
     <div>
-      {/* Tab navigation */}
-      <style>{`
-        .tc-dropdown { position: relative; }
-        .tc-dropdown-menu {
-          display: none;
-          position: absolute;
-          top: 100%;
-          left: 0;
-          z-index: 20;
-          min-width: 160px;
-          background: var(--card-bg, #fff);
-          border: 1px solid var(--border);
-          border-radius: 8px;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-          padding: 4px 0;
-          margin-top: 4px;
-        }
-        .tc-dropdown:hover .tc-dropdown-menu { display: block; }
-        .tc-dropdown-menu a {
-          display: block;
-          padding: 8px 16px;
-          font-size: 13px;
-          font-weight: 500;
-          text-decoration: none;
-          color: var(--text-muted);
-          transition: background 0.15s, color 0.15s;
-        }
-        .tc-dropdown-menu a:hover { background: var(--bg, #f8f8f6); color: var(--text); }
-        .tc-dropdown-menu a[data-active="true"] { color: var(--accent); }
-      `}</style>
-      <div className="flex items-center gap-0 mb-6" style={{ borderBottom: '1px solid var(--border)' }}>
-        {/* Widget tab */}
-        <a
-          href="/dashboard?tab=widget"
-          className="px-4 py-2.5 text-sm font-medium no-underline transition-colors"
-          style={{
-            color: tab === 'widget' ? 'var(--accent)' : 'var(--text-muted)',
-            borderBottom: tab === 'widget' ? '2px solid var(--accent)' : '2px solid transparent',
-            marginBottom: -1,
-          }}
-        >
-          Widget
-        </a>
-
-        {/* Features dropdown */}
-        {featureTabs.length > 0 && (
-          <div className="tc-dropdown">
-            <span
-              className="px-4 py-2.5 text-sm font-medium cursor-default inline-block"
-              style={{
-                color: featureActive ? 'var(--accent)' : 'var(--text-muted)',
-                borderBottom: featureActive ? '2px solid var(--accent)' : '2px solid transparent',
-                marginBottom: -1,
-              }}
-            >
-              Features <span style={{ fontSize: 10, marginLeft: 2 }}>{'\u25BE'}</span>
-            </span>
-            <div className="tc-dropdown-menu">
-              {featureTabs.map((t) => (
-                <a key={t.key} href={`/dashboard?tab=${t.key}`} data-active={tab === t.key}>
-                  {t.label}
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Intelligence dropdown */}
-        <div className="tc-dropdown">
-          <span
-            className="px-4 py-2.5 text-sm font-medium cursor-default inline-block"
-            style={{
-              color: intelligenceActive ? 'var(--accent)' : 'var(--text-muted)',
-              borderBottom: intelligenceActive ? '2px solid var(--accent)' : '2px solid transparent',
-              marginBottom: -1,
-            }}
-          >
-            Intelligence <span style={{ fontSize: 10, marginLeft: 2 }}>{'\u25BE'}</span>
-          </span>
-          <div className="tc-dropdown-menu">
-            {intelligenceTabs.map((t) => (
-              <a key={t.key} href={`/dashboard?tab=${t.key}`} data-active={tab === t.key}>
-                {t.label}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Tab content */}
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
-      {tab === 'onboarding' && <OnboardingTab projectId={membership.projectId} />}
       {tab === 'client' && <ClientPortalTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
-      {tab === 'trends' && <TrendsTab projectId={membership.projectId} />}
-      {tab === 'insights' && <InsightsTab projectId={membership.projectId} />}
-      {tab === 'commonalities' && <CommonalitiesTab userId={session.userId} />}
-      {tab === 'widget' && <WidgetTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
+      {tab === 'actions' && <ActionItemsTab userId={session.userId} />}
+      {tab === 'inbox' && <InboxTab userId={session.userId} />}
+      {tab === 'builds' && <BuildsTab userId={session.userId} source="all" />}
+      {tab === 'builds-ai' && <BuildsTab userId={session.userId} source="ai" />}
+      {tab === 'builds-team' && <BuildsTab userId={session.userId} source="team" />}
+      {tab === 'costs' && <CostsTab userId={session.userId} />}
+      {tab === 'stage-keep' && <StageTab userId={session.userId} stage="keep" />}
+      {tab === 'stage-float' && <StageTab userId={session.userId} stage="float" />}
+      {tab === 'tasks' && <TasksTab userId={session.userId} />}
     </div>
   );
 }
@@ -173,17 +67,126 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     name: m.user.name,
   }));
 
-  const typeFilter = tab === 'support' ? { type: 'support' } : { type: 'feedback' };
+  // Support uses inbox-style split pane layout
+  if (tab === 'support') {
+    const project = membership.project;
+    const feedback = await db.feedback.findMany({
+      where: {
+        projectId: membership.projectId,
+        type: 'support',
+        OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+      },
+      include: {
+        project: { select: { id: true, name: true } },
+        cluster: true,
+        comments: { orderBy: { createdAt: 'asc' } },
+        subscriptions: true,
+        tags: { include: { tag: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
 
+    if (feedback.length === 0) {
+      return (
+        <div className="card p-12 text-center">
+          <div className="text-5xl mb-4">{'\u{1F3A7}'}</div>
+          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            Your support inbox is empty
+          </h2>
+          <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
+            When users reach out for help through the widget, their questions show up here so you can reply directly.
+          </p>
+          <a
+            href="/dashboard/widgets"
+            className="inline-block mt-6 text-sm font-medium no-underline"
+            style={{ color: 'var(--accent)' }}
+          >
+            Set up in 2 minutes &rarr;
+          </a>
+        </div>
+      );
+    }
+
+    const serialized = feedback.map((fb) => ({
+      id: fb.id,
+      projectId: fb.project.id,
+      projectName: fb.project.name,
+      sentiment: fb.sentiment,
+      category: fb.category,
+      responses: fb.responses as { primary: string },
+      votes: fb.votes,
+      status: fb.status,
+      owner: fb.owner,
+      type: fb.type,
+      supportCategory: fb.supportCategory,
+      replyToken: fb.replyToken,
+      cluster: fb.cluster ? { count: fb.cluster.count } : null,
+      comments: fb.comments.map((c) => ({
+        id: c.id,
+        author: c.author,
+        body: c.body,
+        visibleToSubmitter: c.visibleToSubmitter,
+        createdAt: c.createdAt.toISOString(),
+      })),
+      tags: fb.tags.map((t) => t.tag.name),
+      subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+      createdAt: fb.createdAt.toISOString(),
+    }));
+
+    return (
+      <InboxContent
+        projects={[{ id: project.id, name: project.name }]}
+        items={serialized}
+        members={members}
+      />
+    );
+  }
+
+  // Feedback tab — inbox-style split pane
+  const project = membership.project;
   const feedback = await db.feedback.findMany({
-    where: { projectId: membership.projectId, ...typeFilter },
-    orderBy: tab === 'support' ? { createdAt: 'desc' } : { votes: 'desc' },
-    take: 50,
-    include: { cluster: true, comments: { orderBy: { createdAt: 'asc' } }, subscriptions: true, tags: { include: { tag: true } } },
+    where: {
+      projectId: membership.projectId,
+      type: 'feedback',
+      OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      cluster: true,
+      comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
+      tags: { include: { tag: true } },
+    },
+    orderBy: { votes: 'desc' },
+    take: 200,
   });
+
+  if (feedback.length === 0) {
+    return (
+      <div className="card p-12 text-center">
+        <div className="text-5xl mb-4">{'\u{1F4AC}'}</div>
+        <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          No feedback yet — that&apos;s about to change
+        </h2>
+        <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
+          Once you add the widget to your app, users can share what they love, what&apos;s broken, and what they wish existed.
+        </p>
+        <a
+          href="/dashboard/widgets"
+          className="inline-block mt-6 text-sm font-medium no-underline"
+          style={{ color: 'var(--accent)' }}
+        >
+          Set up in 2 minutes &rarr;
+        </a>
+      </div>
+    );
+  }
 
   const serialized = feedback.map((fb) => ({
     id: fb.id,
+    projectId: fb.project.id,
+    projectName: fb.project.name,
     sentiment: fb.sentiment,
     category: fb.category,
     responses: fb.responses as { primary: string },
@@ -206,293 +209,27 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     createdAt: fb.createdAt.toISOString(),
   }));
 
-  const isSupport = tab === 'support';
-  const title = isSupport ? 'Support' : 'Feedback';
-  const subtitle = isSupport
-    ? 'Support requests from your users, oldest open first.'
-    : 'Recent responses from your users, sorted by votes.';
-
   return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          {title}
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>
-      </div>
-
-      {feedback.length === 0 ? (
-        <div className="card p-12 text-center">
-          <div className="text-5xl mb-4">{isSupport ? '\u{1F3A7}' : '\u{1F4AC}'}</div>
-          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            {isSupport ? 'Your support inbox is empty' : 'No feedback yet — that\'s about to change'}
-          </h2>
-          <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
-            {isSupport
-              ? 'When users reach out for help through the widget, their questions show up here so you can reply directly.'
-              : 'Once you add the widget to your app, users can share what they love, what\'s broken, and what they wish existed.'}
-          </p>
-          <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
-            {isSupport
-              ? 'Typical first request arrives within 24 hours of installing the widget.'
-              : 'Most teams get their first feedback within minutes of going live.'}
-          </p>
-          <a
-            href="/dashboard?tab=widget"
-            className="inline-block mt-6 text-sm font-medium no-underline"
-            style={{ color: 'var(--accent)' }}
-          >
-            Set up in 2 minutes &rarr;
-          </a>
-        </div>
-      ) : (
-        <>
-          <div className="flex justify-end mb-4">
-            <a
-              href={`/api/v1/export?type=${tab}`}
-              download
-              className="text-xs font-medium px-3 py-1.5 rounded-lg no-underline"
-              style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
-            >
-              Export CSV
-            </a>
-          </div>
-          <FeedbackList initialFeedback={serialized} type={tab} members={members} />
-        </>
-      )}
-    </>
+    <InboxContent
+      projects={[{ id: project.id, name: project.name }]}
+      items={serialized}
+      members={members}
+    />
   );
 }
 
-async function TrendsTab({ projectId }: { projectId: string }) {
+async function ActionItemsTab({ userId }: { userId: string }) {
   return (
     <>
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Trends
+          AI Action Items
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Real-time metrics across feedback and support.
+          High-impact improvements to make this week, generated from your real feedback and support data.
         </p>
       </div>
-      <TrendsContent projectId={projectId} />
-    </>
-  );
-}
-
-async function InsightsTab({ projectId }: { projectId: string }) {
-  return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Insights
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          AI-generated recommendations based on your real feedback and support data.
-        </p>
-      </div>
-      <SuggestionsContent projectId={projectId} />
-    </>
-  );
-}
-
-async function CommonalitiesTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: true },
-  });
-
-  if (memberships.length < 2) {
-    return (
-      <>
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Commonalities
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Cross-project patterns your team can learn from.
-          </p>
-        </div>
-        <div className="card p-12 text-center">
-          <div className="text-5xl mb-4">{'\u{1F50D}'}</div>
-          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Cross-project insights unlock with 2+ projects
-          </h2>
-          <p className="text-sm max-w-md mx-auto mb-2" style={{ color: 'var(--text-muted)' }}>
-            When you manage multiple projects, we compare feedback patterns to find what your users have in common — shared pain points, popular requests, and trends that span products.
-          </p>
-          <p className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
-            Create a second project from the project selector in the top bar.
-          </p>
-        </div>
-      </>
-    );
-  }
-
-  const projectIds = memberships.map((m) => m.projectId);
-
-  const allFeedback = await db.feedback.findMany({
-    where: { projectId: { in: projectIds }, status: { not: 'delete' } },
-    select: {
-      id: true,
-      projectId: true,
-      type: true,
-      sentiment: true,
-      category: true,
-      supportCategory: true,
-      responses: true,
-      votes: true,
-      status: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 200,
-  });
-
-  const projectMap = Object.fromEntries(memberships.map((m) => [m.projectId, m.project.name]));
-
-  const perProject = projectIds.map((pid) => {
-    const items = allFeedback.filter((f) => f.projectId === pid);
-    const feedback = items.filter((f) => f.type === 'feedback');
-    const support = items.filter((f) => f.type === 'support');
-    const avgSentiment = feedback.length > 0
-      ? Math.round((feedback.reduce((s, f) => s + f.sentiment, 0) / feedback.length) * 10) / 10
-      : 0;
-    const categories: Record<string, number> = {};
-    for (const f of items) {
-      const cat = f.category || f.supportCategory || 'uncategorized';
-      categories[cat] = (categories[cat] || 0) + 1;
-    }
-    const topCategory = Object.entries(categories).sort((a, b) => b[1] - a[1])[0];
-    return {
-      id: pid,
-      name: projectMap[pid],
-      feedbackCount: feedback.length,
-      supportCount: support.length,
-      avgSentiment,
-      topCategory: topCategory ? topCategory[0] : null,
-      topCategoryCount: topCategory ? topCategory[1] : 0,
-    };
-  });
-
-  const serializedItems = allFeedback.map((f) => ({
-    projectName: projectMap[f.projectId],
-    type: f.type,
-    text: (f.responses as any)?.primary || '',
-    sentiment: f.sentiment,
-    category: f.category,
-    supportCategory: f.supportCategory,
-    votes: f.votes,
-  }));
-
-  return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Commonalities
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Cross-project patterns your team can learn from.
-        </p>
-      </div>
-      <CommonalitiesContent perProject={perProject} items={serializedItems} />
-    </>
-  );
-}
-
-async function WidgetTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; apiKeySecret: string; widgetShape: string; widgetColors: any; widgetModes: any }; appUrl: string }) {
-  const colors = (project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' };
-  const rawModes = (project.widgetModes as { feedback?: boolean; support?: boolean; onboarding?: boolean; client?: boolean }) || {};
-  const modes = { feedback: rawModes.feedback !== false, support: rawModes.support !== false, onboarding: rawModes.onboarding === true, client: rawModes.client === true };
-  return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Widget
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Add the Two Cents feedback widget to your app in under 2 minutes.
-        </p>
-      </div>
-      <WidgetContent
-        project={{
-          name: project.name,
-          apiKeyPublic: project.apiKeyPublic,
-          apiKeySecret: project.apiKeySecret,
-          widgetShape: project.widgetShape || 'pill',
-          widgetColors: colors,
-          widgetModes: modes,
-        }}
-        appUrl={appUrl}
-      />
-    </>
-  );
-}
-
-async function OnboardingTab({ projectId }: { projectId: string }) {
-  const stages = await db.onboardingStage.findMany({
-    where: { projectId },
-    orderBy: { order: 'asc' },
-  });
-
-  const responses = await db.onboardingResponse.findMany({
-    where: { projectId },
-    include: { stage: { select: { question: true, type: true, order: true } } },
-    orderBy: { createdAt: 'desc' },
-  });
-
-  // Analytics
-  const uniqueSessions = new Set(responses.map((r) => r.sessionId)).size;
-  const stageCompletionMap: Record<string, number> = {};
-  for (const r of responses) {
-    stageCompletionMap[r.stageId] = (stageCompletionMap[r.stageId] || 0) + 1;
-  }
-
-  // Rating responses
-  const ratingResponses = responses.filter((r) => r.stage.type === 'rating');
-  const avgRating = ratingResponses.length > 0
-    ? ratingResponses.reduce((sum, r) => sum + ((r.answer as any)?.rating || 0), 0) / ratingResponses.length
-    : 0;
-
-  const serializedStages = stages.map((s) => ({
-    id: s.id,
-    order: s.order,
-    type: s.type,
-    question: s.question,
-    options: s.options as string[],
-    triggerDay: s.triggerDay,
-  }));
-
-  const serializedResponses = responses.slice(0, 50).map((r) => ({
-    id: r.id,
-    sessionId: r.sessionId.slice(0, 8),
-    stageQuestion: r.stage.question,
-    stageType: r.stage.type,
-    answer: r.answer,
-    createdAt: r.createdAt.toISOString(),
-  }));
-
-  return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Onboarding
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Survey new users during setup. Configure stages and track completion.
-        </p>
-      </div>
-      <OnboardingContent
-        stages={serializedStages}
-        responses={serializedResponses}
-        stats={{
-          uniqueSessions,
-          stageCompletionMap,
-          avgRating: Math.round(avgRating * 10) / 10,
-          totalResponses: responses.length,
-          totalCompleted: responses.filter((r) => r.stage.order === stages.length - 1).length,
-        }}
-      />
+      <ActionItemsContent userId={userId} />
     </>
   );
 }
@@ -580,5 +317,437 @@ async function ClientPortalTab({ project, appUrl }: { project: { name: string; a
         When users click &ldquo;Your Dashboard&rdquo; in the widget, they&apos;re taken to the My Dashboard page.
       </p>
     </>
+  );
+}
+
+async function InboxTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true } } },
+    orderBy: { project: { createdAt: 'asc' } },
+  });
+
+  const projects = memberships.map((m) => m.project);
+  const projectIds = projects.map((p) => p.id);
+
+  // Fetch all project members for assign dropdowns
+  const allMembers = await db.projectMember.findMany({
+    where: { projectId: { in: projectIds } },
+    include: { user: { select: { id: true, email: true, name: true } } },
+  });
+  const membersByProject: Record<string, { id: string; email: string; name: string | null }[]> = {};
+  for (const m of allMembers) {
+    if (!membersByProject[m.projectId]) membersByProject[m.projectId] = [];
+    membersByProject[m.projectId].push({ id: m.user.id, email: m.user.email, name: m.user.name });
+  }
+
+  // Fetch open items across all projects (OR handles NULL status which notIn misses)
+  const feedback = await db.feedback.findMany({
+    where: {
+      projectId: { in: projectIds },
+      OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      cluster: true,
+      comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
+      tags: { include: { tag: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  const serialized = feedback.map((fb) => ({
+    id: fb.id,
+    projectId: fb.project.id,
+    projectName: fb.project.name,
+    sentiment: fb.sentiment,
+    category: fb.category,
+    responses: fb.responses as { primary: string },
+    votes: fb.votes,
+    status: fb.status,
+    owner: fb.owner,
+    type: fb.type,
+    supportCategory: fb.supportCategory,
+    replyToken: fb.replyToken,
+    cluster: fb.cluster ? { count: fb.cluster.count } : null,
+    comments: fb.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    tags: fb.tags.map((t) => t.tag.name),
+    subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    createdAt: fb.createdAt.toISOString(),
+  }));
+
+  const uniqueMembers = Object.values(membersByProject).flat().filter((m, i, arr) =>
+    arr.findIndex((x) => x.id === m.id) === i
+  );
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          Inbox
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          All open feedback and support across your projects — work on everything from one place.
+        </p>
+      </div>
+      <InboxContent
+        projects={projects}
+        items={serialized}
+        members={uniqueMembers}
+      />
+    </>
+  );
+}
+
+async function BuildsTab({ userId, source }: { userId: string; source: 'all' | 'ai' | 'team' }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    select: { projectId: true, project: { select: { name: true } } },
+  });
+
+  const projectIds = memberships.map((m) => m.projectId);
+
+  const where: any = { projectId: { in: projectIds } };
+  if (source !== 'all') where.source = source;
+
+  const builds = await db.build.findMany({
+    where,
+    include: {
+      project: { select: { name: true } },
+      feedback: { select: { responses: true, votes: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
+    draft: { label: 'Draft', bg: '#F3F4F6', color: '#6B7280' },
+    in_progress: { label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
+    done: { label: 'Done', bg: '#DCFCE7', color: '#166534' },
+  };
+
+  const sourceLabel = source === 'ai' ? 'AI Builds' : source === 'team' ? 'Team Builds' : 'All Builds';
+  const sourceDesc = source === 'ai'
+    ? 'Build plans generated by AI from action items and feedback.'
+    : source === 'team'
+      ? 'Builds assigned to team members. Create them from AI Action Items or manually.'
+      : 'All build plans across AI and team.';
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          {sourceLabel}
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          {sourceDesc}
+        </p>
+      </div>
+
+      {builds.length === 0 ? (
+        <div className="card p-12 text-center">
+          <div className="text-4xl mb-3">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style={{ margin: '0 auto', opacity: 0.3 }}>
+              <path d="M12 8h24v32H12z" stroke="var(--text-muted)" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M20 18h8M20 24h8M20 30h4" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+          <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            No {source === 'all' ? '' : source === 'ai' ? 'AI ' : 'team '}builds yet
+          </h2>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+            {source === 'team'
+              ? 'Assign a build from AI Action Items to a team member, or create one from a feedback item.'
+              : 'Use \u{2728} AI Build It on an action item, or open a feedback item and use \u201CBuild with AI\u201D.'}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {builds.map((build) => {
+            const feedbackText = (build.feedback?.responses as any)?.primary || '';
+            const style = statusStyles[build.status] || statusStyles.draft;
+            const titleMatch = build.plan.match(/^#+ (.+)/m);
+            const title = titleMatch ? titleMatch[1] : build.prompt.slice(0, 60);
+            const buildSource = (build as any).source || 'ai';
+
+            return (
+              <div key={build.id} className="card p-5">
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
+                    {build.project.name}
+                  </span>
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: style.bg, color: style.color }}>
+                    {style.label}
+                  </span>
+                  {source === 'all' && (
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: buildSource === 'ai' ? '#EDE9FE' : '#DBEAFE', color: buildSource === 'ai' ? '#7C3AED' : '#1E40AF' }}>
+                      {buildSource === 'ai' ? 'AI' : 'Team'}
+                    </span>
+                  )}
+                  {(build as any).assignee && (
+                    <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {'\u{1F464}'} {(build as any).assignee}
+                    </span>
+                  )}
+                  <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
+                    {new Date(build.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </span>
+                </div>
+                <h3 className="text-sm font-semibold mb-1">{title}</h3>
+                {feedbackText && (
+                  <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
+                    From feedback: &ldquo;{feedbackText.slice(0, 100)}{feedbackText.length > 100 ? '...' : ''}&rdquo;
+                    {build.feedback?.votes ? ` (${build.feedback.votes} votes)` : ''}
+                  </p>
+                )}
+                <details>
+                  <summary className="text-xs font-medium cursor-pointer" style={{ color: 'var(--accent)' }}>
+                    View build plan
+                  </summary>
+                  <pre
+                    className="text-xs leading-relaxed mt-2 p-3 rounded-lg overflow-x-auto whitespace-pre-wrap"
+                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', fontFamily: 'inherit' }}
+                  >
+                    {build.plan}
+                  </pre>
+                </details>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+async function CostsTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true, apiKeySecret: true } } },
+  });
+
+  const projects = memberships.map((m) => m.project);
+  const projectIds = projects.map((p) => p.id);
+
+  const [entries, byProvider, byType, byProject] = await Promise.all([
+    db.costEntry.findMany({
+      where: { projectId: { in: projectIds } },
+      include: { project: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    }),
+    db.costEntry.groupBy({
+      by: ['provider'],
+      where: { projectId: { in: projectIds } },
+      _sum: { cost: true },
+      _count: true,
+      orderBy: { _sum: { cost: 'desc' } },
+    }),
+    db.costEntry.groupBy({
+      by: ['type'],
+      where: { projectId: { in: projectIds } },
+      _sum: { cost: true },
+      _count: true,
+    }),
+    db.costEntry.groupBy({
+      by: ['projectId'],
+      where: { projectId: { in: projectIds } },
+      _sum: { cost: true },
+      _count: true,
+    }),
+  ]);
+
+  const totalCost = entries.reduce((s, e) => s + e.cost, 0);
+
+  const serialized = entries.map((e) => ({
+    id: e.id,
+    projectId: e.projectId,
+    projectName: e.project.name,
+    type: e.type,
+    provider: e.provider,
+    endpoint: e.endpoint,
+    cost: e.cost,
+    units: e.units,
+    unitLabel: e.unitLabel,
+    createdAt: e.createdAt.toISOString(),
+  }));
+
+  const summary = {
+    totalCost,
+    totalEntries: entries.length,
+    byProvider: byProvider.map((g) => ({ provider: g.provider, cost: g._sum.cost || 0, count: g._count })),
+    byType: byType.map((g) => ({ type: g.type, cost: g._sum.cost || 0, count: g._count })),
+    byProject: byProject.map((g) => ({
+      projectId: g.projectId,
+      projectName: projects.find((p) => p.id === g.projectId)?.name || '',
+      cost: g._sum.cost || 0,
+      count: g._count,
+    })),
+  };
+
+  return (
+    <CostsContent
+      entries={serialized}
+      summary={summary}
+      projects={projects}
+    />
+  );
+}
+
+async function StageTab({ userId, stage }: { userId: string; stage: 'keep' | 'float' }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  const projectIds = memberships.map((m) => m.projectId);
+
+  const where: any = { projectId: { in: projectIds }, stage };
+  if (stage === 'float') {
+    where.floatUntil = { gt: new Date() };
+  }
+
+  const items = await db.feedback.findMany({
+    where,
+    include: {
+      project: { select: { id: true, name: true } },
+      tags: { include: { tag: true } },
+      comments: { orderBy: { createdAt: 'asc' } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  const label = stage === 'keep' ? 'Keep' : 'Float';
+  const desc = stage === 'keep'
+    ? 'Items you\'re actively working on. Remove them when done or move to Float.'
+    : 'Items snoozed for later. They\'ll return to your inbox when the timer expires.';
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          {label}
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{desc}</p>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="card p-12 text-center">
+          <div className="text-4xl mb-3">{stage === 'keep' ? '\u{1F4CC}' : '\u{1F4A4}'}</div>
+          <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            No {label.toLowerCase()} items
+          </h2>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+            {stage === 'keep'
+              ? 'Move items here from your inbox when you start working on them.'
+              : 'Snooze items from your inbox to bring them back after a set number of days.'}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {items.map((item) => {
+            const responses = item.responses as { primary?: string };
+            return (
+              <div key={item.id} className="card p-5">
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
+                    {item.project.name}
+                  </span>
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#DBEAFE' : '#F3F4F6', color: item.type === 'support' ? '#1E40AF' : '#6B7280' }}>
+                    {item.type}
+                  </span>
+                  {stage === 'float' && item.floatUntil && (
+                    <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      Returns {new Date(item.floatUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
+                  )}
+                  <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
+                    {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </span>
+                </div>
+                <p className="text-sm mb-1">{responses.primary || 'No message'}</p>
+                {item.tags.length > 0 && (
+                  <div className="flex gap-1 mt-2">
+                    {item.tags.map((t) => (
+                      <span key={t.tagId} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
+                        {t.tag.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+async function TasksTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  const projectIds = memberships.map((m) => m.projectId);
+
+  // Get all members across user's projects for the assignee list
+  const allMembers = await db.projectMember.findMany({
+    where: { projectId: { in: projectIds } },
+    include: { user: { select: { id: true, name: true, email: true } }, project: { select: { id: true, name: true } } },
+  });
+
+  const tasks = await db.task.findMany({
+    where: {
+      OR: [
+        { assigneeId: userId },
+        { createdById: userId },
+      ],
+    },
+    include: {
+      createdBy: { select: { name: true, email: true } },
+      assignee: { select: { name: true, email: true } },
+      project: { select: { name: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
+
+  const openTasks = tasks.filter((t) => t.status === 'open');
+  const doneTasks = tasks.filter((t) => t.status === 'done');
+
+  const projects = memberships.map((m) => m.project);
+  const uniqueMembers = allMembers
+    .filter((m, i, arr) => arr.findIndex((x) => x.user.id === m.user.id) === i)
+    .map((m) => ({ id: m.user.id, name: m.user.name, email: m.user.email, projectId: m.projectId }));
+
+  const serializedTasks = tasks.map((t) => ({
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    status: t.status,
+    projectName: t.project.name,
+    projectId: t.projectId,
+    createdByName: t.createdBy.name || t.createdBy.email,
+    assigneeName: t.assignee.name || t.assignee.email,
+    assigneeId: t.assigneeId,
+    createdAt: t.createdAt.toISOString(),
+  }));
+
+  return (
+    <TasksContent
+      tasks={serializedTasks}
+      projects={projects}
+      members={uniqueMembers}
+      userId={userId}
+    />
   );
 }

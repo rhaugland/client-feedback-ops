@@ -14,6 +14,8 @@ model User {
   passwordHash String?
   createdAt    DateTime        @default(now())
   projects     ProjectMember[]
+  tasksCreated Task[]          @relation("TasksCreated")
+  tasksAssigned Task[]         @relation("TasksAssigned")
 }
 
 model Project {
@@ -33,8 +35,11 @@ model Project {
   feedback     Feedback[]
   tags         Tag[]
   clusters     Cluster[]
+  builds       Build[]
   onboardingStages OnboardingStage[]
   onboardingResponses OnboardingResponse[]
+  costEntries  CostEntry[]
+  tasks        Task[]
 }
 
 model ProjectMember {
@@ -64,12 +69,15 @@ model Feedback {
   type           String        @default("feedback") // "feedback" | "support"
   supportCategory String?      // "who" | "what" | "where" | "when" | "why" | "how"
   replyToken     String?       @unique // UUID for public reply page access
+  stage          String?       // "keep" | "float" | "kill"
+  floatUntil     DateTime?     // when to return to inbox (for float stage)
   createdAt      DateTime      @default(now())
   project        Project       @relation(fields: [projectId], references: [id])
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])
   tags           FeedbackTag[]
   comments       Comment[]
   subscriptions  Subscription[]
+  builds         Build[]
 
   @@unique([projectId, idempotencyKey])
   @@index([projectId, createdAt])
@@ -148,6 +156,60 @@ model OnboardingResponse {
   @@unique([sessionId, stageId])
   @@index([projectId, createdAt])
   @@index([stageId])
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  status      String   @default("open") // "open" | "done"
+  createdById String   // userId of creator
+  assigneeId  String   // userId of assignee
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  project     Project  @relation(fields: [projectId], references: [id])
+  createdBy   User     @relation("TasksCreated", fields: [createdById], references: [id])
+  assignee    User     @relation("TasksAssigned", fields: [assigneeId], references: [id])
+
+  @@index([assigneeId, status])
+  @@index([projectId, createdAt])
+}
+
+model Build {
+  id         String   @id @default(cuid())
+  projectId  String
+  feedbackId String?
+  prompt     String
+  plan       String   // AI-generated build plan
+  status     String   @default("draft") // "draft" | "in_progress" | "done"
+  source     String   @default("ai")    // "ai" | "team"
+  assignee   String?                    // team member name (for team builds)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  project    Project  @relation(fields: [projectId], references: [id])
+  feedback   Feedback? @relation(fields: [feedbackId], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([source])
+}
+
+model CostEntry {
+  id         String   @id @default(cuid())
+  projectId  String
+  type       String   // "ai_inference" | "api" | "hosting"
+  provider   String   // "openai" | "anthropic" | "gemini" | "decodo" | "dub" | "vercel" | "railway" | "aws" etc.
+  endpoint   String?  // specific endpoint or model e.g. "gpt-4o", "claude-haiku", "/api/shorten"
+  cost       Float    // USD amount
+  units      Int?     // tokens, requests, compute-seconds, etc.
+  unitLabel  String?  // "tokens" | "requests" | "gb-hours"
+  metadata   Json?    // any extra context
+  createdAt  DateTime @default(now())
+  project    Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([projectId, type])
+  @@index([provider])
 }
 
 model Cluster {
