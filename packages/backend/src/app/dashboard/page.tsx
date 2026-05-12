@@ -342,6 +342,14 @@ async function InboxTab({ userId }: { userId: string }) {
     membersByProject[m.projectId].push({ id: m.user.id, email: m.user.email, name: m.user.name });
   }
 
+  // Clean up completed tasks older than 24h
+  await db.task.deleteMany({
+    where: {
+      status: 'done',
+      completedAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    },
+  });
+
   // Fetch tasks assigned to this user
   const tasks = await db.task.findMany({
     where: { assigneeId: userId },

@@ -164,6 +164,7 @@ model Task {
   title       String
   description String?
   status      String   @default("assigned") // "assigned" | "in_progress" | "done"
+  completedAt DateTime?  // set when status becomes "done", auto-delete after 24h
   createdById String   // userId of creator
   assigneeId  String   // userId of assignee
   createdAt   DateTime @default(now())

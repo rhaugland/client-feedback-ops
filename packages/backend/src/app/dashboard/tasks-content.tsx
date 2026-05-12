@@ -92,8 +92,7 @@ export function TasksContent({ tasks: initialTasks, projects, members, userId }:
     }
   }
 
-  async function toggleStatus(taskId: string, currentStatus: string) {
-    const newStatus = currentStatus === 'done' ? 'assigned' : 'done';
+  async function changeStatus(taskId: string, newStatus: string) {
     const res = await fetch('/api/v1/tasks', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -103,6 +102,12 @@ export function TasksContent({ tasks: initialTasks, projects, members, userId }:
       setTasks(tasks.map((t) => t.id === taskId ? { ...t, status: newStatus } : t));
     }
   }
+
+  const statusOptions = [
+    { key: 'assigned', label: 'Assigned', bg: '#FEF3C7', color: '#92400E' },
+    { key: 'in_progress', label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
+    { key: 'done', label: 'Completed', bg: '#DCFCE7', color: '#166534' },
+  ];
 
   return (
     <>
@@ -227,58 +232,76 @@ export function TasksContent({ tasks: initialTasks, projects, members, userId }:
         <>
           <div className="flex flex-col gap-2">
             {filtered(openTasks).map((task) => (
-              <div key={task.id} className="card p-4 flex items-start gap-3">
-                <button
-                  onClick={() => toggleStatus(task.id, task.status)}
-                  className="flex-shrink-0 mt-0.5"
-                  style={{ background: 'none', border: '2px solid var(--border)', borderRadius: 4, width: 18, height: 18, cursor: 'pointer' }}
-                  title="Mark done"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="text-sm font-medium">{task.title}</span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
-                      {task.projectName}
-                    </span>
-                  </div>
-                  {task.description && (
-                    <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{task.description}</p>
-                  )}
-                  <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    <span>Assigned to {task.assigneeName}</span>
-                    <span>by {task.createdByName}</span>
-                    <span>{new Date(task.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                  </div>
+              <div key={task.id} className="card p-4">
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                  <span className="text-sm font-medium flex-1">{task.title}</span>
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
+                    {task.projectName}
+                  </span>
+                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    {new Date(task.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </span>
+                </div>
+                {task.description && (
+                  <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>{task.description}</p>
+                )}
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Assigned to {task.assigneeName} by {task.createdByName}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>Status:</span>
+                  {statusOptions.map((s) => (
+                    <button
+                      key={s.key}
+                      onClick={() => changeStatus(task.id, s.key)}
+                      className="text-[10px] font-medium px-2 py-0.5 rounded-full transition-all"
+                      style={{
+                        background: task.status === s.key ? s.bg : 'transparent',
+                        color: task.status === s.key ? s.color : 'var(--text-muted)',
+                        border: task.status === s.key ? 'none' : '1px solid var(--border)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Done tasks */}
+          {/* Completed tasks — auto-delete after 24h */}
           {filtered(doneTasks).length > 0 && (
             <details className="mt-6">
               <summary className="text-xs font-medium cursor-pointer mb-3" style={{ color: 'var(--text-muted)' }}>
-                Completed ({filtered(doneTasks).length})
+                Completed ({filtered(doneTasks).length}) — auto-removes after 24h
               </summary>
               <div className="flex flex-col gap-2">
                 {filtered(doneTasks).map((task) => (
-                  <div key={task.id} className="card p-4 flex items-start gap-3" style={{ opacity: 0.6 }}>
-                    <button
-                      onClick={() => toggleStatus(task.id, task.status)}
-                      className="flex-shrink-0 mt-0.5 flex items-center justify-center"
-                      style={{ background: 'var(--accent)', border: 'none', borderRadius: 4, width: 18, height: 18, cursor: 'pointer' }}
-                      title="Reopen"
-                    >
-                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                        <path d="M2 5l2.5 2.5L8 3" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                    <div className="flex-1 min-w-0">
+                  <div key={task.id} className="card p-4" style={{ opacity: 0.6 }}>
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span className="text-sm font-medium" style={{ textDecoration: 'line-through' }}>{task.title}</span>
-                      <div className="flex items-center gap-3 text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-                        <span>{task.projectName}</span>
-                        <span>{task.assigneeName}</span>
-                      </div>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
+                        {task.projectName}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-2">
+                      <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>Status:</span>
+                      {statusOptions.map((s) => (
+                        <button
+                          key={s.key}
+                          onClick={() => changeStatus(task.id, s.key)}
+                          className="text-[10px] font-medium px-2 py-0.5 rounded-full transition-all"
+                          style={{
+                            background: task.status === s.key ? s.bg : 'transparent',
+                            color: task.status === s.key ? s.color : 'var(--text-muted)',
+                            border: task.status === s.key ? 'none' : '1px solid var(--border)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 ))}

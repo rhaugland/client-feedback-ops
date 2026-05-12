@@ -61,6 +61,12 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Not found or no access' }, { status: 404 });
   }
 
-  const updated = await db.task.update({ where: { id: taskId }, data: { status } });
+  const data: any = { status };
+  if (status === 'done') {
+    data.completedAt = new Date();
+  } else {
+    data.completedAt = null;
+  }
+  const updated = await db.task.update({ where: { id: taskId }, data });
   return NextResponse.json(updated);
 }
