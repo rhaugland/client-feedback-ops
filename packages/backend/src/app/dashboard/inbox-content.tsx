@@ -60,6 +60,37 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(days / 30)}mo`;
 }
 
+const taskStatusOptions = [
+  { key: 'assigned', label: 'Assigned', bg: '#FEF3C7', color: '#92400E' },
+  { key: 'in_progress', label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
+  { key: 'done', label: 'Completed', bg: '#DCFCE7', color: '#166534' },
+];
+
+function TaskStatusBar({ taskId, currentStatus, onUpdate }: { taskId: string; currentStatus: string; onUpdate: (id: string, status: string) => void }) {
+  return (
+    <div style={{ padding: '12px 24px' }}>
+      <div className="flex items-center gap-2">
+        <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Status:</span>
+        {taskStatusOptions.map((s) => (
+          <button
+            key={s.key}
+            onClick={() => onUpdate(taskId, s.key)}
+            className="text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
+            style={{
+              background: currentStatus === s.key ? s.bg : 'transparent',
+              color: currentStatus === s.key ? s.color : 'var(--text-muted)',
+              border: currentStatus === s.key ? 'none' : '1px solid var(--border)',
+              cursor: 'pointer',
+            }}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function InboxContent({
   projects,
   items,
@@ -109,8 +140,11 @@ export function InboxContent({
     return () => window.removeEventListener('tc-project-filter', handleFilter);
   }, []);
 
+  // Task status management
+  const [taskStatuses, setTaskStatuses] = useState<Record<string, string>>({});
+
   // Convert tasks to inbox items
-  const taskItems: InboxItem[] = tasks.filter((t) => t.status === 'open').map((t) => ({
+  const taskItems: InboxItem[] = tasks.map((t) => ({
     id: `task-${t.id}`,
     projectId: t.projectId,
     projectName: t.projectName,
@@ -118,7 +152,7 @@ export function InboxContent({
     category: null,
     responses: { primary: t.title + (t.description ? `\n${t.description}` : '') },
     votes: 0,
-    status: null,
+    status: taskStatuses[t.id] || t.status,
     owner: null,
     type: 'task',
     supportCategory: null,
@@ -129,9 +163,10 @@ export function InboxContent({
     subscriptions: [{ email: '', name: t.createdByName }],
     createdAt: t.createdAt,
     _taskId: t.id,
+    _taskStatus: taskStatuses[t.id] || t.status,
     _assigneeName: t.assigneeName,
     _createdByName: t.createdByName,
-  } as InboxItem & { _taskId: string; _assigneeName: string; _createdByName: string }));
+  } as InboxItem & { _taskId: string; _taskStatus: string; _assigneeName: string; _createdByName: string }));
 
   const allItems = [...items, ...taskItems];
 
@@ -218,6 +253,17 @@ export function InboxContent({
       }
     } finally {
       setBuilding(false);
+    }
+  }
+
+  async function updateTaskStatus(taskId: string, status: string) {
+    const res = await fetch('/api/v1/tasks', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, status }),
+    });
+    if (res.ok) {
+      setTaskStatuses((prev) => ({ ...prev, [taskId]: status }));
     }
   }
 
@@ -363,6 +409,14 @@ export function InboxContent({
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                           {item.type === 'task' ? 'Task' : item.type === 'support' ? 'Support' : 'Feedback'}
                         </span>
+                        {item.type === 'task' && (item as any)._taskStatus && (
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{
+                            background: (item as any)._taskStatus === 'done' ? '#DCFCE7' : (item as any)._taskStatus === 'in_progress' ? '#DBEAFE' : '#FEF3C7',
+                            color: (item as any)._taskStatus === 'done' ? '#166534' : (item as any)._taskStatus === 'in_progress' ? '#1E40AF' : '#92400E',
+                          }}>
+                            {(item as any)._taskStatus === 'done' ? 'Completed' : (item as any)._taskStatus === 'in_progress' ? 'In Progress' : 'Assigned'}
+                          </span>
+                        )}
                         {item.comments.length > 0 && (
                           <span className="text-[11px] flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -597,35 +651,11 @@ export function InboxContent({
             {/* Bottom action area */}
             <div style={{ borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
               {selected.type === 'task' ? (
-                /* Task actions — mark done */
-                <div style={{ padding: '12px 24px' }}>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={async () => {
-                        const taskId = (selected as any)._taskId || selected.id.replace('task-', '');
-                        const res = await fetch('/api/v1/tasks', {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ taskId, status: 'done' }),
-                        });
-                        if (res.ok) {
-                          setStagedIds((prev) => new Set([...prev, selected.id]));
-                          setSelectedId(null);
-                        }
-                      }}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white"
-                      style={{ background: 'var(--accent)', border: 'none', cursor: 'pointer' }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <path d="M3 7l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Mark Done
-                    </button>
-                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Complete this task to remove it from your inbox
-                    </span>
-                  </div>
-                </div>
+                <TaskStatusBar
+                  taskId={(selected as any)._taskId || selected.id.replace('task-', '')}
+                  currentStatus={(selected as any)._taskStatus || 'assigned'}
+                  onUpdate={updateTaskStatus}
+                />
               ) : selected.type === 'support' ? (
                 /* Reply box for support — sends email to user */
                 <div style={{ padding: '12px 24px' }}>

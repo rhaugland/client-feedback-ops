@@ -44,7 +44,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'keep' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'float', floatUntil: { gt: new Date() } } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'kill', deletedAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
-    db.task.count({ where: { assigneeId: session.userId, status: 'open' } }),
+    db.task.count({ where: { assigneeId: session.userId, status: { in: ['assigned', 'in_progress'] } } }),
   ]);
   const inboxCount = feedbackCount + supportCount;
 

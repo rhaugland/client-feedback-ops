@@ -52,7 +52,9 @@ export async function PATCH(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { taskId, status } = await req.json();
-  if (!taskId || !status) return NextResponse.json({ error: 'taskId and status required' }, { status: 400 });
+  if (!taskId || !status || !['assigned', 'in_progress', 'done'].includes(status)) {
+    return NextResponse.json({ error: 'taskId and valid status (assigned, in_progress, done) required' }, { status: 400 });
+  }
 
   const task = await db.task.findUnique({ where: { id: taskId } });
   if (!task || (task.assigneeId !== session.userId && task.createdById !== session.userId)) {

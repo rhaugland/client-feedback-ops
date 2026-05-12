@@ -163,7 +163,7 @@ model Task {
   projectId   String
   title       String
   description String?
-  status      String   @default("open") // "open" | "done"
+  status      String   @default("assigned") // "assigned" | "in_progress" | "done"
   createdById String   // userId of creator
   assigneeId  String   // userId of assignee
   createdAt   DateTime @default(now())

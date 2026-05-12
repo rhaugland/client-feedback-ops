@@ -44,7 +44,7 @@ export function TasksContent({ tasks: initialTasks, projects, members, userId }:
   const [creating, setCreating] = useState(false);
   const [filter, setFilter] = useState<'all' | 'mine' | 'created'>('all');
 
-  const openTasks = tasks.filter((t) => t.status === 'open');
+  const openTasks = tasks.filter((t) => t.status !== 'done');
   const doneTasks = tasks.filter((t) => t.status === 'done');
 
   const filtered = (list: Task[]) => {
@@ -93,7 +93,7 @@ export function TasksContent({ tasks: initialTasks, projects, members, userId }:
   }
 
   async function toggleStatus(taskId: string, currentStatus: string) {
-    const newStatus = currentStatus === 'open' ? 'done' : 'open';
+    const newStatus = currentStatus === 'done' ? 'assigned' : 'done';
     const res = await fetch('/api/v1/tasks', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
