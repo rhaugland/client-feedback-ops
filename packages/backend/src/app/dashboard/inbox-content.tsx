@@ -25,20 +25,6 @@ interface InboxItem {
   tags: string[];
   subscriptions: { email: string; name: string }[];
   createdAt: string;
-  assigneeName?: string;
-  createdByName?: string;
-}
-
-interface InboxTask {
-  id: string;
-  projectId: string;
-  projectName: string;
-  title: string;
-  description: string | null;
-  status: string;
-  createdByName: string;
-  assigneeName: string;
-  createdAt: string;
 }
 
 interface MemberOption {
@@ -63,52 +49,21 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(days / 30)}mo`;
 }
 
-const taskStatusOptions = [
-  { key: 'assigned', label: 'Assigned', bg: '#FEF3C7', color: '#92400E' },
-  { key: 'in_progress', label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
-  { key: 'done', label: 'Completed', bg: '#DCFCE7', color: '#166534' },
-];
 
-function TaskStatusBar({ taskId, currentStatus, onUpdate }: { taskId: string; currentStatus: string; onUpdate: (id: string, status: string) => void }) {
-  return (
-    <div style={{ padding: '12px 24px' }}>
-      <div className="flex items-center gap-2">
-        <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Status:</span>
-        {taskStatusOptions.map((s) => (
-          <button
-            key={s.key}
-            onClick={() => onUpdate(taskId, s.key)}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
-            style={{
-              background: currentStatus === s.key ? s.bg : 'transparent',
-              color: currentStatus === s.key ? s.color : 'var(--text-muted)',
-              border: currentStatus === s.key ? 'none' : '1px solid var(--border)',
-              cursor: 'pointer',
-            }}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function InboxContent({
   projects,
   items,
   members,
-  tasks = [],
 }: {
   projects: Project[];
   items: InboxItem[];
   members: MemberOption[];
-  tasks?: InboxTask[];
 }) {
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
-  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'task'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'alert'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -121,11 +76,7 @@ export function InboxContent({
 
   // Email sent confirmation
   const [emailSent, setEmailSent] = useState(false);
-
-  // Build with AI state
-  const [buildPrompt, setBuildPrompt] = useState('');
-  const [building, setBuilding] = useState(false);
-  const [buildResult, setBuildResult] = useState<{ id: string; plan: string } | null>(null);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
 
   // Stage actions
   const [stageMenuId, setStageMenuId] = useState<string | null>(null);
@@ -142,42 +93,7 @@ export function InboxContent({
     return () => window.removeEventListener('tc-project-filter', handleFilter);
   }, []);
 
-  // Task status management
-  const [taskStatuses, setTaskStatuses] = useState<Record<string, string>>({});
-
-  // Create task state
-  const [showCreateTask, setShowCreateTask] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskDescription, setNewTaskDescription] = useState('');
-  const [newTaskProjectId, setNewTaskProjectId] = useState(projects[0]?.id || '');
-  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState('');
-  const [creatingTask, setCreatingTask] = useState(false);
-  const [localTasks, setLocalTasks] = useState<InboxTask[]>(tasks);
-
-  // Convert tasks to inbox items
-  const taskItems: InboxItem[] = localTasks.map((t) => ({
-    id: `task-${t.id}`,
-    projectId: t.projectId,
-    projectName: t.projectName,
-    sentiment: 0,
-    category: null,
-    responses: { primary: t.title + (t.description ? `\n${t.description}` : '') },
-    votes: 0,
-    status: taskStatuses[t.id] || t.status,
-    owner: null,
-    type: 'task',
-    supportCategory: null,
-    replyToken: null,
-    cluster: null,
-    comments: [],
-    tags: [],
-    subscriptions: [{ email: '', name: t.createdByName }],
-    createdAt: t.createdAt,
-    assigneeName: t.assigneeName,
-    createdByName: t.createdByName,
-  }));
-
-  const allItems = [...items, ...taskItems];
+  const allItems = items;
 
   const filtered = allItems.filter((item) => {
     if (!selectedProjectIds.has(item.projectId)) return false;
@@ -185,7 +101,7 @@ export function InboxContent({
     return true;
   });
 
-  const notStaged = filtered.filter((item) => !stagedIds.has(item.id));
+  const notStaged = filtered.filter((item) => !stagedIds.has(item.id) && !dismissedIds.has(item.id));
 
   const sorted = [...notStaged].sort((a, b) => {
     if (sortBy === 'most_voted') return b.votes - a.votes;
@@ -199,8 +115,6 @@ export function InboxContent({
   function selectItem(item: InboxItem) {
     setSelectedId(item.id);
     setCommentText('');
-    setBuildPrompt('');
-    setBuildResult(null);
     if (!readIds.has(item.id)) {
       const next = new Set(readIds);
       next.add(item.id);
@@ -246,90 +160,26 @@ export function InboxContent({
   }
 
 
-  async function startBuild() {
-    if (!selected || !buildPrompt.trim() || building) return;
-    setBuilding(true);
-    setBuildResult(null);
-    try {
-      const res = await fetch('/api/v1/builds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: buildPrompt.trim(), feedbackId: selected.id }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setBuildResult({ id: data.id, plan: data.plan });
-        setBuildPrompt('');
-      }
-    } finally {
-      setBuilding(false);
-    }
-  }
-
-  async function updateTaskStatus(taskId: string, status: string) {
-    const res = await fetch('/api/v1/tasks', {
-      method: 'PATCH',
+  async function dismissAlert(alertItemId: string) {
+    const eventId = alertItemId.replace('alert-', '');
+    const res = await fetch('/api/v1/alerts/dismiss', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ taskId, status }),
+      body: JSON.stringify({ eventId }),
     });
     if (res.ok) {
-      setTaskStatuses((prev) => ({ ...prev, [taskId]: status }));
-    }
-  }
-
-  const newTaskProjectMembers = members.filter((m) => m.projectId === newTaskProjectId);
-
-  async function createTask() {
-    if (!newTaskTitle.trim() || !newTaskProjectId || !newTaskAssigneeId) return;
-    setCreatingTask(true);
-    try {
-      const res = await fetch('/api/v1/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          projectId: newTaskProjectId,
-          title: newTaskTitle.trim(),
-          description: newTaskDescription.trim() || undefined,
-          assigneeId: newTaskAssigneeId,
-        }),
-      });
-      if (res.ok) {
-        const task = await res.json();
-        const newTask: InboxTask = {
-          id: task.id,
-          projectId: task.projectId,
-          projectName: task.project?.name || projects.find((p) => p.id === newTaskProjectId)?.name || '',
-          title: task.title,
-          description: task.description,
-          status: task.status,
-          createdByName: task.createdBy?.name || task.createdBy?.email || 'You',
-          assigneeName: task.assignee?.name || task.assignee?.email || '',
-          createdAt: task.createdAt,
-        };
-        setLocalTasks((prev) => [newTask, ...prev]);
-        setNewTaskTitle('');
-        setNewTaskDescription('');
-        setShowCreateTask(false);
-      }
-    } finally {
-      setCreatingTask(false);
+      setDismissedIds((prev) => new Set([...prev, alertItemId]));
+      if (selectedId === alertItemId) setSelectedId(null);
     }
   }
 
   async function setStage(itemId: string, stage: 'pondering' | 'asking' | 'working' | 'completed') {
     setStagingId(itemId);
-    const isTask = itemId.startsWith('task-');
-    const payload: any = { stage };
-    if (isTask) {
-      payload.taskId = itemId.replace('task-', '');
-    } else {
-      payload.feedbackId = itemId;
-    }
     try {
       const res = await fetch('/api/v1/stage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ feedbackId: itemId, stage }),
       });
       if (res.ok) {
         setStagedIds((prev) => new Set([...prev, itemId]));
@@ -353,18 +203,11 @@ export function InboxContent({
         <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-sm font-semibold flex-1" style={{ fontFamily: 'var(--font-heading)' }}>
-              Inbox <span className="text-[9px] font-normal" style={{ color: '#aaa' }}>(tasks:{localTasks.length} items:{items.length})</span>
+              Inbox
             </span>
-            <button
-              onClick={() => setShowCreateTask(!showCreateTask)}
-              className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all"
-              style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
-            >
-              + Task
-            </button>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['task', 'Tasks']] as const).map(([key, label]) => (
+            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['alert', 'Alerts']] as const).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
@@ -403,70 +246,6 @@ export function InboxContent({
           )}
         </div>
 
-        {/* Create task form */}
-        {showCreateTask && (
-          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.8)' }}>
-            <div className="flex flex-col gap-2">
-              <input
-                type="text"
-                placeholder="Task title"
-                value={newTaskTitle}
-                onChange={(e) => setNewTaskTitle(e.target.value)}
-                className="text-[13px] px-3 py-2 rounded-lg"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
-              />
-              <textarea
-                placeholder="Description (optional)"
-                value={newTaskDescription}
-                onChange={(e) => setNewTaskDescription(e.target.value)}
-                rows={2}
-                className="text-[13px] px-3 py-2 rounded-lg resize-none"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
-              />
-              <div className="flex gap-2">
-                <select
-                  value={newTaskProjectId}
-                  onChange={(e) => { setNewTaskProjectId(e.target.value); setNewTaskAssigneeId(''); }}
-                  className="text-[12px] px-2 py-1.5 rounded-lg flex-1"
-                  style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
-                >
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-                <select
-                  value={newTaskAssigneeId}
-                  onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                  className="text-[12px] px-2 py-1.5 rounded-lg flex-1"
-                  style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
-                >
-                  <option value="">Assign to...</option>
-                  {newTaskProjectMembers.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name || m.email}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex gap-2 justify-end">
-                <button
-                  onClick={() => setShowCreateTask(false)}
-                  className="text-[11px] px-2.5 py-1 rounded-lg"
-                  style={{ background: 'none', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={createTask}
-                  disabled={creatingTask || !newTaskTitle.trim() || !newTaskAssigneeId}
-                  className="text-[11px] font-medium px-3 py-1 rounded-lg"
-                  style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer', opacity: creatingTask || !newTaskTitle.trim() || !newTaskAssigneeId ? 0.5 : 1 }}
-                >
-                  {creatingTask ? 'Creating...' : 'Create'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Message list */}
         <div className="flex-1 overflow-y-auto">
           {sorted.length === 0 ? (
@@ -483,6 +262,8 @@ export function InboxContent({
               const isSelected = selectedId === item.id;
               const preview = item.responses.primary.slice(0, 80) + (item.responses.primary.length > 80 ? '...' : '');
 
+              const typeColor = item.type === 'support' ? '#D97706' : item.type === 'alert' ? '#DC2626' : 'var(--accent)';
+
               return (
                 <button
                   key={item.id}
@@ -490,11 +271,11 @@ export function InboxContent({
                   className="w-full text-left transition-all"
                   style={{
                     padding: '12px 16px',
-                    borderBottom: '1px solid var(--border)',
                     background: isSelected ? 'var(--accent-light)' : 'transparent',
                     cursor: 'pointer',
                     border: 'none',
                     borderBlockEnd: '1px solid var(--border)',
+                    borderLeft: `3px solid ${typeColor}`,
                     display: 'block',
                   }}
                 >
@@ -523,6 +304,31 @@ export function InboxContent({
                   </div>
                   <div className="flex items-start gap-2 pl-[15px]">
                     <div className="flex-1 min-w-0">
+                      {/* Category pill for feedback */}
+                      {item.type === 'feedback' && item.category && (
+                        <span
+                          className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
+                          style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                        >
+                          {item.category}
+                        </span>
+                      )}
+                      {item.type === 'support' && item.supportCategory && (
+                        <span
+                          className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
+                          style={{ background: '#FEF3C7', color: '#D97706' }}
+                        >
+                          {item.supportCategory}
+                        </span>
+                      )}
+                      {item.type === 'alert' && item.category && (
+                        <span
+                          className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
+                          style={{ background: '#FEE2E2', color: '#DC2626' }}
+                        >
+                          {item.category}
+                        </span>
+                      )}
                       <p
                         className="text-[13px] leading-snug mb-0.5 truncate"
                         style={{
@@ -534,7 +340,7 @@ export function InboxContent({
                       </p>
                       <div className="flex items-center gap-2">
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {item.type === 'task' ? 'Task' : item.type === 'support' ? 'Support' : 'Feedback'}
+                          {item.type === 'alert' ? 'Cost Alert' : item.type === 'support' ? 'Support' : 'Feedback'}
                         </span>
                         {item.comments.length > 0 && (
                           <span className="text-[11px] flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -638,13 +444,13 @@ export function InboxContent({
                   {selected.projectName}
                 </span>
                 <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {selected.type === 'task' ? 'Task' : selected.type === 'support' ? 'Support request' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {selected.type === 'alert' ? 'Cost Alert' : selected.type === 'support' ? 'Support request' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
-                {selected.sentiment > 0 && selected.type !== 'task' && (
+                {selected.sentiment > 0 && (
                   <span className="text-sm">{sentimentEmojis[selected.sentiment]}</span>
                 )}
                 <div className="flex-1" />
-                {selected.votes > 0 && selected.type !== 'task' && (
+                {selected.votes > 0 && (
                   <span className="text-xs font-medium flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
                     {'\u25B2'} {selected.votes} {selected.votes === 1 ? 'vote' : 'votes'}
                   </span>
@@ -667,22 +473,15 @@ export function InboxContent({
                 <div className="flex items-center gap-2 mb-3">
                   <div
                     className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                    style={{ background: selected.type === 'task' ? '#DBEAFE' : 'var(--accent-light)', color: selected.type === 'task' ? '#1E40AF' : 'var(--accent)' }}
+                    style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
                   >
-                    {selected.type === 'task' ? 'T' : (selected.subscriptions[0]?.name?.[0]?.toUpperCase() || (selected.type === 'support' ? 'S' : 'F'))}
+                    {selected.subscriptions[0]?.name?.[0]?.toUpperCase() || (selected.type === 'support' ? 'S' : 'F')}
                   </div>
                   <div>
                     <span className="text-sm font-medium">
-                      {selected.type === 'task'
-                        ? `From ${selected.subscriptions[0]?.name || 'teammate'}`
-                        : (selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback'))}
+                      {selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback')}
                     </span>
-                    {selected.type === 'task' && selected.assigneeName && (
-                      <span className="text-[11px] ml-2" style={{ color: 'var(--text-muted)' }}>
-                        Assigned to {selected.assigneeName}
-                      </span>
-                    )}
-                    {selected.type !== 'task' && selected.subscriptions[0]?.email && (
+                    {selected.subscriptions[0]?.email && (
                       <span className="text-[11px] ml-2" style={{ color: 'var(--text-muted)' }}>
                         {selected.subscriptions[0].email}
                       </span>
@@ -693,14 +492,7 @@ export function InboxContent({
                   className="text-sm leading-relaxed rounded-xl px-4 py-3"
                   style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}
                 >
-                  {selected.type === 'task' ? (
-                    <div>
-                      <p className="font-medium mb-1">{selected.responses.primary.split('\n')[0]}</p>
-                      {selected.responses.primary.includes('\n') && (
-                        <p style={{ color: 'var(--text-muted)' }}>{selected.responses.primary.split('\n').slice(1).join('\n')}</p>
-                      )}
-                    </div>
-                  ) : selected.responses.primary}
+                  {selected.responses.primary}
                 </div>
               </div>
 
@@ -727,7 +519,7 @@ export function InboxContent({
                               {timeAgo(c.createdAt)}
                             </span>
                             {c.visibleToSubmitter && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#DBEAFE', color: '#1E40AF' }}>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#FEF3C7', color: '#B45309' }}>
                                 visible to user
                               </span>
                             )}
@@ -745,168 +537,67 @@ export function InboxContent({
 
             {/* Bottom action area */}
             <div style={{ borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
-              {selected.type === 'task' ? (
-                <div style={{ padding: '12px 24px' }}>
-                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Use the stage buttons to triage this task.
-                  </span>
-                </div>
-              ) : selected.type === 'support' ? (
-                /* Reply box for support — sends email to user */
-                <div style={{ padding: '12px 24px' }}>
-                  {selected.subscriptions[0]?.email && (
-                    <div className="flex items-center gap-1.5 mb-2">
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <rect x="1" y="2.5" width="10" height="7" rx="1.5" stroke="var(--text-muted)" strokeWidth="1" />
-                        <path d="M1 4l5 3 5-3" stroke="var(--text-muted)" strokeWidth="1" />
-                      </svg>
-                      <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                        Reply will be emailed to <strong style={{ color: 'var(--text)' }}>{selected.subscriptions[0].email}</strong>
-                      </span>
-                    </div>
-                  )}
-                  {emailSent && (
-                    <div className="flex items-center gap-1.5 mb-2">
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <circle cx="6" cy="6" r="5" stroke="var(--accent)" strokeWidth="1.2" />
-                        <path d="M3.5 6.5L5 8L8.5 4" stroke="var(--accent)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      <span className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>Email sent</span>
-                    </div>
-                  )}
-                  <div className="flex gap-2">
-                    <textarea
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                          e.preventDefault();
-                          sendComment();
-                        }
-                      }}
-                      placeholder="Write a reply... (Cmd+Enter to send)"
-                      rows={2}
-                      className="flex-1 text-sm rounded-lg resize-none"
-                      style={{
-                        padding: '10px 12px',
-                        border: '1px solid var(--border)',
-                        background: 'var(--card-bg, #fff)',
-                        outline: 'none',
-                        fontFamily: 'inherit',
-                      }}
-                    />
-                    <button
-                      onClick={sendComment}
-                      disabled={sendingComment || !commentText.trim()}
-                      className="self-end px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
-                      style={{
-                        background: commentText.trim() ? 'var(--accent)' : '#ccc',
-                        border: 'none',
-                        cursor: commentText.trim() ? 'pointer' : 'default',
-                        opacity: sendingComment ? 0.5 : 1,
-                      }}
-                    >
-                      {sendingComment ? 'Sending...' : (
-                        <>
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
-                          </svg>
-                          Send
-                        </>
-                      )}
-                    </button>
-                  </div>
+              {selected.type === 'alert' ? (
+                <div style={{ padding: '12px 24px' }} className="flex items-center gap-3">
+                  <button
+                    onClick={() => dismissAlert(selected.id)}
+                    className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
+                    style={{
+                      background: '#FEE2E2',
+                      color: '#DC2626',
+                      border: 'none',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.3" />
+                      <path d="M4.5 7.5L6 9L9.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Dismiss
+                  </button>
+                  <button
+                    onClick={() => setStage(selected.id, 'pondering')}
+                    disabled={stagingId === selected.id}
+                    className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
+                    style={{
+                      background: 'var(--accent)',
+                      border: 'none',
+                      cursor: 'pointer',
+                      opacity: stagingId === selected.id ? 0.5 : 1,
+                    }}
+                  >
+                    {stagingId === selected.id ? 'Claiming...' : 'Claim'}
+                  </button>
+                  <a
+                    href="/dashboard?tab=costs"
+                    className="text-[12px] font-medium no-underline ml-auto"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    View Costs Dashboard &rarr;
+                  </a>
                 </div>
               ) : (
-                /* Build with AI for feedback */
                 <div style={{ padding: '12px 24px' }}>
-                  {buildResult ? (
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                          <circle cx="7" cy="7" r="6" stroke="var(--accent)" strokeWidth="1.3" />
-                          <path d="M4.5 7.5L6 9L9.5 5" stroke="var(--accent)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>Build plan created</span>
-                        <a
-                          href="/dashboard?tab=builds"
-                          className="text-[11px] font-medium no-underline ml-auto"
-                          style={{ color: 'var(--accent)' }}
-                        >
-                          View in Builds &rarr;
-                        </a>
-                      </div>
-                      <div
-                        className="text-xs leading-relaxed rounded-lg px-3 py-2 max-h-[100px] overflow-y-auto"
-                        style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-                      >
-                        {buildResult.plan.slice(0, 200)}...
-                      </div>
-                      <button
-                        onClick={() => setBuildResult(null)}
-                        className="text-[11px] font-medium mt-1.5"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-                      >
-                        Build another
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="flex items-center gap-1.5 mb-2">
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                          <path d="M7 1L8.5 5H13L9.5 7.5L10.5 12L7 9.5L3.5 12L4.5 7.5L1 5H5.5L7 1Z" stroke="var(--accent)" strokeWidth="1.2" strokeLinejoin="round" />
-                        </svg>
-                        <span className="text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>Build with AI</span>
-                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                          &mdash; describe what to build from this feedback
-                        </span>
-                      </div>
-                      <div className="flex gap-2">
-                        <textarea
-                          value={buildPrompt}
-                          onChange={(e) => setBuildPrompt(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                              e.preventDefault();
-                              startBuild();
-                            }
-                          }}
-                          placeholder="e.g. Add a dark mode toggle based on this feedback..."
-                          rows={2}
-                          className="flex-1 text-sm rounded-lg resize-none"
-                          style={{
-                            padding: '10px 12px',
-                            border: '1px solid var(--border)',
-                            background: 'var(--card-bg, #fff)',
-                            outline: 'none',
-                            fontFamily: 'inherit',
-                          }}
-                        />
-                        <button
-                          onClick={startBuild}
-                          disabled={building || !buildPrompt.trim()}
-                          className="self-end px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
-                          style={{
-                            background: buildPrompt.trim() ? 'var(--accent)' : '#ccc',
-                            border: 'none',
-                            cursor: buildPrompt.trim() ? 'pointer' : 'default',
-                            opacity: building ? 0.5 : 1,
-                          }}
-                        >
-                          {building ? (
-                            'Building...'
-                          ) : (
-                            <>
-                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <path d="M6 1L7.2 4.2H11L7.9 6.3L8.8 10L6 7.8L3.2 10L4.1 6.3L1 4.2H4.8L6 1Z" fill="currentColor" />
-                              </svg>
-                              Build
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  <button
+                    onClick={() => setStage(selected.id, 'pondering')}
+                    disabled={stagingId === selected.id}
+                    className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
+                    style={{
+                      background: 'var(--accent)',
+                      border: 'none',
+                      cursor: 'pointer',
+                      opacity: stagingId === selected.id ? 0.5 : 1,
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <path d="M7 1v5M4.5 3.5L7 6l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M2 8v3a1 1 0 001 1h8a1 1 0 001-1V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                    </svg>
+                    {stagingId === selected.id ? 'Claiming...' : 'Claim'}
+                  </button>
+                  <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                    Moves this item into your Pondering stage
+                  </p>
                 </div>
               )}
             </div>
