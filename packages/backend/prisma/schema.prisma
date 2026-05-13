@@ -40,6 +40,8 @@ model Project {
   onboardingResponses OnboardingResponse[]
   costEntries  CostEntry[]
   tasks        Task[]
+  costAlerts       CostAlert[]
+  costAlertEvents  CostAlertEvent[]
 }
 
 model ProjectMember {
@@ -214,6 +216,38 @@ model CostEntry {
   @@index([projectId, createdAt])
   @@index([projectId, type])
   @@index([provider])
+}
+
+model CostAlert {
+  id              String           @id @default(cuid())
+  projectId       String
+  name            String
+  scope           String           // "provider" | "project" | "entry"
+  provider        String?          // only used when scope = "provider"
+  threshold       Float
+  enabled         Boolean          @default(true)
+  lastTriggeredAt DateTime?
+  createdAt       DateTime         @default(now())
+  project         Project          @relation(fields: [projectId], references: [id])
+  events          CostAlertEvent[]
+
+  @@index([projectId, enabled])
+}
+
+model CostAlertEvent {
+  id           String    @id @default(cuid())
+  alertId      String
+  projectId    String
+  currentSpend Float
+  threshold    Float
+  message      String
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+  alert        CostAlert @relation(fields: [alertId], references: [id])
+  project      Project   @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, readAt])
+  @@index([alertId])
 }
 
 model Cluster {
