@@ -26,7 +26,18 @@ interface Summary {
 interface Project {
   id: string;
   name: string;
-  apiKeySecret: string | null;
+}
+
+interface AlertConfig {
+  id: string;
+  projectId: string;
+  projectName: string;
+  name: string;
+  scope: string;
+  provider: string | null;
+  threshold: number;
+  enabled: boolean;
+  lastTriggeredAt: string | null;
 }
 
 const typeLabels: Record<string, { label: string; color: string; bg: string }> = {
@@ -54,10 +65,12 @@ export function CostsContent({
   entries,
   summary,
   projects,
+  alerts: initialAlerts = [],
 }: {
   entries: CostEntry[];
   summary: Summary;
   projects: Project[];
+  alerts?: AlertConfig[];
 }) {
   const [filterProject, setFilterProject] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
@@ -73,9 +86,79 @@ export function CostsContent({
   const [formUnits, setFormUnits] = useState('');
   const [formUnitLabel, setFormUnitLabel] = useState('');
   const [saving, setSaving] = useState(false);
-  const [showSetup, setShowSetup] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [setupProject, setSetupProject] = useState(projects.find((p) => p.apiKeySecret)?.id || '');
+
+  // Alert management state
+  const [alerts, setAlerts] = useState<AlertConfig[]>(initialAlerts);
+  const [showAlerts, setShowAlerts] = useState(false);
+  const [addingAlert, setAddingAlert] = useState(false);
+  const [alertName, setAlertName] = useState('');
+  const [alertScope, setAlertScope] = useState<'provider' | 'project' | 'entry'>('provider');
+  const [alertProvider, setAlertProvider] = useState('');
+  const [alertThreshold, setAlertThreshold] = useState('');
+  const [alertProject, setAlertProject] = useState(projects[0]?.id || '');
+  const [savingAlert, setSavingAlert] = useState(false);
+
+  async function createAlert() {
+    if (!alertName.trim() || !alertThreshold.trim() || savingAlert) return;
+    if (alertScope === 'provider' && !alertProvider.trim()) return;
+    setSavingAlert(true);
+    try {
+      const res = await fetch('/api/v1/alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: alertProject,
+          name: alertName.trim(),
+          scope: alertScope,
+          provider: alertScope === 'provider' ? alertProvider.trim() : null,
+          threshold: parseFloat(alertThreshold),
+        }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        const project = projects.find((p) => p.id === alertProject);
+        setAlerts((prev) => [{
+          id: created.id,
+          projectId: created.projectId,
+          projectName: project?.name || '',
+          name: created.name,
+          scope: created.scope,
+          provider: created.provider,
+          threshold: created.threshold,
+          enabled: created.enabled,
+          lastTriggeredAt: null,
+        }, ...prev]);
+        setAlertName('');
+        setAlertProvider('');
+        setAlertThreshold('');
+        setAddingAlert(false);
+      }
+    } finally {
+      setSavingAlert(false);
+    }
+  }
+
+  async function toggleAlert(id: string, enabled: boolean) {
+    const res = await fetch('/api/v1/alerts', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, enabled }),
+    });
+    if (res.ok) {
+      setAlerts((prev) => prev.map((a) => a.id === id ? { ...a, enabled } : a));
+    }
+  }
+
+  async function deleteAlert(id: string) {
+    const res = await fetch('/api/v1/alerts', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) {
+      setAlerts((prev) => prev.filter((a) => a.id !== id));
+    }
+  }
 
   const filtered = entries.filter((e) => {
     if (filterProject !== 'all' && e.projectId !== filterProject) return false;
@@ -242,149 +325,162 @@ export function CostsContent({
         </div>
       )}
 
-      {/* Setup / Integration */}
+      {/* Alerts */}
       <div className="mb-6">
         <button
-          onClick={() => setShowSetup(!showSetup)}
+          onClick={() => setShowAlerts(!showAlerts)}
           className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
-          style={{ background: showSetup ? 'var(--accent)' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showSetup ? '#fff' : 'var(--foreground)' }}
+          style={{ background: showAlerts ? '#DC2626' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
         >
-          <span style={{ fontSize: '10px', transform: showSetup ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
-          Setup &amp; Integration
+          <span style={{ fontSize: '10px', transform: showAlerts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
+          Alerts ({alerts.length})
         </button>
-        {showSetup && (() => {
-          const setupProjects = projects.filter((p) => p.apiKeySecret);
-          const selected = setupProjects.find((p) => p.id === setupProject) || setupProjects[0];
-          return (
-            <div className="card mt-2 overflow-hidden" style={{ border: '1.5px solid var(--accent)', borderRadius: '12px' }}>
-              {/* Header */}
-              <div className="px-5 pt-5 pb-4" style={{ background: 'linear-gradient(135deg, var(--card-bg, #FAF8F5) 0%, #fff 100%)' }}>
-                <h3 className="text-base font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>Connect your app to Two Cents</h3>
-                <p className="text-[13px]" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  Automatically track every AI call, API request, and hosting cost your app generates — then see it all here.
-                </p>
+        {showAlerts && (
+          <div className="card mt-2 p-5" style={{ borderRadius: '12px' }}>
+            {/* Existing alerts */}
+            {alerts.length > 0 && (
+              <div className="flex flex-col gap-2 mb-4">
+                {alerts.map((a) => (
+                  <div key={a.id} className="flex items-center gap-3 px-3 py-2.5 rounded-lg" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                    <button
+                      onClick={() => toggleAlert(a.id, !a.enabled)}
+                      className="flex-shrink-0 w-8 h-5 rounded-full transition-all"
+                      style={{
+                        background: a.enabled ? 'var(--accent)' : 'var(--border)',
+                        border: 'none',
+                        cursor: 'pointer',
+                        position: 'relative',
+                      }}
+                    >
+                      <span
+                        className="block w-3.5 h-3.5 rounded-full bg-white absolute top-[3px] transition-all"
+                        style={{ left: a.enabled ? '16px' : '3px' }}
+                      />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[13px] font-medium">{a.name}</span>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: '#FEE2E2', color: '#DC2626' }}>
+                          {a.scope === 'provider' ? `Provider: ${a.provider}` : a.scope === 'project' ? 'Project total' : 'Per entry'}
+                        </span>
+                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          Threshold: ${a.threshold.toFixed(2)}
+                        </span>
+                        {a.lastTriggeredAt && (
+                          <span className="text-[10px]" style={{ color: '#DC2626' }}>
+                            Last triggered: {new Date(a.lastTriggeredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{a.projectName}</span>
+                    <button
+                      onClick={() => deleteAlert(a.id)}
+                      className="text-[11px] px-2 py-1 rounded"
+                      style={{ background: 'none', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
               </div>
+            )}
 
-              {setupProjects.length === 0 ? (
-                <div className="px-5 py-6 text-center">
-                  <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                    No projects have API keys yet. Go to <strong>Settings</strong> to generate one.
-                  </p>
-                </div>
-              ) : (
-                <div className="px-5 pb-5">
-                  {/* Project picker */}
-                  {setupProjects.length > 1 && (
-                    <div className="mb-4 pt-1">
-                      <label className="text-[11px] font-semibold block mb-1.5" style={{ color: 'var(--text-muted)', letterSpacing: '0.03em', textTransform: 'uppercase' }}>Select project</label>
-                      <select
-                        value={setupProject}
-                        onChange={(e) => { setSetupProject(e.target.value); setCopiedKey(null); }}
-                        className="text-sm font-medium rounded-lg px-3 py-2 w-full md:w-auto"
-                        style={{ border: '1.5px solid var(--border)', background: '#fff', minWidth: '200px' }}
-                      >
-                        {setupProjects.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                      </select>
+            {/* Add alert form */}
+            {addingAlert ? (
+              <div className="p-4 rounded-lg" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                <h4 className="text-[13px] font-semibold mb-3">New Alert</h4>
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div>
+                    <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Name</label>
+                    <input
+                      value={alertName}
+                      onChange={(e) => setAlertName(e.target.value)}
+                      placeholder="e.g. OpenAI monthly limit"
+                      className="w-full text-sm rounded-lg px-3 py-2"
+                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Project</label>
+                    <select
+                      value={alertProject}
+                      onChange={(e) => setAlertProject(e.target.value)}
+                      className="w-full text-sm rounded-lg px-3 py-2"
+                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                    >
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Scope</label>
+                    <select
+                      value={alertScope}
+                      onChange={(e) => setAlertScope(e.target.value as 'provider' | 'project' | 'entry')}
+                      className="w-full text-sm rounded-lg px-3 py-2"
+                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                    >
+                      <option value="provider">Per Provider (30-day rolling)</option>
+                      <option value="project">Per Project (30-day rolling)</option>
+                      <option value="entry">Per Entry (single spike)</option>
+                    </select>
+                  </div>
+                  {alertScope === 'provider' && (
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Provider</label>
+                      <input
+                        value={alertProvider}
+                        onChange={(e) => setAlertProvider(e.target.value)}
+                        placeholder="e.g. OpenAI, Anthropic"
+                        className="w-full text-sm rounded-lg px-3 py-2"
+                        style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                      />
                     </div>
                   )}
-
-                  {selected && (
-                    <>
-                      {/* Step 1 */}
-                      <div className="mb-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold text-white" style={{ background: 'var(--accent)' }}>1</span>
-                          <span className="text-[13px] font-semibold">Copy your secret API key</span>
-                        </div>
-                        <p className="text-[12px] mb-2 ml-7" style={{ color: 'var(--text-muted)' }}>
-                          This key links cost data from your app back to <strong>{selected.name}</strong>. Keep it private — never put it in client-side code.
-                        </p>
-                        <div className="ml-7 flex items-center gap-2">
-                          <div className="flex-1 font-mono text-[12px] px-3 py-2 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', letterSpacing: '0.02em' }}>
-                            {selected.apiKeySecret!.slice(0, 12)}{'•'.repeat(8)}{selected.apiKeySecret!.slice(-4)}
-                          </div>
-                          <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(selected.apiKeySecret!);
-                              setCopiedKey(selected.id);
-                              setTimeout(() => setCopiedKey(null), 2500);
-                            }}
-                            className="px-3.5 py-2 rounded-lg text-[12px] font-semibold whitespace-nowrap"
-                            style={{ background: copiedKey === selected.id ? '#D1FAE5' : 'var(--accent)', color: copiedKey === selected.id ? '#065F46' : '#fff', border: 'none', cursor: 'pointer', transition: 'all 0.15s' }}
-                          >
-                            {copiedKey === selected.id ? 'Copied!' : 'Copy Key'}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Step 2 */}
-                      <div className="mb-5">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold text-white" style={{ background: 'var(--accent)' }}>2</span>
-                          <span className="text-[13px] font-semibold">Add the logger file to your project</span>
-                        </div>
-                        <p className="text-[12px] mb-2 ml-7" style={{ color: 'var(--text-muted)' }}>
-                          Copy the file <code className="text-[11px] px-1.5 py-0.5 rounded font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>two-cents-costs.ts</code> (or <code className="text-[11px] px-1.5 py-0.5 rounded font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>.js</code>) into your app. It&apos;s a single file — no npm install needed.
-                        </p>
-                      </div>
-
-                      {/* Step 3 */}
-                      <div className="mb-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold text-white" style={{ background: 'var(--accent)' }}>3</span>
-                          <span className="text-[13px] font-semibold">Start tracking costs</span>
-                        </div>
-                        <p className="text-[12px] mb-2.5 ml-7" style={{ color: 'var(--text-muted)' }}>
-                          Add these lines wherever your app makes AI calls, API requests, or has hosting costs. Each one is a single line of code.
-                        </p>
-                        <div className="ml-7 rounded-lg overflow-hidden" style={{ border: '1px solid var(--border)' }}>
-                          <div className="px-3 py-1.5 text-[10px] font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                            Add this once at the top of your file
-                          </div>
-                          <pre className="text-[12px] font-mono px-4 py-3 overflow-x-auto" style={{ background: '#fff', color: 'var(--foreground)', lineHeight: 1.6, margin: 0 }}>
-{`import { TwoCents } from './two-cents-costs';
-const tc = new TwoCents('${selected.apiKeySecret!.slice(0, 8)}...');`}
-                          </pre>
-                          <div className="px-3 py-1.5 text-[10px] font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', color: 'var(--text-muted)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                            Then log costs wherever they happen
-                          </div>
-                          <pre className="text-[12px] font-mono px-4 py-3 overflow-x-auto" style={{ background: '#fff', color: 'var(--foreground)', lineHeight: 1.6, margin: 0 }}>
-{`// After an OpenAI call — calculates cost automatically
-tc.openai(response);
-
-// After an Anthropic call — calculates cost automatically
-tc.anthropic(response);
-
-// After a Gemini call — calculates cost automatically
-tc.gemini(response);
-
-// Any 3rd party API — you set the cost per call
-tc.api('Decodo', '/api/scrape', 0.05);
-
-// Monthly hosting costs
-tc.hosting('Vercel', 12.50);`}
-                          </pre>
-                        </div>
-                      </div>
-
-                      {/* How it works */}
-                      <div className="ml-7 mt-4 p-3.5 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
-                        <p className="text-[11px] font-semibold mb-1.5" style={{ color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>How it works</p>
-                        <ul className="text-[12px] flex flex-col gap-1" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                          <li>For AI calls (OpenAI, Anthropic, Gemini) — the logger reads the token count from the response and calculates the dollar cost automatically.</li>
-                          <li>For API and hosting — you provide the cost amount yourself.</li>
-                          <li>Every cost shows up here in your dashboard within seconds.</li>
-                        </ul>
-                      </div>
-                    </>
-                  )}
+                  <div>
+                    <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Threshold (USD)</label>
+                    <input
+                      value={alertThreshold}
+                      onChange={(e) => setAlertThreshold(e.target.value)}
+                      placeholder="50.00"
+                      type="number"
+                      step="0.01"
+                      className="w-full text-sm rounded-lg px-3 py-2"
+                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                    />
+                  </div>
                 </div>
-              )}
-            </div>
-          );
-        })()}
+                <div className="flex gap-2">
+                  <button
+                    onClick={createAlert}
+                    disabled={savingAlert || !alertName.trim() || !alertThreshold.trim() || (alertScope === 'provider' && !alertProvider.trim())}
+                    className="px-4 py-2 rounded-lg text-sm font-medium text-white"
+                    style={{ background: 'var(--accent)', border: 'none', cursor: 'pointer', opacity: savingAlert ? 0.5 : 1 }}
+                  >
+                    {savingAlert ? 'Saving...' : 'Save Alert'}
+                  </button>
+                  <button
+                    onClick={() => setAddingAlert(false)}
+                    className="px-4 py-2 rounded-lg text-sm font-medium"
+                    style={{ background: 'none', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setAddingAlert(true)}
+                className="text-[12px] font-medium px-3 py-2 rounded-lg"
+                style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
+              >
+                + Add Alert
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Summary cards */}
