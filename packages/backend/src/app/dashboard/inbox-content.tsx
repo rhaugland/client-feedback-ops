@@ -109,7 +109,7 @@ export function InboxContent({
     new Set(projects.map((p) => p.id))
   );
   const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'task'>('all');
-  const [sortBy, setSortBy] = useState<'newest' | 'most_voted' | 'least_voted'>('newest');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
 
@@ -190,6 +190,7 @@ export function InboxContent({
   const sorted = [...notStaged].sort((a, b) => {
     if (sortBy === 'most_voted') return b.votes - a.votes;
     if (sortBy === 'least_voted') return a.votes - b.votes;
+    if (sortBy === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
@@ -380,13 +381,13 @@ export function InboxContent({
             ))}
           </div>
           {/* Sort */}
-          {filterType === 'feedback' && (
+          {(filterType === 'feedback' || filterType === 'support') && (
             <div className="flex items-center gap-1">
               <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
-              {([['newest', 'Newest'], ['most_voted', 'Most voted'], ['least_voted', 'Least voted']] as const).map(([key, label]) => (
+              {([['newest', 'Newest'], ['oldest', 'Oldest'], ...(filterType === 'feedback' ? [['most_voted', 'Most voted'], ['least_voted', 'Least voted']] : [])] as [string, string][]).map(([key, label]) => (
                 <button
                   key={key}
-                  onClick={() => setSortBy(key)}
+                  onClick={() => setSortBy(key as typeof sortBy)}
                   className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
                   style={{
                     border: 'none',
