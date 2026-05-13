@@ -430,13 +430,17 @@ export function CostsContent({
                   {alertScope === 'provider' && (
                     <div>
                       <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Provider</label>
-                      <input
+                      <select
                         value={alertProvider}
                         onChange={(e) => setAlertProvider(e.target.value)}
-                        placeholder="e.g. OpenAI, Anthropic"
                         className="w-full text-sm rounded-lg px-3 py-2"
-                        style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
-                      />
+                        style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                      >
+                        <option value="">Select provider...</option>
+                        {uniqueProviders.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
                     </div>
                   )}
                   <div>
