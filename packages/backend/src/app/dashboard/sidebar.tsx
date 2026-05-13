@@ -14,7 +14,6 @@ interface SidebarProps {
   askingCount: number;
   workingCount: number;
   completedCount: number;
-  taskCount: number;
   projects: SidebarProject[];
 }
 
@@ -25,17 +24,7 @@ interface NavLink {
 }
 
 
-const intelligenceItems: NavLink[] = [
-  {
-    key: 'actions',
-    label: 'AI Action Items',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M8 2v1M8 13v1M2 8h1M13 8h1M4 4l.7.7M11.3 11.3l.7.7M12 4l-.7.7M4.7 11.3L4 12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-        <circle cx="8" cy="8" r="3" stroke="currentColor" strokeWidth="1.3" />
-      </svg>
-    ),
-  },
+const insightsItems: NavLink[] = [
   {
     key: 'costs',
     label: 'Costs',
@@ -45,17 +34,29 @@ const intelligenceItems: NavLink[] = [
       </svg>
     ),
   },
+  {
+    key: 'client',
+    label: 'Client Portals',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
+        <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
+        <circle cx="7" cy="4" r="0.7" fill="currentColor" />
+      </svg>
+    ),
+  },
 ];
 
 
-export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount, completedCount, taskCount, projects }: SidebarProps) {
+export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount, completedCount, projects }: SidebarProps) {
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
   const [collapsed, setCollapsed] = useState(false);
   const [stageOpen, setStageOpen] = useState(true);
-  const [intelligenceOpen, setIntelligenceOpen] = useState(true);
+  const [insightsOpen, setInsightsOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
 
   function toggleSidebarProject(id: string) {
@@ -279,18 +280,13 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         )}
 
         {/* Intelligence */}
-        <SectionHeader label="Intelligence" open={intelligenceOpen} onToggle={() => setIntelligenceOpen(!intelligenceOpen)} />
-        {(collapsed || intelligenceOpen) && intelligenceItems.map(renderLink)}
+        <SectionHeader label="Insights" open={insightsOpen} onToggle={() => setInsightsOpen(!insightsOpen)} />
+        {(collapsed || insightsOpen) && insightsItems.map(renderLink)}
 
       </nav>
 
       {/* Bottom links */}
       <div className="flex flex-col gap-0.5 px-2 pt-3 mt-auto" style={{ borderTop: '1px solid var(--border)' }}>
-        {bottomLink(
-          '/dashboard?tab=client', currentTab === 'client',
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" /><path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" /><circle cx="4.5" cy="4" r="0.7" fill="currentColor" /><circle cx="7" cy="4" r="0.7" fill="currentColor" /></svg>,
-          'Client Portal',
-        )}
         {bottomLink(
           '/dashboard/widgets', pathname === '/dashboard/widgets',
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="1.5" y="9" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="9" y="9" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /></svg>,
