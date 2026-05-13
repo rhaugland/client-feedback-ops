@@ -353,7 +353,7 @@ export function InboxContent({
         <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-sm font-semibold flex-1" style={{ fontFamily: 'var(--font-heading)' }}>
-              Inbox
+              Inbox <span className="text-[9px] font-normal" style={{ color: '#aaa' }}>(tasks:{localTasks.length} items:{items.length})</span>
             </span>
             <button
               onClick={() => setShowCreateTask(!showCreateTask)}
