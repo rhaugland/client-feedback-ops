@@ -353,7 +353,7 @@ async function InboxTab({ userId }: { userId: string }) {
 
   // Fetch tasks assigned to this user
   const tasks = await db.task.findMany({
-    where: { assigneeId: userId, stage: null },
+    where: { assigneeId: userId },
     include: {
       project: { select: { id: true, name: true } },
       createdBy: { select: { name: true, email: true } },

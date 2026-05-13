@@ -45,7 +45,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'asking' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
-    db.task.count({ where: { assigneeId: session.userId, stage: null } }),
+    db.task.count({ where: { assigneeId: session.userId } }),
   ]);
   const inboxCount = feedbackCount + supportCount;
 
