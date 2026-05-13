@@ -249,7 +249,35 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     apiKeyPublic: m.project.apiKeyPublic,
   }));
 
-  return <ClientPortalContent projects={projects} appUrl={appUrl} />;
+  const projectIds = projects.map((p) => p.id);
+
+  // Fetch view stats per project per page
+  const views = await db.portalView.groupBy({
+    by: ['projectId', 'page'],
+    where: { projectId: { in: projectIds } },
+    _count: true,
+  });
+
+  const uniqueViews = await db.$queryRaw<{ projectId: string; page: string; count: bigint }[]>`
+    SELECT "projectId", "page", COUNT(DISTINCT "visitorId") as count
+    FROM "PortalView"
+    WHERE "projectId" = ANY(${projectIds})
+    GROUP BY "projectId", "page"
+  `;
+
+  const viewStats: Record<string, Record<string, { total: number; unique: number }>> = {};
+  for (const v of views) {
+    if (!viewStats[v.projectId]) viewStats[v.projectId] = {};
+    if (!viewStats[v.projectId][v.page]) viewStats[v.projectId][v.page] = { total: 0, unique: 0 };
+    viewStats[v.projectId][v.page].total = v._count;
+  }
+  for (const v of uniqueViews) {
+    if (!viewStats[v.projectId]) viewStats[v.projectId] = {};
+    if (!viewStats[v.projectId][v.page]) viewStats[v.projectId][v.page] = { total: 0, unique: 0 };
+    viewStats[v.projectId][v.page].unique = Number(v.count);
+  }
+
+  return <ClientPortalContent projects={projects} appUrl={appUrl} viewStats={viewStats} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {

@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
+import { PortalTracker } from '@/app/portal-tracker';
 
 const categoryLabels: Record<string, { emoji: string; label: string }> = {
   bug: { emoji: '\u{1F527}', label: 'Fixed' },
@@ -133,6 +134,7 @@ export default async function ChangelogPage({ params }: { params: { key: string 
         `}</style>
       </head>
       <body>
+        <PortalTracker projectKey={key} page="changelog" />
         <div className="container">
           <div className="header">
             {project.logoUrl && (

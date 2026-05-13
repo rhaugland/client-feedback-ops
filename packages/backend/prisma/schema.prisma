@@ -42,6 +42,7 @@ model Project {
   tasks        Task[]
   costAlerts       CostAlert[]
   costAlertEvents  CostAlertEvent[]
+  portalViews      PortalView[]
 }
 
 model ProjectMember {
@@ -248,6 +249,18 @@ model CostAlertEvent {
 
   @@index([projectId, readAt])
   @@index([alertId])
+}
+
+model PortalView {
+  id        String   @id @default(cuid())
+  projectId String
+  page      String   // "dashboard" | "roadmap" | "changelog"
+  visitorId String   // anonymous fingerprint from cookie/localStorage
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, page])
+  @@index([projectId, page, visitorId])
 }
 
 model Cluster {

@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { UserDashboard } from './user-dashboard';
+import { PortalTracker } from '@/app/portal-tracker';
 
 export default async function MyDashboardPage({
   params,
@@ -97,6 +98,7 @@ export default async function MyDashboardPage({
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body>
+        <PortalTracker projectKey={key} page="dashboard" />
         <UserDashboard
           project={{ name: project.name, logoUrl: project.logoUrl }}
           accent={accent}

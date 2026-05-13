@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { RoadmapBoard } from './board';
+import { PortalTracker } from '@/app/portal-tracker';
 
 export default async function RoadmapPage({ params }: { params: { key: string } }) {
   const { key } = await params;
@@ -56,6 +57,7 @@ export default async function RoadmapPage({ params }: { params: { key: string } 
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body>
+        <PortalTracker projectKey={key} page="roadmap" />
         <RoadmapBoard
           items={serialized}
           project={{ name: project.name, logoUrl: project.logoUrl }}
