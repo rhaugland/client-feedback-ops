@@ -38,16 +38,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Get inbox counts for sidebar badge
   const projectIds = projects.map((p) => p.id);
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
-  const [feedbackCount, supportCount, ponderingCount, askingCount, workingCount, completedCount, taskCount] = await Promise.all([
+  const [feedbackCount, supportCount, ponderingCount, askingCount, workingCount, completedCount, alertCount] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'asking' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
-    db.task.count({ where: { assigneeId: session.userId } }),
+    db.costAlertEvent.count({ where: { projectId: { in: projectIds }, readAt: null } }),
   ]);
-  const inboxCount = feedbackCount + supportCount;
+  const inboxCount = feedbackCount + supportCount + alertCount;
 
   // Get average sentiment per project for header indicator
   const sentimentByProject = await db.feedback.groupBy({
@@ -107,7 +107,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
             askingCount={askingCount}
             workingCount={workingCount}
             completedCount={completedCount}
-            taskCount={taskCount}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}
           />
         </Suspense>

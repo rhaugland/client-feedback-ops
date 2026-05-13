@@ -4,9 +4,10 @@ import { getSelectedProject } from '@/lib/project';
 import { ActionItemsContent } from './action-items-content';
 import { InboxContent } from './inbox-content';
 import { CostsContent } from './costs-content';
-import { TasksContent } from './tasks-content';
+import { ClientPortalContent } from './client-portal-content';
+import { StageContent } from './stage-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-pondering' | 'stage-asking' | 'stage-working' | 'stage-completed' | 'tasks';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'stage-pondering' | 'stage-asking' | 'stage-working' | 'stage-completed';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -24,7 +25,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-pondering', 'stage-asking', 'stage-working', 'stage-completed', 'tasks'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'stage-pondering', 'stage-asking', 'stage-working', 'stage-completed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -32,7 +33,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
-      {tab === 'client' && <ClientPortalTab project={membership.project} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
+      {tab === 'client' && <ClientPortalTab userId={session.userId} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
       {tab === 'actions' && <ActionItemsTab userId={session.userId} />}
       {tab === 'inbox' && <InboxTab userId={session.userId} />}
       {tab === 'builds' && <BuildsTab userId={session.userId} source="all" />}
@@ -43,7 +44,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'stage-asking' && <StageTab userId={session.userId} stage="asking" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
       {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
-      {tab === 'tasks' && <TasksTab userId={session.userId} />}
     </div>
   );
 }
@@ -236,90 +236,20 @@ async function ActionItemsTab({ userId }: { userId: string }) {
   );
 }
 
-async function ClientPortalTab({ project, appUrl }: { project: { name: string; apiKeyPublic: string; widgetColors: any }; appUrl: string }) {
-  const portalUrl = `${appUrl}/my/${project.apiKeyPublic}`;
-  const roadmapUrl = `${appUrl}/roadmap/${project.apiKeyPublic}`;
-  const changelogUrl = `${appUrl}/changelog/${project.apiKeyPublic}`;
+async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true, apiKeyPublic: true } } },
+    orderBy: { project: { createdAt: 'asc' } },
+  });
 
-  return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Client Portal
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Your users can track their submissions, see what&apos;s shipped, and vote on the roadmap — no login needed.
-        </p>
-      </div>
+  const projects = memberships.map((m) => ({
+    id: m.project.id,
+    name: m.project.name,
+    apiKeyPublic: m.project.apiKeyPublic,
+  }));
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <a
-          href={portalUrl}
-          target="_blank"
-          rel="noopener"
-          className="card p-6 text-center no-underline transition-all hover:shadow-md"
-        >
-          <div className="text-3xl mb-3">{'\u{1F4CB}'}</div>
-          <h3 className="text-sm font-semibold mb-1">My Dashboard</h3>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Users look up their submissions and see status updates
-          </p>
-        </a>
-        <a
-          href={roadmapUrl}
-          target="_blank"
-          rel="noopener"
-          className="card p-6 text-center no-underline transition-all hover:shadow-md"
-        >
-          <div className="text-3xl mb-3">{'\u{1F5FA}\uFE0F'}</div>
-          <h3 className="text-sm font-semibold mb-1">Public Roadmap</h3>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Users see what&apos;s planned, in progress, and shipped — and vote
-          </p>
-        </a>
-        <a
-          href={changelogUrl}
-          target="_blank"
-          rel="noopener"
-          className="card p-6 text-center no-underline transition-all hover:shadow-md"
-        >
-          <div className="text-3xl mb-3">{'\u{1F680}'}</div>
-          <h3 className="text-sm font-semibold mb-1">Changelog</h3>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Auto-generated changelog of everything you&apos;ve shipped
-          </p>
-        </a>
-      </div>
-
-      <div className="card p-5">
-        <h3 className="text-sm font-semibold mb-3">Share with your users</h3>
-        <div className="flex flex-col gap-3">
-          <div>
-            <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>My Dashboard</label>
-            <code className="text-xs block p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
-              {portalUrl}
-            </code>
-          </div>
-          <div>
-            <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>Public Roadmap</label>
-            <code className="text-xs block p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
-              {roadmapUrl}
-            </code>
-          </div>
-          <div>
-            <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>Changelog</label>
-            <code className="text-xs block p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
-              {changelogUrl}
-            </code>
-          </div>
-        </div>
-      </div>
-
-      <p className="text-xs mt-4 text-center" style={{ color: 'var(--text-muted)' }}>
-        When users click &ldquo;Your Dashboard&rdquo; in the widget, they&apos;re taken to the My Dashboard page.
-      </p>
-    </>
-  );
+  return <ClientPortalContent projects={projects} appUrl={appUrl} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {
@@ -342,38 +272,6 @@ async function InboxTab({ userId }: { userId: string }) {
     if (!membersByProject[m.projectId]) membersByProject[m.projectId] = [];
     membersByProject[m.projectId].push({ id: m.user.id, email: m.user.email, name: m.user.name });
   }
-
-  // Clean up completed tasks older than 24h
-  await db.task.deleteMany({
-    where: {
-      status: 'done',
-      completedAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-    },
-  });
-
-  // Fetch tasks assigned to this user
-  const tasks = await db.task.findMany({
-    where: { assigneeId: userId },
-    include: {
-      project: { select: { id: true, name: true } },
-      createdBy: { select: { name: true, email: true } },
-      assignee: { select: { name: true, email: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-
-  const serializedTasks = tasks.map((t) => ({
-    id: t.id,
-    projectId: t.project.id,
-    projectName: t.project.name,
-    title: t.title,
-    description: t.description,
-    status: t.status,
-    createdByName: t.createdBy.name || t.createdBy.email,
-    assigneeName: t.assignee.name || t.assignee.email,
-    createdAt: t.createdAt.toISOString(),
-  }));
 
   // Fetch open items across all projects (OR handles NULL status which notIn misses)
   const feedback = await db.feedback.findMany({
@@ -418,6 +316,40 @@ async function InboxTab({ userId }: { userId: string }) {
     createdAt: fb.createdAt.toISOString(),
   }));
 
+  // Fetch unread cost alert events
+  const alertEvents = await db.costAlertEvent.findMany({
+    where: {
+      projectId: { in: projectIds },
+      readAt: null,
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      alert: { select: { name: true, scope: true, provider: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  const serializedAlerts = alertEvents.map((e) => ({
+    id: `alert-${e.id}`,
+    projectId: e.project.id,
+    projectName: e.project.name,
+    sentiment: 0,
+    category: e.alert.scope === 'provider' ? 'Provider Alert' : e.alert.scope === 'project' ? 'Project Alert' : 'Spike Alert',
+    responses: { primary: e.message },
+    votes: 0,
+    status: null,
+    owner: null,
+    type: 'alert',
+    supportCategory: null,
+    replyToken: null,
+    cluster: null,
+    comments: [],
+    tags: [],
+    subscriptions: [],
+    createdAt: e.createdAt.toISOString(),
+  }));
+
   const membersWithProject = Object.entries(membersByProject).flatMap(([projectId, ms]) =>
     ms.map((m) => ({ ...m, projectId }))
   );
@@ -434,9 +366,8 @@ async function InboxTab({ userId }: { userId: string }) {
       </div>
       <InboxContent
         projects={projects}
-        items={serialized}
+        items={[...serialized, ...serializedAlerts]}
         members={membersWithProject}
-        tasks={serializedTasks}
       />
     </>
   );
@@ -566,7 +497,7 @@ async function BuildsTab({ userId, source }: { userId: string; source: 'all' | '
 async function CostsTab({ userId }: { userId: string }) {
   const memberships = await db.projectMember.findMany({
     where: { userId },
-    include: { project: { select: { id: true, name: true, apiKeySecret: true } } },
+    include: { project: { select: { id: true, name: true } } },
   });
 
   const projects = memberships.map((m) => m.project);
@@ -628,11 +559,30 @@ async function CostsTab({ userId }: { userId: string }) {
     })),
   };
 
+  const alerts = await db.costAlert.findMany({
+    where: { projectId: { in: projectIds } },
+    include: { project: { select: { name: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const serializedAlerts = alerts.map((a) => ({
+    id: a.id,
+    projectId: a.projectId,
+    projectName: a.project.name,
+    name: a.name,
+    scope: a.scope,
+    provider: a.provider,
+    threshold: a.threshold,
+    enabled: a.enabled,
+    lastTriggeredAt: a.lastTriggeredAt?.toISOString() || null,
+  }));
+
   return (
     <CostsContent
       entries={serialized}
       summary={summary}
       projects={projects}
+      alerts={serializedAlerts}
     />
   );
 }
@@ -655,6 +605,7 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
       project: { select: { id: true, name: true } },
       tags: { include: { tag: true } },
       comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
     },
     orderBy: { createdAt: 'desc' },
     take: 200,
@@ -667,124 +618,36 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
     working: 'Items you\'re actively working on.',
     completed: 'Done items. They\'ll be automatically removed after 72 hours.',
   };
-  const label = labels[stage];
-  const desc = descriptions[stage];
 
-  return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          {label}
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{desc}</p>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="card p-12 text-center">
-          <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            No {label.toLowerCase()} items
-          </h2>
-          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Move items here from your inbox by using the stage menu.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {items.map((item) => {
-            const responses = item.responses as { primary?: string };
-            return (
-              <div key={item.id} className="card p-5">
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
-                    {item.project.name}
-                  </span>
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#DBEAFE' : '#F3F4F6', color: item.type === 'support' ? '#1E40AF' : '#6B7280' }}>
-                    {item.type}
-                  </span>
-                  {stage === 'completed' && item.completedStageAt && (
-                    <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                      Removes {new Date(new Date(item.completedStageAt).getTime() + 72 * 60 * 60 * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                    </span>
-                  )}
-                  <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
-                    {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  </span>
-                </div>
-                <p className="text-sm mb-1">{responses.primary || 'No message'}</p>
-                {item.tags.length > 0 && (
-                  <div className="flex gap-1 mt-2">
-                    {item.tags.map((t) => (
-                      <span key={t.tagId} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
-                        {t.tag.name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
-
-async function TasksTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
-  });
-  const projectIds = memberships.map((m) => m.projectId);
-
-  // Get all members across user's projects for the assignee list
-  const allMembers = await db.projectMember.findMany({
-    where: { projectId: { in: projectIds } },
-    include: { user: { select: { id: true, name: true, email: true } }, project: { select: { id: true, name: true } } },
-  });
-
-  const tasks = await db.task.findMany({
-    where: {
-      OR: [
-        { assigneeId: userId },
-        { createdById: userId },
-      ],
-    },
-    include: {
-      createdBy: { select: { name: true, email: true } },
-      assignee: { select: { name: true, email: true } },
-      project: { select: { name: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
-  });
-
-  const openTasks = tasks.filter((t) => t.status === 'open');
-  const doneTasks = tasks.filter((t) => t.status === 'done');
-
-  const projects = memberships.map((m) => m.project);
-  const uniqueMembers = allMembers
-    .filter((m, i, arr) => arr.findIndex((x) => x.user.id === m.user.id) === i)
-    .map((m) => ({ id: m.user.id, name: m.user.name, email: m.user.email, projectId: m.projectId }));
-
-  const serializedTasks = tasks.map((t) => ({
-    id: t.id,
-    title: t.title,
-    description: t.description,
-    status: t.status,
-    projectName: t.project.name,
-    projectId: t.projectId,
-    createdByName: t.createdBy.name || t.createdBy.email,
-    assigneeName: t.assignee.name || t.assignee.email,
-    assigneeId: t.assigneeId,
-    createdAt: t.createdAt.toISOString(),
+  const serialized = items.map((item) => ({
+    id: item.id,
+    projectName: item.project.name,
+    type: item.type,
+    category: item.category,
+    supportCategory: item.supportCategory,
+    responses: item.responses as { primary: string },
+    votes: item.votes,
+    tags: item.tags.map((t) => t.tag.name),
+    comments: item.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    subscriptions: item.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    replyToken: item.replyToken,
+    completedStageAt: item.completedStageAt?.toISOString() || null,
+    createdAt: item.createdAt.toISOString(),
   }));
 
   return (
-    <TasksContent
-      tasks={serializedTasks}
-      projects={projects}
-      members={uniqueMembers}
-      userId={userId}
+    <StageContent
+      items={serialized}
+      stage={stage}
+      label={labels[stage]}
+      description={descriptions[stage]}
     />
   );
 }
+
