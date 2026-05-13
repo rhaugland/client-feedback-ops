@@ -59,6 +59,13 @@ export async function POST(req: NextRequest) {
     })),
   });
 
+  // Evaluate cost alerts for affected projects
+  const affectedProjectIds = [...new Set(validEntries.map((e) => e.projectId))];
+  for (const pid of affectedProjectIds) {
+    const lastEntry = validEntries.filter((e) => e.projectId === pid).pop()!;
+    await evaluateAlerts(pid, { provider: lastEntry.provider, cost: lastEntry.cost });
+  }
+
   return NextResponse.json({ created: created.count });
 }
 
@@ -146,4 +153,62 @@ export async function GET(req: NextRequest) {
       })),
     },
   });
+}
+
+async function evaluateAlerts(projectId: string, newEntry: { provider: string; cost: number }) {
+  const alerts = await db.costAlert.findMany({
+    where: { projectId, enabled: true },
+  });
+
+  if (alerts.length === 0) return;
+
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  for (const alert of alerts) {
+    // Skip if already triggered within the last 30 days
+    if (alert.lastTriggeredAt && alert.lastTriggeredAt > thirtyDaysAgo) continue;
+
+    let currentSpend = 0;
+    let message = '';
+
+    if (alert.scope === 'entry') {
+      if (newEntry.cost <= alert.threshold) continue;
+      currentSpend = newEntry.cost;
+      message = `Single cost entry of $${newEntry.cost.toFixed(2)} from ${newEntry.provider} exceeded $${alert.threshold.toFixed(2)} limit`;
+    } else if (alert.scope === 'provider') {
+      if (!alert.provider) continue;
+      const result = await db.costEntry.aggregate({
+        where: { projectId, provider: alert.provider, createdAt: { gte: thirtyDaysAgo } },
+        _sum: { cost: true },
+      });
+      currentSpend = result._sum.cost || 0;
+      if (currentSpend <= alert.threshold) continue;
+      message = `${alert.provider} spend reached $${currentSpend.toFixed(2)} in the last 30 days, exceeding $${alert.threshold.toFixed(2)} limit`;
+    } else if (alert.scope === 'project') {
+      const result = await db.costEntry.aggregate({
+        where: { projectId, createdAt: { gte: thirtyDaysAgo } },
+        _sum: { cost: true },
+      });
+      currentSpend = result._sum.cost || 0;
+      if (currentSpend <= alert.threshold) continue;
+      message = `Total project spend reached $${currentSpend.toFixed(2)} in the last 30 days, exceeding $${alert.threshold.toFixed(2)} limit`;
+    }
+
+    // Threshold exceeded — create event and update alert
+    await db.$transaction([
+      db.costAlertEvent.create({
+        data: {
+          alertId: alert.id,
+          projectId,
+          currentSpend,
+          threshold: alert.threshold,
+          message,
+        },
+      }),
+      db.costAlert.update({
+        where: { id: alert.id },
+        data: { lastTriggeredAt: new Date() },
+      }),
+    ]);
+  }
 }
