@@ -173,6 +173,18 @@ export function InboxContent({
     }
   }
 
+  async function dismissItem(itemId: string) {
+    const res = await fetch(`/api/v1/feedback/${itemId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'delete' }),
+    });
+    if (res.ok) {
+      setDismissedIds((prev) => new Set([...prev, itemId]));
+      if (selectedId === itemId) setSelectedId(null);
+    }
+  }
+
   async function setStage(itemId: string, stage: 'pondering' | 'asking' | 'working' | 'completed') {
     setStagingId(itemId);
     try {
@@ -577,7 +589,23 @@ export function InboxContent({
                   </a>
                 </div>
               ) : (
-                <div style={{ padding: '12px 24px' }}>
+                <div style={{ padding: '12px 24px' }} className="flex items-center gap-3">
+                  <button
+                    onClick={() => dismissItem(selected.id)}
+                    className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
+                    style={{
+                      background: '#FEE2E2',
+                      color: '#DC2626',
+                      border: 'none',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.3" />
+                      <path d="M4.5 7.5L6 9L9.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Dismiss
+                  </button>
                   <button
                     onClick={() => setStage(selected.id, 'pondering')}
                     disabled={stagingId === selected.id}
@@ -595,9 +623,6 @@ export function InboxContent({
                     </svg>
                     {stagingId === selected.id ? 'Claiming...' : 'Claim'}
                   </button>
-                  <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
-                    Moves this item into your Pondering stage
-                  </p>
                 </div>
               )}
             </div>

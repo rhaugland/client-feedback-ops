@@ -43,6 +43,26 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
     update.status = body.status;
     update.deletedAt = body.status === 'delete' ? new Date() : null;
+
+    // Log activity when dismissing
+    if (body.status === 'delete') {
+      const user = await db.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } });
+      const userName = user?.name || user?.email || 'Unknown';
+      const preview = (feedback.responses as any)?.primary?.slice(0, 80) || '';
+      await db.activityLog.create({
+        data: {
+          projectId: feedback.projectId,
+          feedbackId: id,
+          userId: session.userId,
+          userName,
+          action: 'dismissed',
+          details: {
+            itemType: feedback.type,
+            itemPreview: preview,
+          },
+        },
+      });
+    }
   }
 
   // Subscribe/unsubscribe
