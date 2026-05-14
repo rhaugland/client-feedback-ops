@@ -7,9 +7,8 @@ import { CostsContent } from './costs-content';
 import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
-import { KanbanContent } from './kanban-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'board' | 'stage-pondering' | 'stage-asking' | 'stage-working' | 'stage-completed';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-asking' | 'stage-working' | 'stage-completed';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -27,7 +26,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'board', 'stage-pondering', 'stage-asking', 'stage-working', 'stage-completed'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-asking', 'stage-working', 'stage-completed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -43,7 +42,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'builds-team' && <BuildsTab userId={session.userId} source="team" />}
       {tab === 'costs' && <CostsTab userId={session.userId} />}
       {tab === 'activity' && <ActivityTab userId={session.userId} />}
-      {tab === 'board' && <BoardTab userId={session.userId} />}
       {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
       {tab === 'stage-asking' && <StageTab userId={session.userId} stage="asking" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
@@ -655,17 +653,8 @@ async function ActivityTab({ userId }: { userId: string }) {
     .filter((m) => { if (seenIds.has(m.userId)) return false; seenIds.add(m.userId); return true; })
     .map((m) => ({ id: m.user.id, name: m.user.name || m.user.email }));
 
-  return <ActivityContent items={serialized} users={users} />;
-}
-
-async function BoardTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
-  });
-  const projectIds = memberships.map((m) => m.projectId);
-
-  const items = await db.feedback.findMany({
+  // Fetch board items for kanban view
+  const boardItems = await db.feedback.findMany({
     where: {
       projectId: { in: projectIds },
       stage: { in: ['pondering', 'asking', 'working', 'completed'] },
@@ -677,7 +666,7 @@ async function BoardTab({ userId }: { userId: string }) {
     take: 500,
   });
 
-  const serialized = items.map((item) => ({
+  const serializedBoard = boardItems.map((item) => ({
     id: item.id,
     projectName: item.project.name,
     type: item.type,
@@ -690,17 +679,7 @@ async function BoardTab({ userId }: { userId: string }) {
     createdAt: item.createdAt.toISOString(),
   }));
 
-  // Get unique members for filter
-  const allMembers = await db.projectMember.findMany({
-    where: { projectId: { in: projectIds } },
-    include: { user: { select: { id: true, email: true, name: true } } },
-  });
-  const seenIds = new Set<string>();
-  const users = allMembers
-    .filter((m) => { if (seenIds.has(m.userId)) return false; seenIds.add(m.userId); return true; })
-    .map((m) => ({ id: m.user.id, name: m.user.name || m.user.email }));
-
-  return <KanbanContent items={serialized} users={users} />;
+  return <ActivityContent items={serialized} users={users} boardItems={serializedBoard} />;
 }
 
 async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'asking' | 'working' | 'completed' }) {

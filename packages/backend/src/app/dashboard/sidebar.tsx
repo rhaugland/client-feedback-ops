@@ -45,17 +45,6 @@ const insightsItems: NavLink[] = [
     ),
   },
   {
-    key: 'board',
-    label: 'Board',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="1" y="2" width="4" height="12" rx="1" stroke="currentColor" strokeWidth="1.3" />
-        <rect x="6" y="2" width="4" height="8" rx="1" stroke="currentColor" strokeWidth="1.3" />
-        <rect x="11" y="2" width="4" height="10" rx="1" stroke="currentColor" strokeWidth="1.3" />
-      </svg>
-    ),
-  },
-  {
     key: 'client',
     label: 'Client Portals',
     icon: (
