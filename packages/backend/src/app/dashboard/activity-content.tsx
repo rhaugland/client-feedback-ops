@@ -107,9 +107,7 @@ export function ActivityContent({
   const [filterUser, setFilterUser] = useState<string>('all');
 
   // Board state
-  const [boardItems, setBoardItems] = useState(initialBoardItems);
-  const [movingId, setMovingId] = useState<string | null>(null);
-  const [dragItemId, setDragItemId] = useState<string | null>(null);
+  const [boardItems] = useState(initialBoardItems);
 
   // Timeline filtering
   const filtered = initialItems.filter((item) => {
@@ -152,43 +150,6 @@ export function ActivityContent({
     }
     return true;
   });
-
-  async function moveStage(itemId: string, newStage: string) {
-    setMovingId(itemId);
-    try {
-      const res = await fetch('/api/v1/stage', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
-      });
-      if (res.ok) {
-        setBoardItems((prev) => prev.map((i) => i.id === itemId ? { ...i, stage: newStage } : i));
-      }
-    } finally {
-      setMovingId(null);
-    }
-  }
-
-  function handleDragStart(e: React.DragEvent, itemId: string) {
-    e.dataTransfer.setData('text/plain', itemId);
-    setDragItemId(itemId);
-  }
-
-  function handleDragOver(e: React.DragEvent) {
-    e.preventDefault();
-  }
-
-  function handleDrop(e: React.DragEvent, stage: string) {
-    e.preventDefault();
-    const itemId = e.dataTransfer.getData('text/plain');
-    setDragItemId(null);
-    if (itemId) {
-      const item = boardItems.find((i) => i.id === itemId);
-      if (item && item.stage !== stage) {
-        moveStage(itemId, stage);
-      }
-    }
-  }
 
   return (
     <>
@@ -239,7 +200,7 @@ export function ActivityContent({
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           {view === 'timeline'
             ? 'A timeline of everything that happens across your projects.'
-            : 'Drag items between stages or use the move buttons.'}
+            : 'See where every claimed item stands across your team.'}
         </p>
       </div>
 
@@ -376,8 +337,6 @@ export function ActivityContent({
             return (
               <div
                 key={stage}
-                onDragOver={handleDragOver}
-                onDrop={(e) => handleDrop(e, stage)}
                 className="flex flex-col rounded-xl"
                 style={{
                   background: colors.bg,
@@ -407,24 +366,19 @@ export function ActivityContent({
                       className="flex items-center justify-center flex-1 rounded-lg"
                       style={{ border: '2px dashed ' + colors.border, minHeight: 80, opacity: 0.5 }}
                     >
-                      <span className="text-[11px]" style={{ color: colors.text }}>Drop items here</span>
+                      <span className="text-[11px]" style={{ color: colors.text }}>No items</span>
                     </div>
                   )}
                   {stageItems.map((item) => {
                     const preview = item.responses.primary.slice(0, 100) + (item.responses.primary.length > 100 ? '...' : '');
-                    const otherStages = boardStages.filter((s) => s !== stage);
 
                     return (
                       <div
                         key={item.id}
-                        draggable
-                        onDragStart={(e) => handleDragStart(e, item.id)}
-                        className="rounded-lg p-3 transition-all"
+                        className="rounded-lg p-3"
                         style={{
                           background: '#fff',
                           border: '1px solid var(--border)',
-                          cursor: movingId === item.id ? 'wait' : 'grab',
-                          opacity: movingId === item.id ? 0.5 : dragItemId === item.id ? 0.4 : 1,
                           boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
                         }}
                       >
@@ -472,25 +426,6 @@ export function ActivityContent({
                           )}
                         </div>
 
-                        <div className="flex gap-1 mt-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
-                          {otherStages.map((s) => (
-                            <button
-                              key={s}
-                              onClick={() => moveStage(item.id, s)}
-                              disabled={movingId === item.id}
-                              className="text-[9px] font-medium px-1.5 py-0.5 rounded transition-all flex-1"
-                              style={{
-                                background: 'none',
-                                border: `1px solid ${stageColors[s].border}`,
-                                color: stageColors[s].text,
-                                cursor: movingId === item.id ? 'wait' : 'pointer',
-                                opacity: movingId === item.id ? 0.4 : 1,
-                              }}
-                            >
-                              {stageLabels[s]}
-                            </button>
-                          ))}
-                        </div>
                       </div>
                     );
                   })}
