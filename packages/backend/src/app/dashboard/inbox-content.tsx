@@ -284,7 +284,6 @@ export function InboxContent({
   const [myLocalStages, setMyLocalStages] = useState<Record<string, string>>({});
   const [myStageMenuId, setMyStageMenuId] = useState<string | null>(null);
   const [myChangingStage, setMyChangingStage] = useState<string | null>(null);
-  const [mySelectedId, setMySelectedId] = useState<string | null>(null);
   const [myCommentText, setMyCommentText] = useState('');
   const [mySendingComment, setMySendingComment] = useState(false);
   const [myLocalComments, setMyLocalComments] = useState<Record<string, MyItem['comments']>>({});
@@ -333,7 +332,7 @@ export function InboxContent({
     cluster: null as { count: number } | null,
   }));
 
-  const mySelected = myItemsWithStage.find((i) => i.id === mySelectedId) || null;
+  const mySelected = myItemsWithStage.find((i) => i.id === myCommentsOpenId) || null;
   const myAllComments = mySelected
     ? myLocalComments[mySelected.id] || mySelected.comments
     : [];
@@ -435,7 +434,6 @@ export function InboxContent({
       ) : (
         <div className="flex flex-col gap-3">
           {myItemsWithStage.map((item) => {
-            const isExpanded = mySelectedId === item.id;
             const comments = myLocalComments[item.id] || item.comments;
             const internalComments = comments.filter((c) => !c.visibleToSubmitter);
             const commentCount = internalComments.length;
@@ -449,17 +447,8 @@ export function InboxContent({
                 className="card overflow-hidden"
                 style={{ borderLeft: `3px solid ${typeColor}` }}
               >
-                {/* Card header */}
-                <button
-                  onClick={() => {
-                    setMySelectedId(isExpanded ? null : item.id);
-                    setMyCommentText('');
-                    setMyEmailSent(false);
-                    setMyPendingImageUrl(null);
-                  }}
-                  className="w-full text-left p-5"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-                >
+                {/* Card content */}
+                <div className="p-5">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
                       {item.projectName}
@@ -481,28 +470,9 @@ export function InboxContent({
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: getStageInfo(effectiveStage).bg, color: getStageInfo(effectiveStage).color, border: `1px solid ${getStageInfo(effectiveStage).color}30` }}>
                       {getStageInfo(effectiveStage).label}
                     </span>
-
-                    {commentCount > 0 && !isExpanded && (
-                      <span
-                        className="flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full"
-                        style={{ background: 'var(--border)', color: 'var(--text-muted)' }}
-                      >
-                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                          <path d="M1 1.5h8v5H4l-3 2V1.5z" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        {commentCount}
-                      </span>
-                    )}
-
                     <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
                       {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </span>
-                    <svg
-                      width="12" height="12" viewBox="0 0 12 12" fill="none"
-                      style={{ transform: isExpanded ? 'rotate(180deg)' : '', transition: 'transform 0.15s', flexShrink: 0 }}
-                    >
-                      <path d="M3 4.5L6 7.5L9 4.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
                   </div>
                   <p className="text-sm mb-1" style={{ whiteSpace: 'pre-wrap' }}>{item.responses.primary}</p>
                   {item.subscriptions[0]?.email && (
@@ -519,30 +489,32 @@ export function InboxContent({
                       ))}
                     </div>
                   )}
+                </div>
+
+                {/* Comments toggle — always visible at card bottom */}
+                <button
+                  onClick={() => {
+                    const opening = myCommentsOpenId !== item.id;
+                    setMyCommentsOpenId(opening ? item.id : null);
+                    if (opening) { setMyCommentText(''); setMyEmailSent(false); setMyPendingImageUrl(null); }
+                  }}
+                  className="w-full flex items-center gap-2 px-5 py-3"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', borderTop: '1px solid var(--border)' }}
+                >
+                  <span className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                    Comments{commentCount > 0 ? ` (${commentCount})` : ''}
+                  </span>
+                  <svg
+                    width="10" height="10" viewBox="0 0 10 10" fill="none"
+                    style={{ transform: myCommentsOpenId === item.id ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}
+                  >
+                    <path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </button>
 
-                {/* Expanded section */}
-                {isExpanded && (
+                {myCommentsOpenId === item.id && (
                   <div style={{ borderTop: '1px solid var(--border)' }}>
-                    {/* Comments toggle */}
-                    <button
-                      onClick={() => setMyCommentsOpenId(myCommentsOpenId === item.id ? null : item.id)}
-                      className="w-full flex items-center gap-2 px-5 py-3"
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', borderBottom: myCommentsOpenId === item.id ? '1px solid var(--border)' : 'none' }}
-                    >
-                      <span className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                        Comments{commentCount > 0 ? ` (${commentCount})` : ''}
-                      </span>
-                      <svg
-                        width="10" height="10" viewBox="0 0 10 10" fill="none"
-                        style={{ transform: myCommentsOpenId === item.id ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}
-                      >
-                        <path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-
-                    {myCommentsOpenId === item.id && (
-                      <>
+                    <>
                         {/* Internal comments thread */}
                         {internalComments.length > 0 && (
                           <div className="px-5 pt-4 flex flex-col gap-3">
@@ -578,7 +550,7 @@ export function InboxContent({
                           onDragLeave={() => setMyDragOver(false)}
                           onDrop={handleMyDrop}
                         >
-                          {myEmailSent && mySelectedId === item.id && (
+                          {myEmailSent && myCommentsOpenId === item.id && (
                             <div className="flex items-center gap-1.5 mb-2">
                               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                                 <circle cx="6" cy="6" r="5" stroke="var(--accent)" strokeWidth="1.2" />
@@ -695,26 +667,25 @@ export function InboxContent({
                             </span>
                           )}
                         </div>
-                      </>
-                    )}
-
-                    {/* Move to another stage */}
-                    <div className="px-5 py-3 flex items-center gap-2" style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg) 50%, transparent)' }}>
-                      <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Move to:</span>
-                      {stageOptions.map((s) => (
-                        <button
-                          key={s.key}
-                          onClick={() => changeMyStage(item.id, s.key)}
-                          disabled={myChangingStage === item.id}
-                          className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all"
-                          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: myChangingStage === item.id ? 0.5 : 1 }}
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
+                    </>
                   </div>
                 )}
+
+                {/* Move to another stage — always visible */}
+                <div className="px-5 py-3 flex items-center gap-2" style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg) 50%, transparent)' }}>
+                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Move to:</span>
+                  {stageOptions.map((s) => (
+                    <button
+                      key={s.key}
+                      onClick={() => changeMyStage(item.id, s.key)}
+                      disabled={myChangingStage === item.id}
+                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all"
+                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: myChangingStage === item.id ? 0.5 : 1 }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             );
           })}
