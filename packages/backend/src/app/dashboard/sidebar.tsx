@@ -282,6 +282,17 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
         {(collapsed || stageOpen) && (
           <>
+            {renderLink({
+              key: 'board',
+              label: 'Board',
+              icon: (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="1" y="2" width="4" height="12" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                  <rect x="6" y="2" width="4" height="8" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                  <rect x="11" y="2" width="4" height="10" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                </svg>
+              ),
+            })}
             {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, ponderingCount)}
             {stageLink('stage-asking', 'Asking', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H6l-4 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 6.5h6M5 8.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" /></svg>, askingCount)}
             {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, workingCount)}
