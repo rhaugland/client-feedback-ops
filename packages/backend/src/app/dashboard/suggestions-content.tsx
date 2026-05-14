@@ -22,13 +22,13 @@ interface Suggestion {
 }
 
 const priorityStyles = {
-  high: { bg: '#FEE2E2', color: '#DC2626', border: '#DC2626', label: 'High' },
+  high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High' },
   medium: { bg: '#FEF3E2', color: '#B8860B', border: '#B8860B', label: 'Medium' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Low' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
+  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
   ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
   feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
   question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
@@ -255,7 +255,7 @@ function ItemCard({ item }: { item: LinkedItem }) {
           <span
             className="w-5 h-5 rounded-full flex items-center justify-center"
             style={{
-              background: item.hasReply ? '#E8F5F2' : '#FEE2E2',
+              background: item.hasReply ? '#E8F5F2' : '#FAEDEB',
               fontSize: 10,
             }}
           >

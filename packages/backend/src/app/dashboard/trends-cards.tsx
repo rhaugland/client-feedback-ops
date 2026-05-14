@@ -31,7 +31,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 const categoryColors: Record<string, string> = {
-  bug: '#DC2626',
+  bug: '#C07A6E',
   ux_issue: '#B8860B',
   feature_request: '#4338CA',
   question: '#7C3AED',
@@ -148,7 +148,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
   const pct = Math.round(((current - previous) / previous) * 100);
   const up = pct >= 0;
   return (
-    <span className="text-xs font-medium" style={{ color: up ? '#1A7F6D' : '#DC2626' }}>
+    <span className="text-xs font-medium" style={{ color: up ? '#1A7F6D' : '#C07A6E' }}>
       {up ? '\u2191' : '\u2193'} {Math.abs(pct)}% vs last week
     </span>
   );
@@ -260,7 +260,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
               <p className="text-xs font-medium uppercase tracking-wide mb-1" style={{ color: 'var(--text-muted)' }}>
                 Bug Tracker
               </p>
-              <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: data.openBugs > 0 ? '#DC2626' : 'var(--text)' }}>
+              <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: data.openBugs > 0 ? '#C07A6E' : 'var(--text)' }}>
                 {data.openBugs} open
               </p>
             </div>
@@ -353,7 +353,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>votes</span>
             </div>
             <div className="flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide mb-1" style={{ color: '#DC2626' }}>
+              <p className="text-xs font-medium uppercase tracking-wide mb-1" style={{ color: '#C07A6E' }}>
                 Needs Action
               </p>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text)' }}>

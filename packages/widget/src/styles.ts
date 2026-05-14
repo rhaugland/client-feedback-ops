@@ -150,5 +150,26 @@ export function buildStyles(theme: ThemeConfig): string {
       font-size: 15px; font-weight: 600; text-align: center;
       margin-bottom: 10px;
     }
+    .tc-tab-bar {
+      display: flex; gap: 0; margin-top: 14px;
+      border-bottom: 2px solid #eee;
+    }
+    .tc-tab-btn {
+      flex: 1; padding: 8px 4px; font-size: 12px; font-weight: 600;
+      background: none; border: none; cursor: pointer;
+      font-family: ${theme.fontFamily}; color: #999;
+      border-bottom: 2px solid transparent; margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tc-tab-btn:hover { color: ${theme.textColor}; }
+    .tc-tab-btn.active {
+      color: ${theme.accentColor};
+      border-bottom-color: ${theme.accentColor};
+    }
+    .tc-tab-content { margin-top: 12px; }
+    .tc-tab-question {
+      font-size: 13px; font-weight: 500; color: ${theme.textColor};
+      margin-bottom: 8px;
+    }
   `;
 }

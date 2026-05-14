@@ -58,20 +58,20 @@ export function SecretKeySection({ projectId, hasSecret }: { projectId: string; 
           <button
             onClick={() => setConfirmRegen(true)}
             className="text-xs font-medium px-2.5 py-1 rounded"
-            style={{ color: '#DC2626', background: '#FEE2E2' }}
+            style={{ color: '#C07A6E', background: '#FAEDEB' }}
           >
             Regenerate secret key
           </button>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="text-xs" style={{ color: '#DC2626' }}>
+            <span className="text-xs" style={{ color: '#C07A6E' }}>
               This will invalidate the current key. Are you sure?
             </span>
             <button
               onClick={regenerate}
               disabled={loading}
               className="text-xs font-medium px-2.5 py-1 rounded"
-              style={{ color: '#fff', background: '#DC2626', opacity: loading ? 0.5 : 1 }}
+              style={{ color: '#fff', background: '#C07A6E', opacity: loading ? 0.5 : 1 }}
             >
               {loading ? 'Regenerating...' : 'Yes, regenerate'}
             </button>
@@ -223,7 +223,7 @@ export function AllowedOriginsSection({
       </form>
 
       {error && (
-        <p className="text-xs mt-1.5" style={{ color: '#DC2626' }}>{error}</p>
+        <p className="text-xs mt-1.5" style={{ color: '#C07A6E' }}>{error}</p>
       )}
 
       {origins.length === 0 && (

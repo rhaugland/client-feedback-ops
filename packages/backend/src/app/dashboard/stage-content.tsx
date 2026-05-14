@@ -172,7 +172,7 @@ export function StageContent({
             const comments = localComments[item.id] || item.comments;
             const internalComments = comments.filter((c) => !c.visibleToSubmitter);
             const commentCount = internalComments.length;
-            const typeColor = item.type === 'support' ? '#D97706' : item.type === 'alert' ? '#DC2626' : 'var(--accent)';
+            const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'alert' ? '#C07A6E' : 'var(--accent)';
 
             return (
               <div
@@ -195,7 +195,7 @@ export function StageContent({
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
                       {item.projectName}
                     </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'alert' ? '#FEE2E2' : item.type === 'support' ? '#FEF3C7' : '#F3F4F6', color: item.type === 'alert' ? '#DC2626' : item.type === 'support' ? '#D97706' : '#6B7280' }}>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'alert' ? '#FAEDEB' : item.type === 'support' ? '#F0F4F9' : '#F3F4F6', color: item.type === 'alert' ? '#C07A6E' : item.type === 'support' ? '#6B8FBF' : '#6B7280' }}>
                       {item.type === 'alert' ? 'Cost Alert' : item.type === 'support' ? 'Support' : 'Feedback'}
                     </span>
                     {item.category && item.type === 'feedback' && (
@@ -204,7 +204,7 @@ export function StageContent({
                       </span>
                     )}
                     {item.supportCategory && item.type === 'support' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#FEF3C7', color: '#D97706' }}>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0F4F9', color: '#6B8FBF' }}>
                         {item.supportCategory}
                       </span>
                     )}
@@ -237,7 +237,7 @@ export function StageContent({
                       <path d="M3 4.5L6 7.5L9 4.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
-                  <p className="text-sm mb-1">{item.responses.primary}</p>
+                  <p className="text-sm mb-1" style={{ whiteSpace: 'pre-wrap' }}>{item.responses.primary}</p>
                   {item.subscriptions[0]?.email && (
                     <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       From: {item.subscriptions[0].name || item.subscriptions[0].email}
@@ -277,7 +277,7 @@ export function StageContent({
                                 <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{timeAgo(c.createdAt)}</span>
                               </div>
                               {c.body && c.body !== '(image)' && (
-                                <p className="text-[12px] leading-relaxed">{c.body}</p>
+                                <p className="text-[12px] leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
                               )}
                               {c.imageUrl && (
                                 <a href={c.imageUrl} target="_blank" rel="noopener noreferrer" className="block mt-1.5">
@@ -326,7 +326,7 @@ export function StageContent({
                           <button
                             onClick={() => setPendingImageUrl(null)}
                             className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
-                            style={{ background: '#DC2626', border: 'none', cursor: 'pointer', lineHeight: 1 }}
+                            style={{ background: '#C07A6E', border: 'none', cursor: 'pointer', lineHeight: 1 }}
                           >
                             &times;
                           </button>

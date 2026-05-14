@@ -42,7 +42,8 @@ export async function POST(req: Request) {
   const VALID_SUPPORT_CATEGORIES = ['who', 'what', 'where', 'when', 'why', 'how'] as const;
   type SupportCategory = typeof VALID_SUPPORT_CATEGORIES[number];
 
-  const type: 'feedback' | 'support' = body.type === 'support' ? 'support' : 'feedback';
+  const VALID_TYPES = ['feedback', 'support', 'fanmail'] as const;
+  const type = VALID_TYPES.includes(body.type) ? body.type : 'feedback';
 
   if (type === 'support') {
     if (!body.supportCategory || !VALID_SUPPORT_CATEGORIES.includes(body.supportCategory)) {

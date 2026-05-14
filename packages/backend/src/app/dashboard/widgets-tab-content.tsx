@@ -11,7 +11,7 @@ interface WidgetProject {
   apiKeySecret: string | null;
   widgetShape: string;
   widgetColors: { accent: string; bg: string; text: string };
-  widgetModes: { feedback: boolean; support: boolean; client: boolean };
+  widgetModes: { feedback: boolean; support: boolean; fanmail: boolean; client: boolean };
   feedbackCount: number;
 }
 
@@ -32,7 +32,7 @@ export function WidgetsTabContent({
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Widgets
+          Install Widgets
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           Set up and integrate Two Cents into your projects.
@@ -104,8 +104,8 @@ export function WidgetsTabContent({
                     <span
                       className="text-xs font-medium px-2.5 py-1 rounded-full"
                       style={{
-                        background: isActive ? '#DCFCE7' : '#FEF3C7',
-                        color: isActive ? '#166534' : '#92400E',
+                        background: isActive ? '#DCFCE7' : '#F0F4F9',
+                        color: isActive ? '#166534' : '#6B8FBF',
                       }}
                     >
                       {isActive ? 'Active' : 'Not installed'}

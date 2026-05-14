@@ -40,7 +40,7 @@ interface BoardItem {
 const actionLabels: Record<string, { label: string; icon: string; color: string; bg: string }> = {
   claimed: { label: 'Claimed', icon: '\u2193', color: '#1A7F6D', bg: '#E6F5F0' },
   stage_changed: { label: 'Moved', icon: '\u2192', color: '#6B7280', bg: '#F3F4F6' },
-  dismissed: { label: 'Dismissed', icon: '\u2713', color: '#DC2626', bg: '#FEE2E2' },
+  dismissed: { label: 'Dismissed', icon: '\u2713', color: '#C07A6E', bg: '#FAEDEB' },
 };
 
 const stageLabels: Record<string, string> = {
@@ -54,9 +54,9 @@ const stageLabels: Record<string, string> = {
 const boardStages = ['pondering', 'asking', 'working', 'completed'] as const;
 const stageColors: Record<string, { border: string; bg: string; text: string }> = {
   pondering: { border: '#D1D5DB', bg: '#F9FAFB', text: '#6B7280' },
-  asking: { border: '#93C5FD', bg: '#EFF6FF', text: '#1E40AF' },
-  working: { border: '#FCD34D', bg: '#FFFBEB', text: '#92400E' },
-  completed: { border: '#6EE7B7', bg: '#ECFDF5', text: '#065F46' },
+  asking: { border: '#93C5FD', bg: '#F0F4F9', text: '#1E40AF' },
+  working: { border: '#FCD34D', bg: '#FDF6F0', text: '#92400E' },
+  completed: { border: '#6EE7B7', bg: '#F0F5F2', text: '#065F46' },
 };
 
 function timeAgo(dateStr: string): string {
@@ -389,8 +389,8 @@ export function ActivityContent({
                           <span
                             className="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
                             style={{
-                              background: item.type === 'support' ? '#FEF3C7' : '#F3F4F6',
-                              color: item.type === 'support' ? '#D97706' : '#6B7280',
+                              background: item.type === 'support' ? '#F0F4F9' : '#F3F4F6',
+                              color: item.type === 'support' ? '#6B8FBF' : '#6B7280',
                             }}
                           >
                             {item.type === 'support' ? 'Support' : 'Feedback'}

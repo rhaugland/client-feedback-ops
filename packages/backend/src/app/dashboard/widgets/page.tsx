@@ -18,7 +18,7 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
       <div>
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Widgets
+            Install Widgets
           </h1>
         </div>
         <div className="card p-12 text-center">
@@ -62,8 +62,8 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
     widgetShape: (m.project.widgetShape as string) || 'pill',
     widgetColors: (m.project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' },
     widgetModes: (() => {
-      const raw = (m.project.widgetModes as { feedback?: boolean; support?: boolean; client?: boolean }) || {};
-      return { feedback: raw.feedback !== false, support: raw.support !== false, client: raw.client === true };
+      const raw = (m.project.widgetModes as { feedback?: boolean; support?: boolean; fanmail?: boolean; client?: boolean }) || {};
+      return { feedback: raw.feedback !== false, support: raw.support !== false, fanmail: raw.fanmail !== false, client: raw.client === true };
     })(),
     feedbackCount: countMap[m.project.id] || 0,
   }));

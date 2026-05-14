@@ -303,7 +303,7 @@ export function MembersContent({
                     <button
                       onClick={() => handleRemove(member.id)}
                       className="text-xs font-medium px-3 py-1.5 rounded-lg"
-                      style={{ background: '#FEE2E2', border: 'none', cursor: 'pointer', color: '#DC2626' }}
+                      style={{ background: '#FAEDEB', border: 'none', cursor: 'pointer', color: '#C07A6E' }}
                     >
                       Remove
                     </button>

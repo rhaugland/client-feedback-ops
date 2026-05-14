@@ -193,7 +193,7 @@ export function OnboardingContent({ stages, responses, stats }: { stages: Stage[
                 <button
                   onClick={() => removeStage(idx)}
                   className="text-xs"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#C07A6E' }}
                 >
                   Remove
                 </button>
@@ -264,7 +264,7 @@ export function OnboardingContent({ stages, responses, stats }: { stages: Stage[
                         <button
                           onClick={() => removeOption(idx, optIdx)}
                           className="text-xs px-2 py-1"
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#C07A6E' }}
                         >
                           x
                         </button>

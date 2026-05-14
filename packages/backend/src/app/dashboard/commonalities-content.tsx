@@ -31,12 +31,12 @@ const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}',
 
 const insightStyles = {
   strength: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', icon: '\u{1F4AA}', label: 'Strength' },
-  weakness: { bg: '#FEE2E2', color: '#DC2626', border: '#DC2626', icon: '\u26A0\uFE0F', label: 'Weakness' },
+  weakness: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', icon: '\u26A0\uFE0F', label: 'Weakness' },
   opportunity: { bg: '#E0E7FF', color: '#4338CA', border: '#4338CA', icon: '\u{1F4A1}', label: 'Opportunity' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
+  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
   ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
   feature_request: { label: 'Feature', bg: '#E0E7FF', color: '#4338CA' },
   question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },

@@ -104,7 +104,7 @@ export function TasksContent({ tasks: initialTasks, projects, members, userId }:
   }
 
   const statusOptions = [
-    { key: 'assigned', label: 'Assigned', bg: '#FEF3C7', color: '#92400E' },
+    { key: 'assigned', label: 'Assigned', bg: '#F0F4F9', color: '#6B8FBF' },
     { key: 'in_progress', label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
     { key: 'done', label: 'Completed', bg: '#DCFCE7', color: '#166534' },
   ];

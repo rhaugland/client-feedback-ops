@@ -43,7 +43,7 @@ interface AlertConfig {
 const typeLabels: Record<string, { label: string; color: string; bg: string }> = {
   ai_inference: { label: 'AI Inference', color: '#7C3AED', bg: '#EDE9FE' },
   api: { label: '3rd Party API', color: '#0369A1', bg: '#E0F2FE' },
-  hosting: { label: 'Hosting', color: '#B45309', bg: '#FEF3C7' },
+  hosting: { label: 'Hosting', color: '#6B8FBF', bg: '#F0F4F9' },
 };
 
 function formatCost(cost: number): string {
@@ -86,6 +86,14 @@ export function CostsContent({
   const [formUnits, setFormUnits] = useState('');
   const [formUnitLabel, setFormUnitLabel] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Receipts state
+  const [showReceipts, setShowReceipts] = useState(false);
+  const [receiptProject, setReceiptProject] = useState(projects[0]?.id || '');
+  const [receiptMonth, setReceiptMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
 
   // Alert management state
   const [alerts, setAlerts] = useState<AlertConfig[]>(initialAlerts);
@@ -330,7 +338,7 @@ export function CostsContent({
         <button
           onClick={() => setShowAlerts(!showAlerts)}
           className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
-          style={{ background: showAlerts ? '#DC2626' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
+          style={{ background: showAlerts ? '#C07A6E' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
         >
           <span style={{ fontSize: '10px', transform: showAlerts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
           Alerts ({alerts.length})
@@ -360,14 +368,14 @@ export function CostsContent({
                     <div className="flex-1 min-w-0">
                       <span className="text-[13px] font-medium">{a.name}</span>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: '#FEE2E2', color: '#DC2626' }}>
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: '#FAEDEB', color: '#C07A6E' }}>
                           {a.scope === 'provider' ? `Provider: ${a.provider}` : a.scope === 'project' ? 'Project total' : 'Per entry'}
                         </span>
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                           Threshold: ${a.threshold.toFixed(2)}
                         </span>
                         {a.lastTriggeredAt && (
-                          <span className="text-[10px]" style={{ color: '#DC2626' }}>
+                          <span className="text-[10px]" style={{ color: '#C07A6E' }}>
                             Last triggered: {new Date(a.lastTriggeredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                           </span>
                         )}
@@ -484,6 +492,28 @@ export function CostsContent({
               </button>
             )}
           </div>
+        )}
+      </div>
+
+      {/* Receipts */}
+      <div className="mb-6">
+        <button
+          onClick={() => setShowReceipts(!showReceipts)}
+          className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
+          style={{ background: showReceipts ? '#7C3AED' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showReceipts ? '#fff' : 'var(--foreground)' }}
+        >
+          <span style={{ fontSize: '10px', transform: showReceipts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
+          Receipts
+        </button>
+        {showReceipts && (
+          <ReceiptSection
+            entries={entries}
+            projects={projects}
+            receiptProject={receiptProject}
+            setReceiptProject={setReceiptProject}
+            receiptMonth={receiptMonth}
+            setReceiptMonth={setReceiptMonth}
+          />
         )}
       </div>
 
@@ -689,6 +719,275 @@ export function CostsContent({
             </span>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+const MARKUP = 0.15;
+
+function ReceiptSection({
+  entries,
+  projects,
+  receiptProject,
+  setReceiptProject,
+  receiptMonth,
+  setReceiptMonth,
+}: {
+  entries: CostEntry[];
+  projects: Project[];
+  receiptProject: string;
+  setReceiptProject: (v: string) => void;
+  receiptMonth: string;
+  setReceiptMonth: (v: string) => void;
+}) {
+  const [year, month] = receiptMonth.split('-').map(Number);
+  const monthStart = new Date(year, month - 1, 1);
+  const monthEnd = new Date(year, month, 0, 23, 59, 59);
+  const projectName = projects.find((p) => p.id === receiptProject)?.name || '';
+
+  const monthLabel = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const receiptEntries = entries.filter((e) => {
+    if (e.projectId !== receiptProject) return false;
+    const d = new Date(e.createdAt);
+    return d >= monthStart && d <= monthEnd;
+  });
+
+  // Group by provider + type
+  const grouped: Record<string, { provider: string; type: string; cost: number; count: number }> = {};
+  for (const e of receiptEntries) {
+    const key = `${e.provider}::${e.type}`;
+    if (!grouped[key]) grouped[key] = { provider: e.provider, type: e.type, cost: 0, count: 0 };
+    grouped[key].cost += e.cost;
+    grouped[key].count += 1;
+  }
+  const lineItems = Object.values(grouped).sort((a, b) => b.cost - a.cost);
+
+  const subtotal = receiptEntries.reduce((s, e) => s + e.cost, 0);
+  const markup = subtotal * MARKUP;
+  const total = subtotal + markup;
+
+  // Available months from entries
+  const availableMonths = [...new Set(entries.map((e) => {
+    const d = new Date(e.createdAt);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }))].sort().reverse();
+  if (!availableMonths.includes(receiptMonth)) {
+    availableMonths.unshift(receiptMonth);
+  }
+
+  function downloadCSV() {
+    const rows = [
+      ['Receipt', '', '', ''],
+      ['Client', projectName, '', ''],
+      ['Period', monthLabel, '', ''],
+      ['', '', '', ''],
+      ['Provider', 'Type', 'Entries', 'Cost'],
+      ...lineItems.map((li) => [
+        li.provider,
+        (typeLabels[li.type] || { label: li.type }).label,
+        String(li.count),
+        `$${li.cost.toFixed(4)}`,
+      ]),
+      ['', '', '', ''],
+      ['', '', 'Subtotal', `$${subtotal.toFixed(2)}`],
+      ['', '', 'Markup (15%)', `$${markup.toFixed(2)}`],
+      ['', '', 'Total Due', `$${total.toFixed(2)}`],
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `receipt-${projectName.replace(/\s+/g, '-').toLowerCase()}-${receiptMonth}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function printPDF() {
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html>
+<html><head><title>Receipt - ${projectName} - ${monthLabel}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; color: #2D2A26; padding: 48px; max-width: 640px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 2px solid #EDE9E4; }
+  .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 13px; color: #8A8580; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 24px; font-size: 13px; }
+  .meta-label { color: #8A8580; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: #8A8580; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 2px solid #EDE9E4; }
+  th:last-child { text-align: right; }
+  td { font-size: 13px; padding: 10px 12px; border-bottom: 1px solid #F0EDE8; }
+  td:last-child { text-align: right; font-weight: 600; }
+  .totals { border-top: 2px solid #EDE9E4; padding-top: 12px; }
+  .total-row { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; }
+  .total-row.final { font-size: 16px; font-weight: 700; background: #F3F0FA; border-radius: 8px; padding: 12px; margin-top: 8px; color: #7C3AED; }
+  .footer { text-align: center; margin-top: 40px; font-size: 11px; color: #B0ACA7; }
+  @media print { body { padding: 24px; } }
+</style></head><body>
+<div class="header">
+  <h1>Receipt</h1>
+  <p>Two Cents Cost Report</p>
+</div>
+<div class="meta">
+  <div><div class="meta-label">Client</div><div style="font-weight:600">${projectName}</div></div>
+  <div style="text-align:center"><div class="meta-label">Period</div><div style="font-weight:600">${monthLabel}</div></div>
+  <div style="text-align:right"><div class="meta-label">Generated</div><div style="font-weight:600">${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div></div>
+</div>
+<table>
+  <thead><tr><th>Provider</th><th>Type</th><th>Entries</th><th>Cost</th></tr></thead>
+  <tbody>
+    ${lineItems.map((li) => `<tr><td>${li.provider}</td><td>${(typeLabels[li.type] || { label: li.type }).label}</td><td>${li.count}</td><td>$${li.cost.toFixed(4)}</td></tr>`).join('')}
+    ${lineItems.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:#8A8580;padding:24px">No entries this period</td></tr>' : ''}
+  </tbody>
+</table>
+<div class="totals">
+  <div class="total-row"><span>Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
+  <div class="total-row"><span>Markup (15%)</span><span>$${markup.toFixed(2)}</span></div>
+  <div class="total-row final"><span>Total Due</span><span>$${total.toFixed(2)}</span></div>
+</div>
+<div class="footer">Generated by Two Cents</div>
+</body></html>`);
+    win.document.close();
+    setTimeout(() => win.print(), 300);
+  }
+
+  return (
+    <div className="card mt-2 p-5" style={{ borderRadius: '12px' }}>
+      {/* Controls */}
+      <div className="flex items-center gap-3 mb-4 flex-wrap">
+        <div>
+          <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Client</label>
+          <select
+            value={receiptProject}
+            onChange={(e) => setReceiptProject(e.target.value)}
+            className="text-[12px] rounded-lg px-2.5 py-1.5"
+            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+          >
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Month</label>
+          <select
+            value={receiptMonth}
+            onChange={(e) => setReceiptMonth(e.target.value)}
+            className="text-[12px] rounded-lg px-2.5 py-1.5"
+            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+          >
+            {availableMonths.map((m) => {
+              const [y, mo] = m.split('-').map(Number);
+              const label = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+              return <option key={m} value={m}>{label}</option>;
+            })}
+          </select>
+        </div>
+        <div className="ml-auto flex gap-2" style={{ alignSelf: 'flex-end' }}>
+          <button
+            onClick={printPDF}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
+            style={{ background: '#7C3AED', color: '#fff', border: 'none', cursor: 'pointer' }}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M3 1h6v3H3zM1 4h10v5H9v2H3v-2H1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" />
+            </svg>
+            Share PDF
+          </button>
+          <button
+            onClick={downloadCSV}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
+            style={{ background: 'var(--card-bg, #FAF8F5)', color: 'var(--foreground)', border: '1px solid var(--border)', cursor: 'pointer' }}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M6 1v7M3 6l3 3 3-3M2 10h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Download CSV
+          </button>
+        </div>
+      </div>
+
+      {/* Receipt preview */}
+      <div className="rounded-lg p-5" style={{ background: '#fff', border: '1px solid var(--border)' }}>
+        {/* Receipt header */}
+        <div className="text-center mb-4 pb-3" style={{ borderBottom: '2px dashed var(--border)' }}>
+          <h3 className="text-lg font-bold" style={{ fontFamily: 'var(--font-heading)' }}>Receipt</h3>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Two Cents Cost Report</p>
+        </div>
+
+        <div className="flex justify-between mb-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--text-muted)' }}>Client</p>
+            <p className="text-[13px] font-semibold">{projectName}</p>
+          </div>
+          <div className="text-center">
+            <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--text-muted)' }}>Period</p>
+            <p className="text-[13px] font-semibold">{monthLabel}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--text-muted)' }}>Generated</p>
+            <p className="text-[13px] font-semibold">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+          </div>
+        </div>
+
+        {/* Line items */}
+        <table className="w-full text-left mb-3" style={{ borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ borderBottom: '2px solid var(--border)' }}>
+              <th className="text-[10px] uppercase tracking-wider font-semibold px-2 py-2" style={{ color: 'var(--text-muted)' }}>Provider</th>
+              <th className="text-[10px] uppercase tracking-wider font-semibold px-2 py-2" style={{ color: 'var(--text-muted)' }}>Type</th>
+              <th className="text-[10px] uppercase tracking-wider font-semibold px-2 py-2 text-center" style={{ color: 'var(--text-muted)' }}>Entries</th>
+              <th className="text-[10px] uppercase tracking-wider font-semibold px-2 py-2 text-right" style={{ color: 'var(--text-muted)' }}>Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lineItems.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="text-center py-8 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  No entries this period
+                </td>
+              </tr>
+            ) : (
+              lineItems.map((li, i) => {
+                const t = typeLabels[li.type] || { label: li.type, color: '#666', bg: '#f0f0f0' };
+                return (
+                  <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td className="text-[12px] font-medium px-2 py-2.5">{li.provider}</td>
+                    <td className="px-2 py-2.5">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: t.bg, color: t.color }}>
+                        {t.label}
+                      </span>
+                    </td>
+                    <td className="text-[12px] px-2 py-2.5 text-center" style={{ color: 'var(--text-muted)' }}>{li.count}</td>
+                    <td className="text-[12px] font-semibold px-2 py-2.5 text-right">{formatCost(li.cost)}</td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+
+        {/* Totals */}
+        <div className="pt-3" style={{ borderTop: '2px dashed var(--border)' }}>
+          <div className="flex justify-between px-2 py-1.5">
+            <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Subtotal</span>
+            <span className="text-[12px] font-medium">${subtotal.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between px-2 py-1.5">
+            <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Markup (15%)</span>
+            <span className="text-[12px] font-medium">${markup.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between px-3 py-2.5 mt-1.5 rounded-lg" style={{ background: '#F3F0FA' }}>
+            <span className="text-[14px] font-bold" style={{ color: '#7C3AED' }}>Total Due</span>
+            <span className="text-[14px] font-bold" style={{ color: '#7C3AED' }}>${total.toFixed(2)}</span>
+          </div>
+        </div>
       </div>
     </div>
   );

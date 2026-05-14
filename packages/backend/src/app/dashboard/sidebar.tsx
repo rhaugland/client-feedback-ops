@@ -85,6 +85,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   const [collapsed, setCollapsed] = useState(false);
   const [stageOpen, setStageOpen] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(true);
+  const [connectivityOpen, setConnectivityOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
 
   function toggleSidebarProject(id: string) {
@@ -114,9 +115,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? item.label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? 'var(--accent)' : 'var(--text-muted)',
-          background: isActive ? 'var(--accent-light)' : 'transparent',
-          borderLeft: isActive ? '3px solid var(--accent)' : '3px solid transparent',
+          color: isActive ? '#7C3AED' : 'var(--text-muted)',
+          background: isActive ? '#F0EBFF' : 'transparent',
+          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -135,9 +136,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? 'var(--accent)' : 'var(--text-muted)',
-          background: isActive ? 'var(--accent-light)' : 'transparent',
-          borderLeft: isActive ? '3px solid var(--accent)' : '3px solid transparent',
+          color: isActive ? '#7C3AED' : 'var(--text-muted)',
+          background: isActive ? '#F0EBFF' : 'transparent',
+          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -184,9 +185,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? 'var(--accent)' : 'var(--text-muted)',
-          background: isActive ? 'var(--accent-light)' : 'transparent',
-          borderLeft: isActive ? '3px solid var(--accent)' : '3px solid transparent',
+          color: isActive ? '#7C3AED' : 'var(--text-muted)',
+          background: isActive ? '#F0EBFF' : 'transparent',
+          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -212,8 +213,8 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
       {/* Collapse toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="flex items-center justify-center mx-2 mb-1 py-1.5 rounded-lg transition-all"
-        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+        className="flex items-center justify-end px-3 mb-1 py-1.5 rounded-lg transition-all"
+        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', width: '100%' }}
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -226,16 +227,16 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
       </button>
 
       <nav className="flex flex-col gap-0.5 px-2 flex-1" style={{ overflowY: 'auto' }}>
-        {/* Inbox — top of nav */}
+        {/* Inbox */}
         <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0', marginBottom: 2 }}>
           <a
             href="/dashboard"
             title={collapsed ? 'Inbox' : undefined}
             className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
             style={{
-              color: currentTab === 'inbox' ? 'var(--accent)' : 'var(--text-muted)',
-              background: currentTab === 'inbox' ? 'var(--accent-light)' : 'transparent',
-              borderLeft: currentTab === 'inbox' ? '3px solid var(--accent)' : '3px solid transparent',
+              color: currentTab === 'inbox' ? '#7C3AED' : 'var(--text-muted)',
+              background: currentTab === 'inbox' ? '#F0EBFF' : 'transparent',
+              borderLeft: currentTab === 'inbox' ? '3px solid #7C3AED' : '3px solid transparent',
               justifyContent: collapsed ? 'center' : undefined,
             }}
           >
@@ -323,21 +324,43 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
           )}
         </div>
 
+        {/* Connectivity */}
+        <div style={{ marginTop: 4 }}>
+          <SectionHeader label="Connectivity" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
+          {(collapsed || connectivityOpen) && (
+            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
+              {bottomLink(
+                '/dashboard/widgets', pathname === '/dashboard/widgets',
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
+                'Install Widgets',
+              )}
+              <span
+                title={collapsed ? 'Slack (coming soon)' : undefined}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium"
+                style={{
+                  color: 'var(--text-muted)',
+                  opacity: 0.4,
+                  cursor: 'default',
+                  borderLeft: '3px solid transparent',
+                  justifyContent: collapsed ? 'center' : undefined,
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {!collapsed && <span className="flex-1">Slack</span>}
+                {!collapsed && (
+                  <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
+                    Soon
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+
       </nav>
 
-      {/* Bottom links */}
-      <div className="flex flex-col gap-0.5 px-2 pt-3 mt-auto" style={{ borderTop: '1px solid var(--border)' }}>
-        {bottomLink(
-          '/dashboard/widgets', pathname === '/dashboard/widgets',
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="1.5" y="9" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="9" y="9" width="5.5" height="5.5" rx="1" stroke="currentColor" strokeWidth="1.3" /></svg>,
-          'Widgets',
-        )}
-        {bottomLink(
-          '/dashboard/members', pathname === '/dashboard/members',
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" /><path d="M1.5 14.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="11" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" /><path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
-          'Members',
-        )}
-      </div>
     </aside>
   );
 }

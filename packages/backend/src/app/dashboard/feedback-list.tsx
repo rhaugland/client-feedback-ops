@@ -68,7 +68,7 @@ const feedbackStatusColors: Record<string, { bg: string; color: string }> = {
   waiting: { bg: '#FEF3E2', color: '#B8860B' },
   in_dev: { bg: '#E8F5F2', color: '#1A7F6D' },
   shipped: { bg: '#DBEAFE', color: '#1D4ED8' },
-  delete: { bg: '#FEE2E2', color: '#DC2626' },
+  delete: { bg: '#FAEDEB', color: '#C07A6E' },
 };
 
 // Support statuses
@@ -84,7 +84,7 @@ const supportStatusColors: Record<string, { bg: string; color: string }> = {
 };
 
 const categoryStyles: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
+  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
   ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
   feature_request: { label: 'Feature Request', bg: '#F0EBFF', color: '#7C3AED' },
   question: { label: 'Question', bg: '#EDE9FE', color: '#6D28D9' },
@@ -305,7 +305,7 @@ export function FeedbackList({ initialFeedback, type = 'feedback', members = [] 
                   </button>
                   <span
                     className="text-sm font-semibold tabular-nums"
-                    style={{ color: fb.votes > 0 ? 'var(--accent)' : fb.votes < 0 ? '#DC2626' : 'var(--text-muted)' }}
+                    style={{ color: fb.votes > 0 ? 'var(--accent)' : fb.votes < 0 ? '#C07A6E' : 'var(--text-muted)' }}
                   >
                     {fb.votes}
                   </span>
@@ -313,7 +313,7 @@ export function FeedbackList({ initialFeedback, type = 'feedback', members = [] 
                     onClick={() => vote(fb.id, 'down')}
                     className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
                     style={{ color: 'var(--text-muted)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#FEE2E2')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#FAEDEB')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                   >
                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -591,7 +591,7 @@ function OwnerPill({ id, owner, onChange, members }: { id: string; owner: string
               <button
                 onClick={() => handleSelect('')}
                 className="w-full text-left text-xs px-3 py-2 flex items-center gap-2"
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#C07A6E' }}
               >
                 Unassign
               </button>
@@ -892,7 +892,7 @@ function InsightsPanel({ title, badge, insights }: {
   badge: { label: string; bg: string; color: string };
   insights: { icon: string; text: string; priority: 'high' | 'medium' | 'low' }[];
 }) {
-  const priorityBorder = { high: '#DC2626', medium: '#B8860B', low: 'var(--accent)' };
+  const priorityBorder = { high: '#C07A6E', medium: '#B8860B', low: 'var(--accent)' };
   const sorted = [...insights].sort((a, b) => {
     const order = { high: 0, medium: 1, low: 2 };
     return order[a.priority] - order[b.priority];

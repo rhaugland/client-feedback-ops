@@ -93,7 +93,7 @@ export function ReplyForm({ token }: ReplyFormProps) {
         }}
       />
       {error && (
-        <p className="text-sm" style={{ color: '#DC2626' }}>
+        <p className="text-sm" style={{ color: '#C07A6E' }}>
           {error}
         </p>
       )}

@@ -19,6 +19,12 @@ export async function POST(req: NextRequest) {
     data.completedStageAt = null;
   }
 
+  // Set owner to claiming user if not already set
+  const existing = await db.feedback.findUnique({ where: { id: feedbackId }, select: { owner: true } });
+  if (!existing?.owner) {
+    data.owner = session.userId;
+  }
+
   const feedback = await db.feedback.findUnique({
     where: { id: feedbackId },
     select: { projectId: true, stage: true, type: true, responses: true },

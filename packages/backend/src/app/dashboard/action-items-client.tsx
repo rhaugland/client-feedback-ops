@@ -29,7 +29,7 @@ interface ProjectData {
 }
 
 const priorityStyles: Record<string, { bg: string; color: string; border: string; label: string }> = {
-  high: { bg: '#FEE2E2', color: '#DC2626', border: '#DC2626', label: 'High Impact' },
+  high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High Impact' },
   medium: { bg: '#FEF3E2', color: '#B8860B', border: '#B8860B', label: 'Medium Impact' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Quick Win' },
 };
@@ -251,7 +251,7 @@ function ActionCard({ action, showProject, onDone, onAIBuild, building }: Action
                 {item.type === 'feedback' ? (
                   <span className="text-sm leading-none flex-shrink-0">{sentimentEmojis[item.sentiment] || ''}</span>
                 ) : (
-                  <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 text-[8px] font-bold" style={{ background: item.hasReply ? '#E8F5F2' : '#FEE2E2', color: item.hasReply ? '#1A7F6D' : '#DC2626' }}>
+                  <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 text-[8px] font-bold" style={{ background: item.hasReply ? '#E8F5F2' : '#FAEDEB', color: item.hasReply ? '#1A7F6D' : '#C07A6E' }}>
                     {item.hasReply ? '\u2713' : '!'}
                   </span>
                 )}

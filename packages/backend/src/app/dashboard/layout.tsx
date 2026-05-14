@@ -4,7 +4,6 @@ import Script from 'next/script';
 import { Suspense } from 'react';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { BrandLogoWrapper } from './brand-logo-wrapper';
 import { LogoutButton } from './logout-button';
 import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
@@ -25,7 +24,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const selectedProjectId = cookieStore.get('tc_project')?.value || projects[0]?.id || '';
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
-  const logoUrl = selectedProject?.logoUrl || null;
   const brandColors = (selectedProject?.brandColors as { primary: string; secondary: string; bg?: string; text?: string } | null) || null;
 
   const brandStyle = brandColors ? {
@@ -39,16 +37,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Get inbox counts for sidebar badge
   const projectIds = projects.map((p) => p.id);
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
-  const [feedbackCount, supportCount, ponderingCount, askingCount, workingCount, completedCount, alertCount] = await Promise.all([
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped } }),
+  const unread = { readAt: null };
+  const [feedbackCount, supportCount, fanmailCount, ponderingCount, askingCount, workingCount, completedCount, alertCount] = await Promise.all([
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'asking' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
     db.costAlertEvent.count({ where: { projectId: { in: projectIds }, readAt: null } }),
   ]);
-  const inboxCount = feedbackCount + supportCount + alertCount;
+  const inboxCount = feedbackCount + supportCount + fanmailCount + alertCount;
 
   // Get average sentiment per project for header indicator
   const sentimentByProject = await db.feedback.groupBy({
@@ -71,6 +71,41 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ? Math.round(projectSentiments.reduce((s, p) => s + p.avg * p.count, 0) / totalCount * 10) / 10
     : 0;
 
+  // 14-day daily sentiment trend per project
+  const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const dailySentiments = await db.$queryRaw<{ projectId: string; day: Date; avg: number }[]>`
+    SELECT "projectId", DATE_TRUNC('day', "createdAt") as day, AVG("sentiment") as avg
+    FROM "Feedback"
+    WHERE "projectId" = ANY(${projectIds})
+      AND "type" = 'feedback'
+      AND "sentiment" > 0
+      AND "createdAt" >= ${trendStart}
+    GROUP BY "projectId", DATE_TRUNC('day', "createdAt")
+    ORDER BY day ASC
+  `;
+
+  // Build trend arrays per project
+  const trendsByProject: Record<string, number[]> = {};
+  for (const row of dailySentiments) {
+    if (!trendsByProject[row.projectId]) trendsByProject[row.projectId] = [];
+    trendsByProject[row.projectId].push(Math.round(Number(row.avg) * 10) / 10);
+  }
+
+  // Overall trend: average all projects per day
+  const dayMap: Record<string, { sum: number; count: number }> = {};
+  for (const row of dailySentiments) {
+    const key = new Date(row.day).toISOString().slice(0, 10);
+    if (!dayMap[key]) dayMap[key] = { sum: 0, count: 0 };
+    dayMap[key].sum += Number(row.avg);
+    dayMap[key].count += 1;
+  }
+  const overallTrend = Object.keys(dayMap).sort().map((k) => Math.round((dayMap[k].sum / dayMap[k].count) * 10) / 10);
+
+  const projectSentimentsWithTrend = projectSentiments.map((p) => ({
+    ...p,
+    trend: trendsByProject[p.id] || [],
+  }));
+
   return (
     <div className="flex flex-col min-h-screen" style={{ background: 'var(--bg)', ...brandStyle }}>
       {/* Slim top bar */}
@@ -83,7 +118,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       >
         <div className="px-5 py-3 flex items-center gap-4">
           <div className="flex items-center gap-3">
-            {logoUrl && <BrandLogoWrapper logoUrl={logoUrl} />}
             <a
               href="/dashboard"
               className="text-lg font-bold tracking-tight no-underline"
@@ -93,7 +127,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </a>
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <SentimentIndicator overallAvg={overallAvg} projects={projectSentiments} />
+            <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
+            <a
+              href="/dashboard/members"
+              title="Members"
+              className="flex items-center justify-center rounded-lg transition-all no-underline"
+              style={{ color: 'var(--text-muted)', padding: 6 }}
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M1.5 14.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                <circle cx="11" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+            </a>
             <DarkModeToggle />
             <LogoutButton />
           </div>

@@ -8,36 +8,72 @@ interface PortalProject {
   apiKeyPublic: string;
 }
 
+interface StagedItem {
+  id: string;
+  projectId: string;
+  projectName: string;
+  type: string;
+  category: string | null;
+  supportCategory: string | null;
+  responses: { primary: string };
+  votes: number;
+  stage: string;
+  tags: string[];
+  completedStageAt: string | null;
+  createdAt: string;
+}
+
+const STAGES = [
+  { key: 'pondering', label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
+  { key: 'asking', label: 'Asking', color: '#6B8FBF', bg: '#F0F4F9' },
+  { key: 'working', label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+  { key: 'completed', label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
+] as const;
+
+function timeAgo(dateStr: string): string {
+  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d`;
+  return `${Math.floor(days / 30)}mo`;
+}
+
 export function ClientPortalContent({
   projects,
   appUrl,
-  viewStats = {},
+  items = [],
 }: {
   projects: PortalProject[];
   appUrl: string;
-  viewStats?: Record<string, Record<string, { total: number; unique: number }>>;
+  items?: StagedItem[];
 }) {
   const [selectedId, setSelectedId] = useState(projects[0]?.id || '');
   const selected = projects.find((p) => p.id === selectedId) || projects[0];
 
   if (!selected) return null;
 
+  const projectItems = items.filter((i) => i.projectId === selected.id);
   const portalUrl = `${appUrl}/my/${selected.apiKeyPublic}`;
-  const roadmapUrl = `${appUrl}/roadmap/${selected.apiKeyPublic}`;
-  const changelogUrl = `${appUrl}/changelog/${selected.apiKeyPublic}`;
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Client Portals
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
+          Project Board
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Your users can track their submissions, see what&apos;s shipped, and vote on the roadmap — no login needed.
+          All staged items for your project at a glance.
         </p>
       </div>
 
-      {/* Project toggle */}
+      {/* Share link */}
+      <ShareLink url={portalUrl} />
+
+      {/* Project selector */}
       {projects.length > 1 && (
         <div className="flex gap-1 mb-6 p-1 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', width: 'fit-content' }}>
           {projects.map((p) => (
@@ -59,75 +95,114 @@ export function ClientPortalContent({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {([
-          { key: 'dashboard', label: 'My Dashboard', url: portalUrl, icon: '\u{1F4CB}' },
-          { key: 'roadmap', label: 'Public Roadmap', url: roadmapUrl, icon: '\u{1F5FA}\uFE0F' },
-          { key: 'changelog', label: 'Changelog', url: changelogUrl, icon: '\u{1F680}' },
-        ] as const).map((portal) => {
-          const stats = viewStats[selected.id]?.[portal.key] || { total: 0, unique: 0 };
+      {/* Stage columns */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {STAGES.map((stage) => {
+          const stageItems = projectItems.filter((i) => i.stage === stage.key);
           return (
-            <a
-              key={portal.key}
-              href={portal.url}
-              target="_blank"
-              rel="noopener"
-              className="card p-5 no-underline transition-all hover:shadow-md"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{portal.icon}</span>
-                  <h3 className="text-[13px] font-semibold">{portal.label}</h3>
-                </div>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ opacity: 0.3 }}>
-                  <path d="M4 1h9v9M13 1L5 9" stroke="var(--text-muted)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+            <div key={stage.key}>
+              {/* Column header */}
+              <div
+                className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg"
+                style={{ background: stage.bg }}
+              >
+                <div
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ background: stage.color }}
+                />
+                <span className="text-[13px] font-semibold" style={{ color: stage.color }}>
+                  {stage.label}
+                </span>
+                <span
+                  className="ml-auto text-[11px] font-bold px-1.5 py-0.5 rounded-full"
+                  style={{ background: stage.color, color: '#fff' }}
+                >
+                  {stageItems.length}
+                </span>
               </div>
-              <div className="flex items-end gap-4">
-                <div>
-                  <p className="text-2xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>
-                    {stats.total}
+
+              {/* Items */}
+              <div className="flex flex-col gap-2">
+                {stageItems.length === 0 && (
+                  <p className="text-[12px] text-center py-6" style={{ color: 'var(--text-muted)' }}>
+                    No items
                   </p>
-                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    total views
-                  </p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold" style={{ color: 'var(--accent)' }}>
-                    {stats.unique}
-                  </p>
-                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    unique visitors
-                  </p>
-                </div>
+                )}
+                {stageItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="card p-3 transition-all hover:shadow-sm"
+                    style={{ borderLeft: `3px solid ${stage.color}` }}
+                  >
+                    <p className="text-[13px] font-medium mb-1.5 leading-snug" style={{ color: 'var(--text)' }}>
+                      {(item.responses.primary || '').slice(0, 120)}
+                      {(item.responses.primary || '').length > 120 ? '...' : ''}
+                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                        style={{
+                          background: item.type === 'feedback' ? '#F0EBFF' : '#F0F4F9',
+                          color: item.type === 'feedback' ? '#7C3AED' : '#92400E',
+                        }}
+                      >
+                        {item.type}
+                      </span>
+                      {item.category && (
+                        <span
+                          className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                          style={{ background: '#F0EBFF', color: '#7C3AED' }}
+                        >
+                          {item.category}
+                        </span>
+                      )}
+                      {item.votes > 0 && (
+                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                          {item.votes} vote{item.votes !== 1 ? 's' : ''}
+                        </span>
+                      )}
+                      <span className="ml-auto text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                        {timeAgo(item.createdAt)}
+                      </span>
+                    </div>
+                    {item.tags.length > 0 && (
+                      <div className="flex gap-1 mt-1.5 flex-wrap">
+                        {item.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="text-[9px] px-1.5 py-0.5 rounded"
+                            style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-            </a>
+            </div>
           );
         })}
       </div>
 
-      <div className="card p-5">
-        <h3 className="text-sm font-semibold mb-3">Share with your users</h3>
-        <div className="flex flex-col gap-3">
-          <ShareLink label="My Dashboard" url={portalUrl} />
-          <ShareLink label="Public Roadmap" url={roadmapUrl} />
-          <ShareLink label="Changelog" url={changelogUrl} />
-        </div>
-      </div>
-
-      <p className="text-xs mt-4 text-center" style={{ color: 'var(--text-muted)' }}>
-        When users click &ldquo;Your Dashboard&rdquo; in the widget, they&apos;re taken to the My Dashboard page.
-      </p>
+      {projectItems.length === 0 && (
+        <p className="text-sm text-center mt-8" style={{ color: 'var(--text-muted)' }}>
+          No staged items yet. Move items from your inbox to start tracking them here.
+        </p>
+      )}
     </>
   );
 }
 
-function ShareLink({ label, url }: { label: string; url: string }) {
+function ShareLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div>
-      <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-muted)' }}>{label}</label>
+    <div className="card p-4 mb-6">
+      <label className="text-xs font-semibold mb-2 block" style={{ color: 'var(--text-muted)' }}>
+        Share this link with your clients — they will see exactly what you see below
+      </label>
       <div className="flex items-center gap-2">
         <code className="text-xs flex-1 p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
           {url}

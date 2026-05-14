@@ -45,6 +45,7 @@ export default async function MyDashboardPage({
             responses: true,
             votes: true,
             status: true,
+            stage: true,
             type: true,
             createdAt: true,
           },
@@ -60,32 +61,43 @@ export default async function MyDashboardPage({
       changelogText: (sub.feedback.responses as any)?.changelog || null,
       votes: sub.feedback.votes,
       status: sub.feedback.status,
+      stage: sub.feedback.stage,
       type: sub.feedback.type,
       createdAt: sub.feedback.createdAt.toISOString(),
     }));
   }
 
-  // Recent shipped items for the changelog section
-  const recentShipped = await db.feedback.findMany({
+  // Fetch all staged items for this project (public board)
+  const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
+  const stagedItems = await db.feedback.findMany({
     where: {
       projectId: project.id,
-      type: 'feedback',
-      status: 'shipped',
+      stage: { in: ['pondering', 'asking', 'working', 'completed'] },
+      OR: [
+        { stage: { not: 'completed' } },
+        { stage: 'completed', completedStageAt: { gt: completedCutoff } },
+      ],
     },
     select: {
       id: true,
       category: true,
       responses: true,
+      votes: true,
+      stage: true,
+      type: true,
       createdAt: true,
     },
     orderBy: { createdAt: 'desc' },
-    take: 10,
+    take: 200,
   });
 
-  const changelog = recentShipped.map((item) => ({
+  const boardItems = stagedItems.map((item) => ({
     id: item.id,
     category: item.category,
-    text: (item.responses as any)?.changelog || (item.responses as any)?.primary || '',
+    text: (item.responses as any)?.primary || '',
+    votes: item.votes,
+    stage: item.stage!,
+    type: item.type,
     createdAt: item.createdAt.toISOString(),
   }));
 
@@ -105,7 +117,7 @@ export default async function MyDashboardPage({
           apiKey={key}
           email={email}
           userItems={userItems}
-          changelog={changelog}
+          boardItems={boardItems}
         />
       </body>
     </html>

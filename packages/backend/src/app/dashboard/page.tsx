@@ -135,6 +135,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
       })),
       tags: fb.tags.map((t) => t.tag.name),
       subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+      readAt: fb.readAt?.toISOString() || null,
       createdAt: fb.createdAt.toISOString(),
     }));
 
@@ -210,6 +211,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     })),
     tags: fb.tags.map((t) => t.tag.name),
     subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    readAt: fb.readAt?.toISOString() || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 
@@ -253,33 +255,43 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
 
   const projectIds = projects.map((p) => p.id);
 
-  // Fetch view stats per project per page
-  const views = await db.portalView.groupBy({
-    by: ['projectId', 'page'],
-    where: { projectId: { in: projectIds } },
-    _count: true,
+  // Fetch staged items for all projects
+  const stages = ['pondering', 'asking', 'working', 'completed'] as const;
+  const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
+
+  const allStagedItems = await db.feedback.findMany({
+    where: {
+      projectId: { in: projectIds },
+      stage: { in: [...stages] },
+      OR: [
+        { stage: { not: 'completed' } },
+        { stage: 'completed', completedStageAt: { gt: completedCutoff } },
+      ],
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      tags: { include: { tag: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 500,
   });
 
-  const uniqueViews = await db.$queryRaw<{ projectId: string; page: string; count: bigint }[]>`
-    SELECT "projectId", "page", COUNT(DISTINCT "visitorId") as count
-    FROM "PortalView"
-    WHERE "projectId" = ANY(${projectIds})
-    GROUP BY "projectId", "page"
-  `;
+  const serializedItems = allStagedItems.map((item) => ({
+    id: item.id,
+    projectId: item.project.id,
+    projectName: item.project.name,
+    type: item.type,
+    category: item.category,
+    supportCategory: item.supportCategory,
+    responses: item.responses as { primary: string },
+    votes: item.votes,
+    stage: item.stage!,
+    tags: item.tags.map((t) => t.tag.name),
+    completedStageAt: item.completedStageAt?.toISOString() || null,
+    createdAt: item.createdAt.toISOString(),
+  }));
 
-  const viewStats: Record<string, Record<string, { total: number; unique: number }>> = {};
-  for (const v of views) {
-    if (!viewStats[v.projectId]) viewStats[v.projectId] = {};
-    if (!viewStats[v.projectId][v.page]) viewStats[v.projectId][v.page] = { total: 0, unique: 0 };
-    viewStats[v.projectId][v.page].total = v._count;
-  }
-  for (const v of uniqueViews) {
-    if (!viewStats[v.projectId]) viewStats[v.projectId] = {};
-    if (!viewStats[v.projectId][v.page]) viewStats[v.projectId][v.page] = { total: 0, unique: 0 };
-    viewStats[v.projectId][v.page].unique = Number(v.count);
-  }
-
-  return <ClientPortalContent projects={projects} appUrl={appUrl} viewStats={viewStats} />;
+  return <ClientPortalContent projects={projects} appUrl={appUrl} items={serializedItems} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {
@@ -343,6 +355,7 @@ async function InboxTab({ userId }: { userId: string }) {
     })),
     tags: fb.tags.map((t) => t.tag.name),
     subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    readAt: fb.readAt?.toISOString() || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 
@@ -377,12 +390,56 @@ async function InboxTab({ userId }: { userId: string }) {
     comments: [],
     tags: [],
     subscriptions: [],
+    readAt: null,
     createdAt: e.createdAt.toISOString(),
   }));
 
   const membersWithProject = Object.entries(membersByProject).flatMap(([projectId, ms]) =>
     ms.map((m) => ({ ...m, projectId }))
   );
+
+  // Fetch items claimed by this user (have a stage and owner = userId)
+  const myItems = await db.feedback.findMany({
+    where: {
+      projectId: { in: projectIds },
+      owner: userId,
+      stage: { not: null },
+      OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
+      tags: { include: { tag: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const myItemsSerialized = myItems.map((fb) => ({
+    id: fb.id,
+    projectId: fb.project.id,
+    projectName: fb.project.name,
+    sentiment: fb.sentiment,
+    category: fb.category,
+    responses: fb.responses as { primary: string },
+    votes: fb.votes,
+    status: fb.status,
+    owner: fb.owner,
+    type: fb.type,
+    stage: fb.stage,
+    supportCategory: fb.supportCategory,
+    replyToken: fb.replyToken,
+    comments: fb.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    tags: fb.tags.map((t) => t.tag.name),
+    subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    createdAt: fb.createdAt.toISOString(),
+  }));
 
   return (
     <>
@@ -398,6 +455,8 @@ async function InboxTab({ userId }: { userId: string }) {
         projects={projects}
         items={[...serialized, ...serializedAlerts]}
         members={membersWithProject}
+        myItems={myItemsSerialized}
+        userId={userId}
       />
     </>
   );

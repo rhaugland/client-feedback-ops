@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 
 interface WidgetColors {
   accent: string;
@@ -11,6 +11,7 @@ interface WidgetColors {
 interface WidgetModes {
   feedback: boolean;
   support: boolean;
+  fanmail: boolean;
   client: boolean;
 }
 
@@ -179,6 +180,172 @@ function Toggle({ checked, onChange, label, desc }: { checked: boolean; onChange
   );
 }
 
+function extractColorsFromImage(img: HTMLImageElement): { accent: string; bg: string; text: string } {
+  const canvas = document.createElement('canvas');
+  const size = 64;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, size, size);
+  const data = ctx.getImageData(0, 0, size, size).data;
+
+  // Collect non-transparent, non-white, non-black pixels
+  const colorBuckets: Record<string, { r: number; g: number; b: number; count: number }> = {};
+  let bgR = 0, bgG = 0, bgB = 0, bgCount = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+    if (a < 128) continue; // skip transparent
+
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
+    // Very light pixels → background candidates
+    if (brightness > 220) {
+      bgR += r; bgG += g; bgB += b; bgCount++;
+      continue;
+    }
+
+    // Very dark pixels → skip for accent (but count for text)
+    if (brightness < 30) continue;
+
+    // Quantize to 32-step buckets for grouping similar colors
+    const qr = Math.round(r / 32) * 32;
+    const qg = Math.round(g / 32) * 32;
+    const qb = Math.round(b / 32) * 32;
+    const key = `${qr},${qg},${qb}`;
+
+    if (!colorBuckets[key]) colorBuckets[key] = { r: 0, g: 0, b: 0, count: 0 };
+    colorBuckets[key].r += r;
+    colorBuckets[key].g += g;
+    colorBuckets[key].b += b;
+    colorBuckets[key].count++;
+  }
+
+  // Find dominant color (most frequent bucket)
+  const sorted = Object.values(colorBuckets).sort((a, b) => b.count - a.count);
+  const dominant = sorted[0];
+
+  const accent = dominant
+    ? `#${[dominant.r / dominant.count, dominant.g / dominant.count, dominant.b / dominant.count]
+        .map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`
+    : '#7C3AED';
+
+  const bg = bgCount > 10
+    ? `#${[bgR / bgCount, bgG / bgCount, bgB / bgCount]
+        .map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`
+    : '#ffffff';
+
+  // Determine text color based on bg brightness
+  const bgBrightness = bgCount > 0
+    ? ((bgR / bgCount) * 299 + (bgG / bgCount) * 587 + (bgB / bgCount) * 114) / 1000
+    : 255;
+  const text = bgBrightness > 128 ? '#1a1a1a' : '#ffffff';
+
+  return { accent, bg, text };
+}
+
+function LogoDropZone({
+  onExtract,
+  logoPreview,
+  setLogoPreview,
+}: {
+  onExtract: (colors: { accent: string; bg: string; text: string }, logoDataUrl: string) => void;
+  logoPreview: string | null;
+  setLogoPreview: (v: string | null) => void;
+}) {
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const processFile = useCallback((file: File) => {
+    if (!file.type.startsWith('image/')) return;
+    if (file.size > 2 * 1024 * 1024) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setLogoPreview(dataUrl);
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const colors = extractColorsFromImage(img);
+        onExtract(colors, dataUrl);
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  }, [onExtract, setLogoPreview]);
+
+  return (
+    <div
+      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const file = e.dataTransfer.files[0];
+        if (file) processFile(file);
+      }}
+      onClick={() => inputRef.current?.click()}
+      className="rounded-lg cursor-pointer transition-all text-center"
+      style={{
+        border: `2px dashed ${dragging ? '#7C3AED' : 'var(--border)'}`,
+        background: dragging ? '#F5F3FF' : logoPreview ? 'var(--bg)' : 'transparent',
+        padding: logoPreview ? 12 : 20,
+      }}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) processFile(file);
+        }}
+      />
+      {logoPreview ? (
+        <div className="flex items-center gap-3">
+          <img
+            src={logoPreview}
+            alt="Logo"
+            style={{ height: 36, maxWidth: 120, objectFit: 'contain', borderRadius: 4 }}
+          />
+          <div className="flex-1 text-left">
+            <p className="text-[11px] font-medium" style={{ color: 'var(--text)' }}>Logo uploaded</p>
+            <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Colors extracted. Drop a new logo to replace.</p>
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setLogoPreview(null);
+            }}
+            className="text-[10px] px-2 py-1 rounded"
+            style={{ background: 'none', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
+          >
+            Remove
+          </button>
+        </div>
+      ) : (
+        <>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ margin: '0 auto 6px', opacity: 0.4 }}>
+            <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="8.5" cy="8.5" r="2" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M3 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <p className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
+            Drop your logo here
+          </p>
+          <p className="text-[10px]" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
+            We'll extract your brand colors automatically
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 type Framework = 'html' | 'react' | 'nextjs';
 
 function FrameworkTabs({ active, onChange }: { active: Framework; onChange: (f: Framework) => void }) {
@@ -223,6 +390,7 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<'success' | 'waiting' | null>(null);
   const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   const hasChanges = shape !== project.widgetShape
     || colors.accent !== project.widgetColors.accent
@@ -230,12 +398,13 @@ export function WidgetContent({ project, appUrl }: { project: WidgetProject; app
     || colors.text !== project.widgetColors.text
     || modes.feedback !== project.widgetModes.feedback
     || modes.support !== project.widgetModes.support
+    || modes.fanmail !== (project.widgetModes as any).fanmail
     || modes.client !== project.widgetModes.client;
 
   function setMode(key: keyof WidgetModes, value: boolean) {
-    // Prevent disabling all — at least one of feedback/support must be on
+    // Prevent disabling all — at least one of feedback/support/fanmail must be on
     if (!value && key !== 'client') {
-      const remaining = ['feedback', 'support'].filter((k) => k !== key) as (keyof WidgetModes)[];
+      const remaining = ['feedback', 'support', 'fanmail'].filter((k) => k !== key) as (keyof WidgetModes)[];
       if (!remaining.some((k) => modes[k])) return;
     }
     setModes({ ...modes, [key]: value });
@@ -548,7 +717,7 @@ export default function Layout({ children }) {
         )}
       </section>
 
-      {/* ── Step 2: Verify ── */}
+      {/* ── Step 2: API Keys ── */}
       <section className="mb-10">
         <div className="flex items-center gap-3 mb-4">
           <div
@@ -556,6 +725,41 @@ export default function Layout({ children }) {
             style={{ background: 'var(--accent)', color: '#fff' }}
           >
             2
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
+              Your API Keys
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Use these keys to connect your app. The public key goes in the widget snippet, the secret key is for server-side API calls.
+            </p>
+          </div>
+        </div>
+
+        <div className="card p-5 flex flex-col gap-4">
+          <div>
+            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+              Public Key
+            </label>
+            <CopyBlock code={project.apiKeyPublic} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+              Secret Key
+            </label>
+            <CopyBlock code={project.apiKeySecret} />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Step 3: Verify ── */}
+      <section className="mb-10">
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
+            style={{ background: 'var(--accent)', color: '#fff' }}
+          >
+            3
           </div>
           <div>
             <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
@@ -611,14 +815,14 @@ export default function Layout({ children }) {
         </div>
       </section>
 
-      {/* ── Step 3: Customize ── */}
+      {/* ── Step 4: Customize ── */}
       <section className="mb-10">
         <div className="flex items-center gap-3 mb-4">
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
             style={{ background: 'var(--accent)', color: '#fff' }}
           >
-            3
+            4
           </div>
           <div>
             <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
@@ -631,21 +835,27 @@ export default function Layout({ children }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Widget modes */}
+          {/* Widget tabs */}
           <div className="card p-5">
-            <h3 className="text-sm font-semibold mb-3">Widget Modes</h3>
+            <h3 className="text-sm font-semibold mb-3">Widget Tabs</h3>
             <div className="flex flex-col gap-2">
               <Toggle
                 checked={modes.feedback}
                 onChange={(v) => setMode('feedback', v)}
                 label="Feedback"
-                desc="Users share thoughts and ideas"
+                desc="What's broken?"
               />
               <Toggle
                 checked={modes.support}
                 onChange={(v) => setMode('support', v)}
                 label="Support"
-                desc="Users request help"
+                desc="What do you need help understanding?"
+              />
+              <Toggle
+                checked={modes.fanmail}
+                onChange={(v) => setMode('fanmail', v)}
+                label="Fan Mail"
+                desc="Send us some love"
               />
               <Toggle
                 checked={modes.client}
@@ -654,11 +864,6 @@ export default function Layout({ children }) {
                 desc="Users see updates & ticket status"
               />
             </div>
-            <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
-              {modes.client
-                ? 'Client Portal lets users see shipped updates and track support tickets.'
-                : 'Enable Client Portal so users can see updates and track support tickets.'}
-            </p>
           </div>
 
           {/* Shape selector */}
@@ -690,6 +895,23 @@ export default function Layout({ children }) {
           <div className="card p-5">
             <h3 className="text-sm font-semibold mb-3">Widget Colors</h3>
             <div className="flex flex-col gap-4">
+              <LogoDropZone
+                logoPreview={logoPreview}
+                setLogoPreview={setLogoPreview}
+                onExtract={(extracted, logoDataUrl) => {
+                  setColors(extracted);
+                  // Also upload logo to branding endpoint
+                  const form = new FormData();
+                  fetch(logoDataUrl)
+                    .then((r) => r.blob())
+                    .then((blob) => {
+                      form.append('logo', blob, 'logo.png');
+                      form.append('colors', JSON.stringify({ primary: extracted.accent, bg: extracted.bg, text: extracted.text }));
+                      fetch('/api/v1/projects/branding', { method: 'POST', body: form });
+                    });
+                }}
+              />
+
               <ColorInput label="Accent" value={colors.accent} onChange={(v) => setColors({ ...colors, accent: v })} />
               <ColorInput label="Background" value={colors.bg} onChange={(v) => setColors({ ...colors, bg: v })} />
               <ColorInput label="Text" value={colors.text} onChange={(v) => setColors({ ...colors, text: v })} />
@@ -752,32 +974,6 @@ export default function Layout({ children }) {
         </p>
       </section>
 
-      {/* ── API Keys (collapsed) ── */}
-      <details className="mb-10">
-        <summary
-          className="text-sm font-medium cursor-pointer select-none flex items-center gap-2"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path d="M3 1.5L7 5L3 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          API Keys
-        </summary>
-        <div className="card p-5 flex flex-col gap-4 mt-3">
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-              Public Key
-            </label>
-            <CopyBlock code={project.apiKeyPublic} />
-          </div>
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-              Secret Key
-            </label>
-            <CopyBlock code={project.apiKeySecret} />
-          </div>
-        </div>
-      </details>
     </>
   );
 }

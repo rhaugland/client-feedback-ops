@@ -76,6 +76,7 @@ model Feedback {
   stage          String?       // "pondering" | "asking" | "working" | "completed"
   floatUntil     DateTime?     // legacy, unused
   completedStageAt DateTime?   // when moved to completed (auto-delete after 72h)
+  readAt         DateTime?     // when a team member first opened this item
   createdAt      DateTime      @default(now())
   project        Project       @relation(fields: [projectId], references: [id])
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])

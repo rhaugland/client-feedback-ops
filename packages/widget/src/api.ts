@@ -1,5 +1,5 @@
 export interface FeedbackPayload {
-  type?: 'feedback' | 'support';
+  type?: 'feedback' | 'support' | 'fanmail';
   supportCategory?: string;
   sentiment: number;
   responses: { primary: string; secondary?: string };
