@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface Project {
   id: string;
@@ -92,6 +93,32 @@ export function InboxContent({
     window.addEventListener('tc-project-filter', handleFilter);
     return () => window.removeEventListener('tc-project-filter', handleFilter);
   }, []);
+
+  // Poll for new items every 5 seconds via server component refresh
+  const router = useRouter();
+  const prevCountRef = useRef(items.length);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [router]);
+
+  // When items prop changes from server refresh, update dismissed/staged sets
+  useEffect(() => {
+    const currentIds = new Set(items.map((i) => i.id));
+    setDismissedIds((prev) => {
+      const next = new Set<string>();
+      prev.forEach((id) => { if (currentIds.has(id)) next.add(id); });
+      return next;
+    });
+    setStagedIds((prev) => {
+      const next = new Set<string>();
+      prev.forEach((id) => { if (currentIds.has(id)) next.add(id); });
+      return next;
+    });
+    prevCountRef.current = items.length;
+  }, [items]);
 
   const allItems = items;
 
