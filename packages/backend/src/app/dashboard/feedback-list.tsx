@@ -86,8 +86,8 @@ const supportStatusColors: Record<string, { bg: string; color: string }> = {
 const categoryStyles: Record<string, { label: string; bg: string; color: string }> = {
   bug: { label: 'Bug', bg: '#FEE2E2', color: '#DC2626' },
   ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
-  feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
-  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+  feature_request: { label: 'Feature Request', bg: '#F0EBFF', color: '#7C3AED' },
+  question: { label: 'Question', bg: '#EDE9FE', color: '#6D28D9' },
 };
 
 export interface MemberOption {

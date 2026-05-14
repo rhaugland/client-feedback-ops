@@ -320,7 +320,7 @@ export function InboxContent({
                       {item.type === 'feedback' && item.category && (
                         <span
                           className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                          style={{ background: '#F0EBFF', color: '#7C3AED' }}
                         >
                           {item.category}
                         </span>

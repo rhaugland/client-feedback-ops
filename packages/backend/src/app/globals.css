@@ -160,8 +160,8 @@ input::placeholder {
   font-weight: 500;
   padding: 0.125rem 0.5rem;
   border-radius: 9999px;
-  background: var(--accent-light);
-  color: var(--accent);
+  background: #F0EBFF;
+  color: #7C3AED;
   transition: background 0.15s ease;
 }
 
