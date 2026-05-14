@@ -289,6 +289,7 @@ export function InboxContent({
   const [mySendingComment, setMySendingComment] = useState(false);
   const [myLocalComments, setMyLocalComments] = useState<Record<string, MyItem['comments']>>({});
   const [myEmailSent, setMyEmailSent] = useState(false);
+  const [myCommentsOpenId, setMyCommentsOpenId] = useState<string | null>(null);
   const [myUploadingImage, setMyUploadingImage] = useState(false);
   const [myPendingImageUrl, setMyPendingImageUrl] = useState<string | null>(null);
   const [myDragOver, setMyDragOver] = useState(false);
@@ -523,158 +524,179 @@ export function InboxContent({
                 {/* Expanded section */}
                 {isExpanded && (
                   <div style={{ borderTop: '1px solid var(--border)' }}>
-                    {/* Internal comments thread */}
-                    {internalComments.length > 0 && (
-                      <div className="px-5 pt-4 flex flex-col gap-3">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
-                          Internal Notes ({internalComments.length})
-                        </span>
-                        {internalComments.map((c) => (
-                          <div key={c.id} className="flex gap-2">
-                            <div
-                              className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
-                              style={{ background: 'var(--accent)', color: '#fff' }}
-                            >
-                              {c.author?.[0]?.toUpperCase() || '?'}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-0.5">
-                                <span className="text-[11px] font-medium">{c.author}</span>
-                                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{timeAgo(c.createdAt)}</span>
+                    {/* Comments toggle */}
+                    <button
+                      onClick={() => setMyCommentsOpenId(myCommentsOpenId === item.id ? null : item.id)}
+                      className="w-full flex items-center gap-2 px-5 py-3"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', borderBottom: myCommentsOpenId === item.id ? '1px solid var(--border)' : 'none' }}
+                    >
+                      <span className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                        Comments{commentCount > 0 ? ` (${commentCount})` : ''}
+                      </span>
+                      <svg
+                        width="10" height="10" viewBox="0 0 10 10" fill="none"
+                        style={{ transform: myCommentsOpenId === item.id ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}
+                      >
+                        <path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+
+                    {myCommentsOpenId === item.id && (
+                      <>
+                        {/* Internal comments thread */}
+                        {internalComments.length > 0 && (
+                          <div className="px-5 pt-4 flex flex-col gap-3">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
+                              Internal Notes ({internalComments.length})
+                            </span>
+                            {internalComments.map((c) => (
+                              <div key={c.id} className="flex gap-2">
+                                <div
+                                  className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
+                                  style={{ background: 'var(--accent)', color: '#fff' }}
+                                >
+                                  {c.author?.[0]?.toUpperCase() || '?'}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 mb-0.5">
+                                    <span className="text-[11px] font-medium">{c.author}</span>
+                                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{timeAgo(c.createdAt)}</span>
+                                  </div>
+                                  {c.body && c.body !== '(image)' && (
+                                    <p className="text-[12px] leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
+                                  )}
+                                </div>
                               </div>
-                              {c.body && c.body !== '(image)' && (
-                                <p className="text-[12px] leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
-                              )}
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Comment input with drag-and-drop */}
+                        <div
+                          className="px-5 py-4"
+                          onDragOver={(e) => { e.preventDefault(); setMyDragOver(true); }}
+                          onDragLeave={() => setMyDragOver(false)}
+                          onDrop={handleMyDrop}
+                        >
+                          {myEmailSent && mySelectedId === item.id && (
+                            <div className="flex items-center gap-1.5 mb-2">
+                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                <circle cx="6" cy="6" r="5" stroke="var(--accent)" strokeWidth="1.2" />
+                                <path d="M3.5 6.5L5 8L8.5 4" stroke="var(--accent)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                              <span className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
+                                Note added
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Pending image preview */}
+                          {myPendingImageUrl && (
+                            <div className="relative inline-block mb-2">
+                              <img
+                                src={myPendingImageUrl}
+                                alt="Pending upload"
+                                className="rounded-lg"
+                                style={{ maxWidth: 200, maxHeight: 120, border: '1px solid var(--border)', objectFit: 'cover' }}
+                              />
+                              <button
+                                onClick={() => setMyPendingImageUrl(null)}
+                                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
+                                style={{ background: '#C07A6E', border: 'none', cursor: 'pointer', lineHeight: 1 }}
+                              >
+                                &times;
+                              </button>
+                            </div>
+                          )}
+
+                          <div
+                            className="flex gap-2 rounded-lg transition-all"
+                            style={{
+                              border: myDragOver ? '2px dashed var(--accent)' : 'none',
+                              padding: myDragOver ? 6 : 0,
+                              background: myDragOver ? 'var(--accent-light)' : 'transparent',
+                            }}
+                          >
+                            <textarea
+                              value={myCommentText}
+                              onChange={(e) => setMyCommentText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                                  e.preventDefault();
+                                  sendMyComment();
+                                }
+                              }}
+                              placeholder={myDragOver ? 'Drop image here...' : 'Add internal note... (Cmd+Enter)'}
+                              rows={2}
+                              className="flex-1 text-sm rounded-lg resize-none"
+                              style={{
+                                padding: '10px 12px',
+                                border: '1px solid var(--border)',
+                                background: 'var(--bg-card)',
+                                outline: 'none',
+                                fontFamily: 'inherit',
+                              }}
+                            />
+                            <div className="flex flex-col gap-1.5 self-end">
+                              {/* Image upload button */}
+                              <button
+                                onClick={() => myFileInputRef.current?.click()}
+                                disabled={myUploadingImage}
+                                title="Attach image"
+                                className="px-2.5 py-2 rounded-lg flex items-center justify-center"
+                                style={{
+                                  background: 'var(--bg)',
+                                  border: '1px solid var(--border)',
+                                  cursor: myUploadingImage ? 'wait' : 'pointer',
+                                  color: 'var(--text-muted)',
+                                  opacity: myUploadingImage ? 0.5 : 1,
+                                }}
+                              >
+                                {myUploadingImage ? (
+                                  <span className="text-[10px]">...</span>
+                                ) : (
+                                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                    <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                                    <circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" strokeWidth="1" />
+                                    <path d="M1.5 10l3-3 2 2 3-3 3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
+                                )}
+                              </button>
+                              <input
+                                ref={myFileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleMyFileSelect}
+                                style={{ display: 'none' }}
+                              />
+                              {/* Send button */}
+                              <button
+                                onClick={() => sendMyComment()}
+                                disabled={mySendingComment || (!myCommentText.trim() && !myPendingImageUrl)}
+                                className="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
+                                style={{
+                                  background: (myCommentText.trim() || myPendingImageUrl) ? 'var(--accent)' : '#ccc',
+                                  border: 'none',
+                                  cursor: (myCommentText.trim() || myPendingImageUrl) ? 'pointer' : 'default',
+                                  opacity: mySendingComment ? 0.5 : 1,
+                                }}
+                              >
+                                {mySendingComment ? '...' : (
+                                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                    <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
+                                  </svg>
+                                )}
+                              </button>
                             </div>
                           </div>
-                        ))}
-                      </div>
+                          {!myDragOver && (
+                            <span className="text-[10px] mt-1.5 block" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
+                              Drop an image or click the photo icon to attach
+                            </span>
+                          )}
+                        </div>
+                      </>
                     )}
-
-                    {/* Comment input with drag-and-drop */}
-                    <div
-                      className="px-5 py-4"
-                      onDragOver={(e) => { e.preventDefault(); setMyDragOver(true); }}
-                      onDragLeave={() => setMyDragOver(false)}
-                      onDrop={handleMyDrop}
-                    >
-                      {myEmailSent && mySelectedId === item.id && (
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <circle cx="6" cy="6" r="5" stroke="var(--accent)" strokeWidth="1.2" />
-                            <path d="M3.5 6.5L5 8L8.5 4" stroke="var(--accent)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                          <span className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
-                            Note added
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Pending image preview */}
-                      {myPendingImageUrl && (
-                        <div className="relative inline-block mb-2">
-                          <img
-                            src={myPendingImageUrl}
-                            alt="Pending upload"
-                            className="rounded-lg"
-                            style={{ maxWidth: 200, maxHeight: 120, border: '1px solid var(--border)', objectFit: 'cover' }}
-                          />
-                          <button
-                            onClick={() => setMyPendingImageUrl(null)}
-                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
-                            style={{ background: '#C07A6E', border: 'none', cursor: 'pointer', lineHeight: 1 }}
-                          >
-                            &times;
-                          </button>
-                        </div>
-                      )}
-
-                      <div
-                        className="flex gap-2 rounded-lg transition-all"
-                        style={{
-                          border: myDragOver ? '2px dashed var(--accent)' : 'none',
-                          padding: myDragOver ? 6 : 0,
-                          background: myDragOver ? 'var(--accent-light)' : 'transparent',
-                        }}
-                      >
-                        <textarea
-                          value={myCommentText}
-                          onChange={(e) => setMyCommentText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                              e.preventDefault();
-                              sendMyComment();
-                            }
-                          }}
-                          placeholder={myDragOver ? 'Drop image here...' : 'Add internal note... (Cmd+Enter)'}
-                          rows={2}
-                          className="flex-1 text-sm rounded-lg resize-none"
-                          style={{
-                            padding: '10px 12px',
-                            border: '1px solid var(--border)',
-                            background: 'var(--bg-card)',
-                            outline: 'none',
-                            fontFamily: 'inherit',
-                          }}
-                        />
-                        <div className="flex flex-col gap-1.5 self-end">
-                          {/* Image upload button */}
-                          <button
-                            onClick={() => myFileInputRef.current?.click()}
-                            disabled={myUploadingImage}
-                            title="Attach image"
-                            className="px-2.5 py-2 rounded-lg flex items-center justify-center"
-                            style={{
-                              background: 'var(--bg)',
-                              border: '1px solid var(--border)',
-                              cursor: myUploadingImage ? 'wait' : 'pointer',
-                              color: 'var(--text-muted)',
-                              opacity: myUploadingImage ? 0.5 : 1,
-                            }}
-                          >
-                            {myUploadingImage ? (
-                              <span className="text-[10px]">...</span>
-                            ) : (
-                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                                <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.2" />
-                                <circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" strokeWidth="1" />
-                                <path d="M1.5 10l3-3 2 2 3-3 3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
-                            )}
-                          </button>
-                          <input
-                            ref={myFileInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleMyFileSelect}
-                            style={{ display: 'none' }}
-                          />
-                          {/* Send button */}
-                          <button
-                            onClick={() => sendMyComment()}
-                            disabled={mySendingComment || (!myCommentText.trim() && !myPendingImageUrl)}
-                            className="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
-                            style={{
-                              background: (myCommentText.trim() || myPendingImageUrl) ? 'var(--accent)' : '#ccc',
-                              border: 'none',
-                              cursor: (myCommentText.trim() || myPendingImageUrl) ? 'pointer' : 'default',
-                              opacity: mySendingComment ? 0.5 : 1,
-                            }}
-                          >
-                            {mySendingComment ? '...' : (
-                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
-                              </svg>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      {!myDragOver && (
-                        <span className="text-[10px] mt-1.5 block" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
-                          Drop an image or click the photo icon to attach
-                        </span>
-                      )}
-                    </div>
 
                     {/* Move to another stage */}
                     <div className="px-5 py-3 flex items-center gap-2" style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg) 50%, transparent)' }}>
