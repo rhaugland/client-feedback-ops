@@ -261,7 +261,10 @@ export function renderPanel(
 
   return {
     open: () => {
-      renderModeSelector();
+      // Only reset to mode selector if panel has no content (first open or after submit)
+      if (!panel.hasChildNodes() || panel.querySelector('.tc-thank-you')) {
+        renderModeSelector();
+      }
       panel.classList.add('open');
     },
     close: () => panel.classList.remove('open'),

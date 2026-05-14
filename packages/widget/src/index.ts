@@ -48,19 +48,26 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
     config.onSubmit?.(data);
     panel.close();
     isOpen = false;
+    sessionStorage.removeItem('tc_widget_open');
     showThankYou(root);
   });
 
   let isOpen = false;
   renderTrigger(root, config, () => {
-    if (isOpen) { panel.close(); isOpen = false; }
-    else { panel.open(); isOpen = true; }
+    if (isOpen) { panel.close(); isOpen = false; sessionStorage.removeItem('tc_widget_open'); }
+    else { panel.open(); isOpen = true; sessionStorage.setItem('tc_widget_open', '1'); }
   });
 
+  // Restore open state from previous page
+  if (sessionStorage.getItem('tc_widget_open') === '1') {
+    panel.open();
+    isOpen = true;
+  }
+
   return {
-    open: () => panel.open(),
-    close: () => panel.close(),
-    destroy: () => destroyContainer(),
+    open: () => { panel.open(); isOpen = true; sessionStorage.setItem('tc_widget_open', '1'); },
+    close: () => { panel.close(); isOpen = false; sessionStorage.removeItem('tc_widget_open'); },
+    destroy: () => { destroyContainer(); sessionStorage.removeItem('tc_widget_open'); },
     setUser: (user) => { customMeta = { ...customMeta, ...user }; },
   };
 }
