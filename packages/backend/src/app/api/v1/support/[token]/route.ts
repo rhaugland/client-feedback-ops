@@ -5,13 +5,13 @@ import { getCategoryEmoji } from '@/lib/email';
 
 const limiter = new RateLimiter(30, 60_000);
 
-export async function GET(req: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const ip = req.headers.get('x-forwarded-for') || req.ip || 'unknown';
   if (!limiter.check(ip)) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const { token } = params;
+  const { token } = await params;
 
   const feedback = await db.feedback.findUnique({
     where: { replyToken: token },

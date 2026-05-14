@@ -5,13 +5,13 @@ import { db } from '@/lib/db';
 import { notifySubscribers, notifySupportReply, notifyShipped } from '@/lib/email';
 import { logAnthropicCost } from '@/lib/cost-logger';
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { id } = params;
+  const { id } = await params;
   const body = await req.json();
 
   const feedback = await db.feedback.findUnique({ where: { id }, include: { project: { include: { members: true } } } });
@@ -201,13 +201,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // POST — add a comment + notify subscribers
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { id } = params;
+  const { id } = await params;
   const body = await req.json();
 
   const author = (body.author || '').trim();
@@ -247,13 +247,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 }
 
 // GET — fetch comments for a feedback item
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { id } = params;
+  const { id } = await params;
   const comments = await db.comment.findMany({
     where: { feedbackId: id },
     orderBy: { createdAt: 'asc' },
