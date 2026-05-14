@@ -76,23 +76,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       data: { feedbackId: id, author, body: replyBody, visibleToSubmitter: true },
     });
 
-    // Log activity
-    const replyUser = await db.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } });
-    const replyUserName = replyUser?.name || replyUser?.email || 'Unknown';
-    await db.activityLog.create({
-      data: {
-        projectId: feedback.projectId,
-        feedbackId: id,
-        userId: session.userId,
-        userName: replyUserName,
-        action: 'replied',
-        details: {
-          itemType: feedback.type,
-          itemPreview: replyBody.slice(0, 80),
-        },
-      },
-    });
-
     // If feedback has a replyToken, email the submitter
     if (feedback.replyToken) {
       const subscription = await db.subscription.findFirst({ where: { feedbackId: id } });
@@ -229,23 +212,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const comment = await db.comment.create({
     data: { feedbackId: id, author, body: commentBody },
-  });
-
-  // Log activity
-  const commentUser = await db.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } });
-  const commentUserName = commentUser?.name || commentUser?.email || 'Unknown';
-  await db.activityLog.create({
-    data: {
-      projectId: feedback.projectId,
-      feedbackId: id,
-      userId: session.userId,
-      userName: commentUserName,
-      action: 'commented',
-      details: {
-        itemType: feedback.type,
-        itemPreview: commentBody.slice(0, 80),
-      },
-    },
   });
 
   // Fire-and-forget email notifications

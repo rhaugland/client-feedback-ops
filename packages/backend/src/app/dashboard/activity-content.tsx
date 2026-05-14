@@ -28,8 +28,6 @@ const actionLabels: Record<string, { label: string; icon: string; color: string;
   claimed: { label: 'Claimed', icon: '↓', color: '#1A7F6D', bg: '#E6F5F0' },
   stage_changed: { label: 'Moved', icon: '→', color: '#6B7280', bg: '#F3F4F6' },
   dismissed: { label: 'Dismissed', icon: '✓', color: '#DC2626', bg: '#FEE2E2' },
-  commented: { label: 'Commented', icon: '💬', color: '#2563EB', bg: '#DBEAFE' },
-  replied: { label: 'Replied', icon: '✉', color: '#D97706', bg: '#FEF3C7' },
 };
 
 const stageLabels: Record<string, string> = {
@@ -102,10 +100,6 @@ export function ActivityContent({
       }
       case 'dismissed':
         return `dismissed an alert`;
-      case 'commented':
-        return `commented on a ${type}`;
-      case 'replied':
-        return `replied to a ${type}`;
       default:
         return item.action;
     }
@@ -129,8 +123,6 @@ export function ActivityContent({
             ['all', 'All'],
             ['claimed', 'Claims'],
             ['stage_changed', 'Moves'],
-            ['commented', 'Comments'],
-            ['replied', 'Replies'],
             ['dismissed', 'Dismissals'],
           ] as const).map(([key, label]) => (
             <button
@@ -176,7 +168,7 @@ export function ActivityContent({
             No activity yet
           </h2>
           <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Actions like claiming items, moving between stages, and replying will show up here.
+            Actions like claiming items, moving between stages, and dismissing alerts will show up here.
           </p>
         </div>
       ) : (

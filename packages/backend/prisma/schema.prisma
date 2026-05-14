@@ -258,7 +258,7 @@ model ActivityLog {
   feedbackId String?
   userId     String
   userName   String   // denormalized for display
-  action     String   // "claimed" | "stage_changed" | "dismissed" | "commented" | "replied"
+  action     String   // "claimed" | "stage_changed" | "dismissed"
   details    Json?    // { fromStage, toStage, itemType, itemPreview, ... }
   createdAt  DateTime @default(now())
   project    Project  @relation(fields: [projectId], references: [id])
