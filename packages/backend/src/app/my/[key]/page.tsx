@@ -72,7 +72,7 @@ export default async function MyDashboardPage({
   const stagedItems = await db.feedback.findMany({
     where: {
       projectId: project.id,
-      stage: { in: ['pondering', 'asking', 'working', 'completed'] },
+      stage: { in: ['pondering', 'working', 'completed'] },
       OR: [
         { stage: { not: 'completed' } },
         { stage: 'completed', completedStageAt: { gt: completedCutoff } },

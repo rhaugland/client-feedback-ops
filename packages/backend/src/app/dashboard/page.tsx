@@ -8,7 +8,7 @@ import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-asking' | 'stage-working' | 'stage-completed';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -26,7 +26,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-asking', 'stage-working', 'stage-completed'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -43,7 +43,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'costs' && <CostsTab userId={session.userId} />}
       {tab === 'activity' && <ActivityTab userId={session.userId} />}
       {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
-      {tab === 'stage-asking' && <StageTab userId={session.userId} stage="asking" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
       {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
     </div>
@@ -136,6 +135,10 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
       tags: fb.tags.map((t) => t.tag.name),
       subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
       readAt: fb.readAt?.toISOString() || null,
+      aiDifficulty: fb.aiDifficulty || null,
+      aiRisk: fb.aiRisk || null,
+      aiAgentCodeable: fb.aiAgentCodeable ?? null,
+      aiReasoning: fb.aiReasoning || null,
       createdAt: fb.createdAt.toISOString(),
     }));
 
@@ -212,6 +215,10 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     tags: fb.tags.map((t) => t.tag.name),
     subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
     readAt: fb.readAt?.toISOString() || null,
+    aiDifficulty: fb.aiDifficulty || null,
+    aiRisk: fb.aiRisk || null,
+    aiAgentCodeable: fb.aiAgentCodeable ?? null,
+    aiReasoning: fb.aiReasoning || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 
@@ -256,7 +263,7 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
   const projectIds = projects.map((p) => p.id);
 
   // Fetch staged items for all projects
-  const stages = ['pondering', 'asking', 'working', 'completed'] as const;
+  const stages = ['pondering', 'working', 'completed'] as const;
   const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
 
   const allStagedItems = await db.feedback.findMany({
@@ -356,6 +363,10 @@ async function InboxTab({ userId }: { userId: string }) {
     tags: fb.tags.map((t) => t.tag.name),
     subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
     readAt: fb.readAt?.toISOString() || null,
+    aiDifficulty: fb.aiDifficulty || null,
+    aiRisk: fb.aiRisk || null,
+    aiAgentCodeable: fb.aiAgentCodeable ?? null,
+    aiReasoning: fb.aiReasoning || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 
@@ -391,6 +402,10 @@ async function InboxTab({ userId }: { userId: string }) {
     tags: [],
     subscriptions: [],
     readAt: null,
+    aiDifficulty: null,
+    aiRisk: null,
+    aiAgentCodeable: null,
+    aiReasoning: null,
     createdAt: e.createdAt.toISOString(),
   }));
 
@@ -445,7 +460,7 @@ async function InboxTab({ userId }: { userId: string }) {
     <>
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Inbox
+          <span style={{ color: '#9B7ED8' }}>In</span><span style={{ color: '#6B6560' }}>box</span>
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           All open feedback and support across your projects — work on everything from one place.
@@ -716,7 +731,7 @@ async function ActivityTab({ userId }: { userId: string }) {
   const boardItems = await db.feedback.findMany({
     where: {
       projectId: { in: projectIds },
-      stage: { in: ['pondering', 'asking', 'working', 'completed'] },
+      stage: { in: ['pondering', 'working', 'completed'] },
     },
     include: {
       project: { select: { id: true, name: true } },
@@ -741,7 +756,7 @@ async function ActivityTab({ userId }: { userId: string }) {
   return <ActivityContent items={serialized} users={users} boardItems={serializedBoard} />;
 }
 
-async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'asking' | 'working' | 'completed' }) {
+async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'working' | 'completed' }) {
   const memberships = await db.projectMember.findMany({
     where: { userId },
     include: { project: { select: { id: true, name: true } } },
@@ -765,10 +780,9 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
     take: 200,
   });
 
-  const labels: Record<string, string> = { pondering: 'Pondering', asking: 'Asking', working: 'Working', completed: 'Completed' };
+  const labels: Record<string, string> = { pondering: 'Pondering', working: 'Working', completed: 'Completed' };
   const descriptions: Record<string, string> = {
     pondering: 'Items you\'re thinking about. Take your time deciding what to do.',
-    asking: 'Items where you need more information or are waiting on a response.',
     working: 'Items you\'re actively working on.',
     completed: 'Done items. They\'ll be automatically removed after 72 hours.',
   };

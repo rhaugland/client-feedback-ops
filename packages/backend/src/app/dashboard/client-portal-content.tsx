@@ -25,7 +25,6 @@ interface StagedItem {
 
 const STAGES = [
   { key: 'pondering', label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
-  { key: 'asking', label: 'Asking', color: '#6B8FBF', bg: '#F0F4F9' },
   { key: 'working', label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
   { key: 'completed', label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
 ] as const;

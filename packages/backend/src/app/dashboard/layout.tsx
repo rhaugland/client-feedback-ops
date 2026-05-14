@@ -38,12 +38,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const projectIds = projects.map((p) => p.id);
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
   const unread = { readAt: null };
-  const [feedbackCount, supportCount, fanmailCount, ponderingCount, askingCount, workingCount, completedCount, alertCount] = await Promise.all([
+  const [feedbackCount, supportCount, fanmailCount, ponderingCount, workingCount, completedCount, alertCount] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'asking' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
     db.costAlertEvent.count({ where: { projectId: { in: projectIds }, readAt: null } }),
@@ -121,9 +120,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <a
               href="/dashboard"
               className="text-lg font-bold tracking-tight no-underline"
-              style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)' }}
+              style={{ fontFamily: 'var(--font-heading)' }}
             >
-              Two Cents
+              <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+              <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -153,7 +153,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Sidebar
             inboxCount={inboxCount}
             ponderingCount={ponderingCount}
-            askingCount={askingCount}
             workingCount={workingCount}
             completedCount={completedCount}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}

@@ -46,15 +46,13 @@ const actionLabels: Record<string, { label: string; icon: string; color: string;
 const stageLabels: Record<string, string> = {
   inbox: 'Inbox',
   pondering: 'Pondering',
-  asking: 'Asking',
   working: 'Working',
   completed: 'Completed',
 };
 
-const boardStages = ['pondering', 'asking', 'working', 'completed'] as const;
+const boardStages = ['pondering', 'working', 'completed'] as const;
 const stageColors: Record<string, { border: string; bg: string; text: string }> = {
   pondering: { border: '#D1D5DB', bg: '#F9FAFB', text: '#6B7280' },
-  asking: { border: '#93C5FD', bg: '#F0F4F9', text: '#1E40AF' },
   working: { border: '#FCD34D', bg: '#FDF6F0', text: '#92400E' },
   completed: { border: '#6EE7B7', bg: '#F0F5F2', text: '#065F46' },
 };
@@ -325,7 +323,7 @@ export function ActivityContent({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
+            gridTemplateColumns: 'repeat(3, 1fr)',
             gap: 16,
             minHeight: 'calc(100vh - 280px)',
           }}

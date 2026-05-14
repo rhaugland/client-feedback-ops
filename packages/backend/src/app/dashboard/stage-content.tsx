@@ -142,7 +142,6 @@ export function StageContent({
 
   const stageOptions = [
     { key: 'pondering', label: 'Pondering' },
-    { key: 'asking', label: 'Asking' },
     { key: 'working', label: 'Working' },
     { key: 'completed', label: 'Completed' },
   ].filter((s) => s.key !== stage);

@@ -5,6 +5,7 @@ import { IdempotencyStore } from '@/lib/idempotency';
 import { categorizeFeedback } from '@/lib/ai/categorize';
 import { extractTags } from '@/lib/ai/tag';
 import { findOrCreateCluster } from '@/lib/ai/dedup';
+import { triageFeedback } from '@/lib/ai/triage';
 import { dispatchWebhooks } from '@/lib/webhook';
 
 const limiter = new RateLimiter(10, 60_000);
@@ -121,9 +122,21 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
       if (type !== 'support') {
         await findOrCreateCluster(projectId, feedbackId, text);
       }
+
+      // 4. AI Triage — classify difficulty, risk, and agent-codeability
+      const triage = await triageFeedback(text, type, projectId);
+      await db.feedback.update({
+        where: { id: feedbackId },
+        data: {
+          aiDifficulty: triage.difficulty,
+          aiRisk: triage.risk,
+          aiAgentCodeable: triage.agentCodeable,
+          aiReasoning: triage.reasoning,
+        },
+      });
     }
 
-    // 4. Webhooks (always run if configured, regardless of AI)
+    // 5. Webhooks (always run if configured, regardless of AI)
     const urls = (webhookUrls as string[]) || [];
     if (urls.length > 0) {
       const payload = { event: 'feedback.created', feedback: { id: feedbackId, category, tags: tagNames } };

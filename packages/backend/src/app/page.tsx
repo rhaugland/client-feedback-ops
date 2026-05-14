@@ -21,9 +21,10 @@ export default function LoginPage() {
         <div className="mb-8">
           <span
             className="text-lg font-semibold tracking-tight"
-            style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)' }}
+            style={{ fontFamily: 'var(--font-heading)' }}
           >
-            Two Cents
+            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+            <span style={{ color: '#6B6560' }}>Cents</span>
           </span>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
             Log in to your account

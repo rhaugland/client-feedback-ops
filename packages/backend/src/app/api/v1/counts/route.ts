@@ -14,12 +14,11 @@ export async function GET() {
 
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
   const unread = { readAt: null };
-  const [feedbackCount, supportCount, fanmailCount, ponderingCount, askingCount, workingCount, completedCount, alertCount] = await Promise.all([
+  const [feedbackCount, supportCount, fanmailCount, ponderingCount, workingCount, completedCount, alertCount] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'asking' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
     db.costAlertEvent.count({ where: { projectId: { in: projectIds }, readAt: null } }),
@@ -28,7 +27,6 @@ export async function GET() {
   return NextResponse.json({
     inbox: feedbackCount + supportCount + fanmailCount + alertCount,
     pondering: ponderingCount,
-    asking: askingCount,
     working: workingCount,
     completed: completedCount,
   });

@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { feedbackId, stage } = await req.json();
-  const validStages = ['pondering', 'asking', 'working', 'completed'];
+  const validStages = ['pondering', 'working', 'completed'];
   if (!feedbackId || !stage || !validStages.includes(stage)) {
     return NextResponse.json({ error: 'feedbackId and valid stage required' }, { status: 400 });
   }

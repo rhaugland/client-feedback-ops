@@ -77,6 +77,10 @@ model Feedback {
   floatUntil     DateTime?     // legacy, unused
   completedStageAt DateTime?   // when moved to completed (auto-delete after 72h)
   readAt         DateTime?     // when a team member first opened this item
+  aiDifficulty   String?       // "easy" | "medium" | "hard"
+  aiRisk         String?       // "low" | "high"
+  aiAgentCodeable Boolean?     // true only if easy + low risk + well-defined cosmetic change
+  aiReasoning    String?       // AI explanation for the classification
   createdAt      DateTime      @default(now())
   project        Project       @relation(fields: [projectId], references: [id])
   cluster        Cluster?      @relation(fields: [clusterId], references: [id])
