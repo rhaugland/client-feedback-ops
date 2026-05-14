@@ -94,6 +94,7 @@ model Comment {
   feedbackId        String
   author            String
   body              String
+  imageUrl          String?
   visibleToSubmitter Boolean  @default(false)
   createdAt         DateTime @default(now())
   feedback          Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)

@@ -727,6 +727,7 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
       id: c.id,
       author: c.author,
       body: c.body,
+      imageUrl: c.imageUrl,
       visibleToSubmitter: c.visibleToSubmitter,
       createdAt: c.createdAt.toISOString(),
     })),

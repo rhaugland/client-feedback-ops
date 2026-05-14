@@ -230,8 +230,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  const imageUrl = (body.imageUrl || '').trim() || null;
+
   const comment = await db.comment.create({
-    data: { feedbackId: id, author, body: commentBody },
+    data: { feedbackId: id, author, body: commentBody, imageUrl },
   });
 
   // Fire-and-forget email notifications
