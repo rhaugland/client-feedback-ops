@@ -98,6 +98,7 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         style={{
           color: isActive ? 'var(--accent)' : 'var(--text-muted)',
           background: isActive ? 'var(--accent-light)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--accent)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -118,6 +119,7 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         style={{
           color: isActive ? 'var(--accent)' : 'var(--text-muted)',
           background: isActive ? 'var(--accent-light)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--accent)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -135,12 +137,12 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
 
   function SectionHeader({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
     if (collapsed) {
-      return <div style={{ height: 1, background: 'var(--border)', margin: '8px 8px 4px' }} />;
+      return <div style={{ height: 1, background: 'var(--border)', margin: '12px 8px 8px' }} />;
     }
     return (
       <button
         onClick={onToggle}
-        className="flex items-center gap-1.5 pt-4 pb-1.5 px-2 w-full text-left"
+        className="flex items-center gap-1.5 pt-5 pb-2 px-3 w-full text-left"
         style={{ background: 'none', border: 'none', cursor: 'pointer' }}
       >
         <svg
@@ -149,7 +151,7 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         >
           <path d="M2 1l4 3-4 3" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
         </svg>
-        <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
+        <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)', opacity: 0.5, letterSpacing: '0.08em' }}>
           {label}
         </span>
       </button>
@@ -166,6 +168,7 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         style={{
           color: isActive ? 'var(--accent)' : 'var(--text-muted)',
           background: isActive ? 'var(--accent-light)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--accent)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -206,7 +209,7 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
 
       <nav className="flex flex-col gap-0.5 px-2 flex-1" style={{ overflowY: 'auto' }}>
         {/* Inbox — top of nav */}
-        <div>
+        <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0', marginBottom: 2 }}>
           <a
             href="/dashboard"
             title={collapsed ? 'Inbox' : undefined}
@@ -214,6 +217,7 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
             style={{
               color: currentTab === 'inbox' ? 'var(--accent)' : 'var(--text-muted)',
               background: currentTab === 'inbox' ? 'var(--accent-light)' : 'transparent',
+              borderLeft: currentTab === 'inbox' ? '3px solid var(--accent)' : '3px solid transparent',
               justifyContent: collapsed ? 'center' : undefined,
             }}
           >
@@ -279,19 +283,27 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
         </div>
 
         {/* Stage — below inbox */}
-        <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
-        {(collapsed || stageOpen) && (
-          <>
-            {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, ponderingCount)}
-            {stageLink('stage-asking', 'Asking', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H6l-4 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 6.5h6M5 8.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" /></svg>, askingCount)}
-            {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, workingCount)}
-            {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, completedCount)}
-          </>
-        )}
+        <div style={{ marginTop: 8 }}>
+          <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
+          {(collapsed || stageOpen) && (
+            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
+              {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, ponderingCount)}
+              {stageLink('stage-asking', 'Asking', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H6l-4 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 6.5h6M5 8.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" /></svg>, askingCount)}
+              {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, workingCount)}
+              {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, completedCount)}
+            </div>
+          )}
+        </div>
 
-        {/* Intelligence */}
-        <SectionHeader label="Insights" open={insightsOpen} onToggle={() => setInsightsOpen(!insightsOpen)} />
-        {(collapsed || insightsOpen) && insightsItems.map(renderLink)}
+        {/* Insights */}
+        <div style={{ marginTop: 4 }}>
+          <SectionHeader label="Insights" open={insightsOpen} onToggle={() => setInsightsOpen(!insightsOpen)} />
+          {(collapsed || insightsOpen) && (
+            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
+              {insightsItems.map(renderLink)}
+            </div>
+          )}
+        </div>
 
       </nav>
 
