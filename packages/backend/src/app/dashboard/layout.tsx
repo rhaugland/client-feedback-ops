@@ -8,6 +8,7 @@ import { BrandLogoWrapper } from './brand-logo-wrapper';
 import { LogoutButton } from './logout-button';
 import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
+import { DarkModeToggle } from './dark-mode-toggle';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -76,7 +77,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <header
         className="sticky top-0 z-50 backdrop-blur-sm flex-shrink-0"
         style={{
-          background: 'rgba(250, 248, 245, 0.85)',
+          background: 'color-mix(in srgb, var(--bg) 85%, transparent)',
           borderBottom: '1px solid var(--border)',
         }}
       >
@@ -93,6 +94,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
             <SentimentIndicator overallAvg={overallAvg} projects={projectSentiments} />
+            <DarkModeToggle />
             <LogoutButton />
           </div>
         </div>
