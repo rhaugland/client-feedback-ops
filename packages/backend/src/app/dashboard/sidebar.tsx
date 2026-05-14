@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
 
 interface SidebarProject {
@@ -59,7 +59,25 @@ const insightsItems: NavLink[] = [
 ];
 
 
-export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount, completedCount, projects }: SidebarProps) {
+export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, askingCount: initialAsking, workingCount: initialWorking, completedCount: initialCompleted, projects }: SidebarProps) {
+
+  const [counts, setCounts] = useState({
+    inbox: initialInbox,
+    pondering: initialPondering,
+    asking: initialAsking,
+    working: initialWorking,
+    completed: initialCompleted,
+  });
+
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/v1/counts');
+        if (res.ok) setCounts(await res.json());
+      } catch {}
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
@@ -226,12 +244,12 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
               <path d="M1.5 6L8 10L14.5 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
             </svg>
             {!collapsed && <span className="flex-1">Inbox</span>}
-            {!collapsed && inboxCount > 0 && (
+            {!collapsed && counts.inbox > 0 && (
               <span
                 className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full min-w-[20px] text-center"
                 style={{ background: 'var(--border)', color: 'var(--text-muted)' }}
               >
-                {inboxCount}
+                {counts.inbox}
               </span>
             )}
           </a>
@@ -287,10 +305,10 @@ export function Sidebar({ inboxCount, ponderingCount, askingCount, workingCount,
           <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
           {(collapsed || stageOpen) && (
             <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
-              {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, ponderingCount)}
-              {stageLink('stage-asking', 'Asking', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H6l-4 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 6.5h6M5 8.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" /></svg>, askingCount)}
-              {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, workingCount)}
-              {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, completedCount)}
+              {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, counts.pondering)}
+              {stageLink('stage-asking', 'Asking', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H6l-4 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 6.5h6M5 8.5h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" /></svg>, counts.asking)}
+              {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, counts.working)}
+              {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, counts.completed)}
             </div>
           )}
         </div>
