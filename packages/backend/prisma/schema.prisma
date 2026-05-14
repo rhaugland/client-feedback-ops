@@ -43,6 +43,7 @@ model Project {
   costAlerts       CostAlert[]
   costAlertEvents  CostAlertEvent[]
   portalViews      PortalView[]
+  activityLogs     ActivityLog[]
 }
 
 model ProjectMember {
@@ -249,6 +250,22 @@ model CostAlertEvent {
 
   @@index([projectId, readAt])
   @@index([alertId])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  projectId  String
+  feedbackId String?
+  userId     String
+  userName   String   // denormalized for display
+  action     String   // "claimed" | "stage_changed" | "dismissed" | "commented" | "replied"
+  details    Json?    // { fromStage, toStage, itemType, itemPreview, ... }
+  createdAt  DateTime @default(now())
+  project    Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, createdAt])
+  @@index([userId])
+  @@index([action])
 }
 
 model PortalView {

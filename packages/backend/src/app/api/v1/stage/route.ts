@@ -19,12 +19,41 @@ export async function POST(req: NextRequest) {
     data.completedStageAt = null;
   }
 
-  const feedback = await db.feedback.findUnique({ where: { id: feedbackId }, select: { projectId: true } });
+  const feedback = await db.feedback.findUnique({
+    where: { id: feedbackId },
+    select: { projectId: true, stage: true, type: true, responses: true },
+  });
   if (!feedback) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const membership = await db.projectMember.findUnique({ where: { projectId_userId: { projectId: feedback.projectId, userId: session.userId } } });
+  const membership = await db.projectMember.findUnique({
+    where: { projectId_userId: { projectId: feedback.projectId, userId: session.userId } },
+  });
   if (!membership) return NextResponse.json({ error: 'No access' }, { status: 403 });
 
   const updated = await db.feedback.update({ where: { id: feedbackId }, data });
+
+  // Log activity
+  const user = await db.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } });
+  const userName = user?.name || user?.email || 'Unknown';
+  const preview = ((feedback.responses as any)?.primary || '').slice(0, 80);
+  const fromStage = feedback.stage;
+  const isClaim = !fromStage && stage === 'pondering';
+
+  await db.activityLog.create({
+    data: {
+      projectId: feedback.projectId,
+      feedbackId,
+      userId: session.userId,
+      userName,
+      action: isClaim ? 'claimed' : 'stage_changed',
+      details: {
+        fromStage: fromStage || 'inbox',
+        toStage: stage,
+        itemType: feedback.type,
+        itemPreview: preview,
+      },
+    },
+  });
+
   return NextResponse.json({ stage: updated.stage });
 }

@@ -25,5 +25,23 @@ export async function POST(req: NextRequest) {
     data: { readAt: new Date() },
   });
 
+  // Log activity
+  const user = await db.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } });
+  const userName = user?.name || user?.email || 'Unknown';
+  const alertEvent = await db.costAlertEvent.findUnique({ where: { id: eventId }, select: { message: true } });
+
+  await db.activityLog.create({
+    data: {
+      projectId: event.projectId,
+      userId: session.userId,
+      userName,
+      action: 'dismissed',
+      details: {
+        itemType: 'alert',
+        itemPreview: alertEvent?.message?.slice(0, 80) || '',
+      },
+    },
+  });
+
   return NextResponse.json({ ok: true });
 }
