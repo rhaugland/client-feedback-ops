@@ -497,7 +497,7 @@ export function InboxContent({
   }
 
   return (
-    <div>
+    <div style={{ overflow: 'hidden' }}>
       {viewMode === 'mine' ? (
     <div>
       {/* Header with toggle */}
@@ -795,7 +795,7 @@ export function InboxContent({
       )}
     </div>
       ) : (
-    <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}>
+    <div style={{ display: 'flex', height: 'calc(100vh - 158px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}>
       {/* Left: message list */}
       <div style={{ width: 380, flexShrink: 0, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
         {/* Filters bar */}
