@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
+import Script from 'next/script';
 import { Suspense } from 'react';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -164,10 +165,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </main>
       </div>
 
-      <script
-        src="/v1/widget.js"
-        data-key="cmom1ksk30001kvsnhz6mq5m0"
-        defer
+      <Script
+        id="tc-widget"
+        strategy="afterInteractive"
+        dangerouslySetInnerHTML={{
+          __html: `
+            (function(){
+              var s = document.createElement('script');
+              s.type = 'module';
+              s.textContent = "import { init } from '/v1/widget.js'; init({ key: 'cmom1ksk30001kvsnhz6mq5m0', apiUrl: window.location.origin });";
+              document.body.appendChild(s);
+            })();
+          `,
+        }}
       />
     </div>
   );
