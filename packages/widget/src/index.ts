@@ -16,11 +16,7 @@ export interface TwoCentsInstance {
 }
 
 export function init(options: TwoCentsUserConfig): TwoCentsInstance {
-  const detected = detectHostTheme();
-  const config: TwoCentsConfig = resolveConfig({
-    ...options,
-    theme: { ...detected, ...options.theme },
-  });
+  const config: TwoCentsConfig = resolveConfig(options);
 
   const { shadowRoot } = createContainer();
   const style = document.createElement('style');
