@@ -50,20 +50,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 }
 
 async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'support'; membership: any }) {
-  // Clean up items marked "delete" older than 24h
-  await db.feedback.deleteMany({
-    where: {
-      projectId: membership.projectId,
-      status: 'delete',
-      deletedAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
-    },
-  });
-
-  // Fetch project members for the assign dropdown
-  const projectMembers = await db.projectMember.findMany({
-    where: { projectId: membership.projectId },
-    include: { user: { select: { id: true, email: true, name: true } } },
-  });
+  // Clean up + fetch members in parallel (cleanup is fire-and-forget)
+  const [, projectMembers] = await Promise.all([
+    db.feedback.deleteMany({
+      where: {
+        projectId: membership.projectId,
+        status: 'delete',
+        deletedAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    }),
+    db.projectMember.findMany({
+      where: { projectId: membership.projectId },
+      include: { user: { select: { id: true, email: true, name: true } } },
+    }),
+  ]);
   const members = projectMembers.map((m) => ({
     id: m.user.id,
     email: m.user.email,
@@ -311,33 +311,61 @@ async function InboxTab({ userId }: { userId: string }) {
   const projects = memberships.map((m) => m.project);
   const projectIds = projects.map((p) => p.id);
 
-  // Fetch all project members for assign dropdowns
-  const allMembers = await db.projectMember.findMany({
-    where: { projectId: { in: projectIds } },
-    include: { user: { select: { id: true, email: true, name: true } } },
-  });
+  // Run all queries in parallel
+  const [allMembers, feedback, alertEvents, myItems] = await Promise.all([
+    db.projectMember.findMany({
+      where: { projectId: { in: projectIds } },
+      include: { user: { select: { id: true, email: true, name: true } } },
+    }),
+    db.feedback.findMany({
+      where: {
+        projectId: { in: projectIds },
+        OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+      },
+      include: {
+        project: { select: { id: true, name: true } },
+        cluster: true,
+        comments: { orderBy: { createdAt: 'asc' } },
+        subscriptions: true,
+        tags: { include: { tag: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    }),
+    db.costAlertEvent.findMany({
+      where: {
+        projectId: { in: projectIds },
+        readAt: null,
+      },
+      include: {
+        project: { select: { id: true, name: true } },
+        alert: { select: { name: true, scope: true, provider: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    }),
+    db.feedback.findMany({
+      where: {
+        projectId: { in: projectIds },
+        owner: userId,
+        stage: { not: null },
+        OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+      },
+      include: {
+        project: { select: { id: true, name: true } },
+        comments: { orderBy: { createdAt: 'asc' } },
+        subscriptions: true,
+        tags: { include: { tag: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
   const membersByProject: Record<string, { id: string; email: string; name: string | null }[]> = {};
   for (const m of allMembers) {
     if (!membersByProject[m.projectId]) membersByProject[m.projectId] = [];
     membersByProject[m.projectId].push({ id: m.user.id, email: m.user.email, name: m.user.name });
   }
-
-  // Fetch open items across all projects (OR handles NULL status which notIn misses)
-  const feedback = await db.feedback.findMany({
-    where: {
-      projectId: { in: projectIds },
-      OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-      cluster: true,
-      comments: { orderBy: { createdAt: 'asc' } },
-      subscriptions: true,
-      tags: { include: { tag: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 200,
-  });
 
   const serialized = feedback.map((fb) => ({
     id: fb.id,
@@ -370,20 +398,6 @@ async function InboxTab({ userId }: { userId: string }) {
     createdAt: fb.createdAt.toISOString(),
   }));
 
-  // Fetch unread cost alert events
-  const alertEvents = await db.costAlertEvent.findMany({
-    where: {
-      projectId: { in: projectIds },
-      readAt: null,
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-      alert: { select: { name: true, scope: true, provider: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-
   const serializedAlerts = alertEvents.map((e) => ({
     id: `alert-${e.id}`,
     projectId: e.project.id,
@@ -412,23 +426,6 @@ async function InboxTab({ userId }: { userId: string }) {
   const membersWithProject = Object.entries(membersByProject).flatMap(([projectId, ms]) =>
     ms.map((m) => ({ ...m, projectId }))
   );
-
-  // Fetch items claimed by this user (have a stage and owner = userId)
-  const myItems = await db.feedback.findMany({
-    where: {
-      projectId: { in: projectIds },
-      owner: userId,
-      stage: { not: null },
-      OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-      comments: { orderBy: { createdAt: 'asc' } },
-      subscriptions: true,
-      tags: { include: { tag: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
 
   const myItemsSerialized = myItems.map((fb) => ({
     id: fb.id,
@@ -698,12 +695,29 @@ async function ActivityTab({ userId }: { userId: string }) {
   });
   const projectIds = memberships.map((m) => m.projectId);
 
-  const logs = await db.activityLog.findMany({
-    where: { projectId: { in: projectIds } },
-    orderBy: { createdAt: 'desc' },
-    take: 200,
-    include: { project: { select: { name: true } } },
-  });
+  const [logs, allMembers, boardItems] = await Promise.all([
+    db.activityLog.findMany({
+      where: { projectId: { in: projectIds } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { project: { select: { name: true } } },
+    }),
+    db.projectMember.findMany({
+      where: { projectId: { in: projectIds } },
+      include: { user: { select: { id: true, email: true, name: true } } },
+    }),
+    db.feedback.findMany({
+      where: {
+        projectId: { in: projectIds },
+        stage: { in: ['pondering', 'working', 'completed'] },
+      },
+      include: {
+        project: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    }),
+  ]);
 
   const serialized = logs.map((l) => ({
     id: l.id,
@@ -717,28 +731,10 @@ async function ActivityTab({ userId }: { userId: string }) {
     createdAt: l.createdAt.toISOString(),
   }));
 
-  // Get unique users for filter dropdown
-  const allMembers = await db.projectMember.findMany({
-    where: { projectId: { in: projectIds } },
-    include: { user: { select: { id: true, email: true, name: true } } },
-  });
   const seenIds = new Set<string>();
   const users = allMembers
     .filter((m) => { if (seenIds.has(m.userId)) return false; seenIds.add(m.userId); return true; })
     .map((m) => ({ id: m.user.id, name: m.user.name || m.user.email }));
-
-  // Fetch board items for kanban view
-  const boardItems = await db.feedback.findMany({
-    where: {
-      projectId: { in: projectIds },
-      stage: { in: ['pondering', 'working', 'completed'] },
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 500,
-  });
 
   const serializedBoard = boardItems.map((item) => ({
     id: item.id,

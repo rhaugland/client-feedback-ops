@@ -13,14 +13,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await getSession();
   if (!session) redirect('/');
 
-  const memberships = await db.projectMember.findMany({
-    where: { userId: session.userId },
-    include: { project: true },
-    orderBy: { project: { createdAt: 'asc' } },
-  });
+  const [memberships, cookieStore] = await Promise.all([
+    db.projectMember.findMany({
+      where: { userId: session.userId },
+      include: { project: true },
+      orderBy: { project: { createdAt: 'asc' } },
+    }),
+    cookies(),
+  ]);
 
   const projects = memberships.map((m) => m.project);
-  const cookieStore = await cookies();
   const selectedProjectId = cookieStore.get('tc_project')?.value || projects[0]?.id || '';
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
@@ -31,14 +33,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
     '--accent-light': brandColors.primary + '12',
   } as React.CSSProperties : {};
 
-  // Get widget modes for sidebar visibility
-  const modes = (selectedProject?.widgetModes as { feedback?: boolean; support?: boolean; client?: boolean }) || {};
-
-  // Get inbox counts for sidebar badge
   const projectIds = projects.map((p) => p.id);
+
+  // Run ALL data queries in a single parallel batch
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
   const unread = { readAt: null };
-  const [feedbackCount, supportCount, fanmailCount, ponderingCount, workingCount, completedCount, alertCount] = await Promise.all([
+  const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+
+  const [
+    feedbackCount, supportCount, fanmailCount,
+    ponderingCount, workingCount, completedCount,
+    alertCount,
+    sentimentByProject,
+    dailySentiments,
+  ] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread } }),
@@ -46,16 +54,27 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
     db.costAlertEvent.count({ where: { projectId: { in: projectIds }, readAt: null } }),
+    db.feedback.groupBy({
+      by: ['projectId'],
+      where: { projectId: { in: projectIds }, type: 'feedback', sentiment: { gt: 0 } },
+      _avg: { sentiment: true },
+      _count: { sentiment: true },
+    }),
+    db.$queryRaw<{ projectId: string; day: Date; avg: number }[]>`
+      SELECT "projectId", DATE_TRUNC('day', "createdAt") as day, AVG("sentiment") as avg
+      FROM "Feedback"
+      WHERE "projectId" = ANY(${projectIds})
+        AND "type" = 'feedback'
+        AND "sentiment" > 0
+        AND "createdAt" >= ${trendStart}
+      GROUP BY "projectId", DATE_TRUNC('day', "createdAt")
+      ORDER BY day ASC
+    `,
   ]);
+
   const inboxCount = feedbackCount + supportCount + fanmailCount + alertCount;
 
-  // Get average sentiment per project for header indicator
-  const sentimentByProject = await db.feedback.groupBy({
-    by: ['projectId'],
-    where: { projectId: { in: projectIds }, type: 'feedback', sentiment: { gt: 0 } },
-    _avg: { sentiment: true },
-    _count: { sentiment: true },
-  });
+  // Compute sentiments (pure JS, no DB)
   const projectSentiments = projects.map((p) => {
     const entry = sentimentByProject.find((s) => s.projectId === p.id);
     return {
@@ -70,27 +89,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ? Math.round(projectSentiments.reduce((s, p) => s + p.avg * p.count, 0) / totalCount * 10) / 10
     : 0;
 
-  // 14-day daily sentiment trend per project
-  const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
-  const dailySentiments = await db.$queryRaw<{ projectId: string; day: Date; avg: number }[]>`
-    SELECT "projectId", DATE_TRUNC('day', "createdAt") as day, AVG("sentiment") as avg
-    FROM "Feedback"
-    WHERE "projectId" = ANY(${projectIds})
-      AND "type" = 'feedback'
-      AND "sentiment" > 0
-      AND "createdAt" >= ${trendStart}
-    GROUP BY "projectId", DATE_TRUNC('day', "createdAt")
-    ORDER BY day ASC
-  `;
-
-  // Build trend arrays per project
   const trendsByProject: Record<string, number[]> = {};
   for (const row of dailySentiments) {
     if (!trendsByProject[row.projectId]) trendsByProject[row.projectId] = [];
     trendsByProject[row.projectId].push(Math.round(Number(row.avg) * 10) / 10);
   }
 
-  // Overall trend: average all projects per day
   const dayMap: Record<string, { sum: number; count: number }> = {};
   for (const row of dailySentiments) {
     const key = new Date(row.day).toISOString().slice(0, 10);
@@ -160,7 +164,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </Suspense>
         <main className="flex-1 overflow-y-auto p-6">
           <div className="max-w-5xl mx-auto">
-            {children}
+            <Suspense fallback={
+              <div className="flex items-center justify-center py-20">
+                <div style={{ width: 24, height: 24, border: '2.5px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }} />
+                <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+              </div>
+            }>
+              {children}
+            </Suspense>
           </div>
         </main>
       </div>

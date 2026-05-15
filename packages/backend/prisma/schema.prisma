@@ -92,6 +92,9 @@ model Feedback {
   @@unique([projectId, idempotencyKey])
   @@index([projectId, createdAt])
   @@index([projectId, sentiment])
+  @@index([projectId, type, status, readAt])
+  @@index([projectId, stage])
+  @@index([projectId, owner, stage])
 }
 
 model Comment {
