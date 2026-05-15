@@ -166,9 +166,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </div>
 
       <Script
-        src="/v1/widget.js"
-        data-key="cmom1ksk30001kvsnhz6mq5m0"
+        id="tc-widget"
         strategy="lazyOnload"
+        dangerouslySetInnerHTML={{
+          __html: `
+            (function(){
+              var s = document.createElement('script');
+              s.src = '/v1/widget.js';
+              s.setAttribute('data-key', 'cmom1ksk30001kvsnhz6mq5m0');
+              document.body.appendChild(s);
+            })();
+          `,
+        }}
       />
     </div>
   );
