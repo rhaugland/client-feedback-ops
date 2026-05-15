@@ -32,8 +32,8 @@ const categoryLabels: Record<string, { emoji: string; label: string }> = {
 };
 
 const STAGES = [
-  { key: 'pondering', label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
   { key: 'working', label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+  { key: 'pondering', label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
   { key: 'completed', label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
 ] as const;
 

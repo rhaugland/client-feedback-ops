@@ -56,7 +56,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   modes: { feedback: true, support: true, fanmail: true },
   apiUrl: 'https://api.twocents.dev',
   theme: {
-    accentColor: '#4F46E5',
+    accentColor: '#9B7ED8',
     textColor: '#1a1a1a',
     backgroundColor: '#ffffff',
     fontFamily: 'system-ui, sans-serif',

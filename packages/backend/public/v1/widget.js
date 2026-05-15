@@ -8,7 +8,7 @@ const z = {
   modes: { feedback: !0, support: !0, fanmail: !0 },
   apiUrl: "https://api.twocents.dev",
   theme: {
-    accentColor: "#4F46E5",
+    accentColor: "#9B7ED8",
     textColor: "#1a1a1a",
     backgroundColor: "#ffffff",
     fontFamily: "system-ui, sans-serif",
@@ -24,9 +24,9 @@ function F(t) {
     modes: { ...z.modes, ...t.modes }
   };
 }
-const U = ["--primary", "--accent", "--brand", "--theme-color", "--color-primary"], I = "#4F46E5";
+const U = ["--primary", "--accent", "--brand", "--theme-color", "--color-primary"], I = "#9B7ED8";
 function q() {
-  const t = window.getComputedStyle(document.body), e = window.getComputedStyle(document.documentElement), n = M(e) ?? I;
+  const t = window.getComputedStyle(document.body), e = window.getComputedStyle(document.documentElement), n = D(e) ?? I;
   return {
     fontFamily: t.fontFamily || "system-ui, sans-serif",
     textColor: t.color || "#1a1a1a",
@@ -35,17 +35,17 @@ function q() {
     radius: "8px"
   };
 }
-function M(t) {
+function D(t) {
   for (const e of U) {
     const n = t.getPropertyValue(e).trim();
     if (n) return n;
   }
   return null;
 }
-const D = "twocents-widget-host";
+const M = "twocents-widget-host";
 let i = null, S = null;
 function A() {
-  return i ? { host: i, shadowRoot: S } : (i = document.createElement("div"), i.id = D, i.style.position = "fixed", i.style.zIndex = "2147483647", i.style.top = "0", i.style.left = "0", i.style.width = "0", i.style.height = "0", i.style.overflow = "visible", S = i.attachShadow({ mode: "open" }), document.body.appendChild(i), { host: i, shadowRoot: S });
+  return i ? { host: i, shadowRoot: S } : (i = document.createElement("div"), i.id = M, i.style.position = "fixed", i.style.zIndex = "2147483647", i.style.top = "0", i.style.left = "0", i.style.width = "0", i.style.height = "0", i.style.overflow = "visible", S = i.attachShadow({ mode: "open" }), document.body.appendChild(i), { host: i, shadowRoot: S });
 }
 function H() {
   i && document.body.contains(i) && document.body.removeChild(i), i = null, S = null;
@@ -223,7 +223,7 @@ function j(t) {
     }
   `;
 }
-function O(t, e, n) {
+function B(t, e, n) {
   if (e.mode === "manual") return;
   if (e.mode === "tab") {
     const r = document.createElement("button");
@@ -233,12 +233,12 @@ function O(t, e, n) {
   const o = document.createElement("button"), s = e.triggerShape || "pill";
   s === "pill" ? (o.className = "tc-trigger tc-trigger-pill", o.textContent = "Two Cents") : s === "coin" ? (o.className = "tc-trigger tc-trigger-coin", o.textContent = "2C") : (o.className = "tc-trigger tc-trigger-square", o.textContent = "2C"), o.style.position = "fixed", o.style.bottom = "20px", o.style[e.position === "bottom-right" ? "right" : "left"] = "20px", o.addEventListener("click", n), t.appendChild(o), setTimeout(() => o.classList.add("visible"), e.delay);
 }
-const P = ["😤", "😕", "😐", "🙂", "😍"], T = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
-function R(t, e) {
+const O = ["😤", "😕", "😐", "🙂", "😍"], T = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
+function P(t, e) {
   const n = document.createElement("div");
   n.className = "tc-sentiments";
   const o = document.createElement("div");
-  o.className = "tc-sentiment-label", P.forEach((s, r) => {
+  o.className = "tc-sentiment-label", O.forEach((s, r) => {
     const a = document.createElement("button");
     a.className = "tc-sentiment-btn", a.textContent = s, a.setAttribute("aria-label", T[r]), a.addEventListener("mouseenter", () => {
       n.querySelector(".tc-sentiment-btn.selected") || (o.textContent = T[r]);
@@ -249,7 +249,7 @@ function R(t, e) {
     }), n.appendChild(a);
   }), t.appendChild(n), t.appendChild(o);
 }
-function W(t, e, n) {
+function R(t, e, n) {
   var C, k, g, L;
   const o = document.createElement("div");
   o.className = "tc-panel", o.style[e.position === "bottom-right" ? "right" : "left"] = "20px", o.style.bottom = "72px";
@@ -265,7 +265,7 @@ function W(t, e, n) {
     const x = document.createElement("div");
     x.className = "tc-heading", x.textContent = "Give your 2 cents", o.appendChild(x);
     let N = 0;
-    if (R(o, (l) => {
+    if (P(o, (l) => {
       N = l;
     }), c.length > 0) {
       let l = function(m) {
@@ -312,7 +312,7 @@ function W(t, e, n) {
     close: () => o.classList.remove("open")
   };
 }
-function B(t) {
+function W(t) {
   const e = {
     url: window.location.href,
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
@@ -355,9 +355,9 @@ function K(t) {
   const r = document.createElement("div");
   o.appendChild(r);
   let a = {};
-  const b = n.respectDNT && navigator.doNotTrack === "1", p = W(r, n, async (d) => {
+  const b = n.respectDNT && navigator.doNotTrack === "1", p = R(r, n, async (d) => {
     var g;
-    const C = B(b), k = crypto.randomUUID();
+    const C = W(b), k = crypto.randomUUID();
     await J(n.apiUrl, n.key, {
       type: d.type,
       supportCategory: d.supportCategory,
@@ -369,7 +369,7 @@ function K(t) {
     }), (g = n.onSubmit) == null || g.call(n, d), p.close(), c = !1, sessionStorage.removeItem("tc_widget_open"), V(r);
   });
   let c = !1;
-  return O(r, n, () => {
+  return B(r, n, () => {
     c ? (p.close(), c = !1, sessionStorage.removeItem("tc_widget_open")) : (p.open(), c = !0, sessionStorage.setItem("tc_widget_open", "1"));
   }), sessionStorage.getItem("tc_widget_open") === "1" && (p.open(), c = !0), {
     open: () => {

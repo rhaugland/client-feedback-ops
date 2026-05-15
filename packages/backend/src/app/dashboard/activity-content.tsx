@@ -50,7 +50,7 @@ const stageLabels: Record<string, string> = {
   completed: 'Completed',
 };
 
-const boardStages = ['pondering', 'working', 'completed'] as const;
+const boardStages = ['working', 'pondering', 'completed'] as const;
 const stageColors: Record<string, { border: string; bg: string; text: string }> = {
   pondering: { border: '#D1D5DB', bg: '#F9FAFB', text: '#6B7280' },
   working: { border: '#FCD34D', bg: '#FDF6F0', text: '#92400E' },

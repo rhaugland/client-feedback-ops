@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   const userName = user?.name || user?.email || 'Unknown';
   const preview = ((feedback.responses as any)?.primary || '').slice(0, 80);
   const fromStage = feedback.stage;
-  const isClaim = !fromStage && stage === 'pondering';
+  const isClaim = !fromStage && stage === 'working';
 
   await db.activityLog.create({
     data: {

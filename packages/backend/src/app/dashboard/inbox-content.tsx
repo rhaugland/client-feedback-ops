@@ -275,8 +275,8 @@ export function InboxContent({
     : [];
 
   const STAGES = [
-    { key: 'pondering' as const, label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
     { key: 'working' as const, label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+    { key: 'pondering' as const, label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
     { key: 'completed' as const, label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
   ] as const;
 
@@ -328,7 +328,7 @@ export function InboxContent({
   // Convert myItems to InboxItem-compatible with effective stage
   const myItemsWithStage = myItems.map((item) => ({
     ...item,
-    stage: myLocalStages[item.id] || item.stage || 'pondering',
+    stage: myLocalStages[item.id] || item.stage || 'working',
     cluster: null as { count: number } | null,
   }));
 
@@ -438,7 +438,7 @@ export function InboxContent({
             const internalComments = comments.filter((c) => !c.visibleToSubmitter);
             const commentCount = internalComments.length;
             const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : 'var(--accent)';
-            const effectiveStage = myLocalStages[item.id] || item.stage || 'pondering';
+            const effectiveStage = myLocalStages[item.id] || item.stage || 'working';
             const stageOptions = STAGES.filter((s) => s.key !== effectiveStage);
 
             return (
@@ -914,8 +914,8 @@ export function InboxContent({
                           onClick={(e) => e.stopPropagation()}
                         >
                           {([
-                            { key: 'pondering' as const, label: 'Pondering', color: 'var(--text)' },
                             { key: 'working' as const, label: 'Working', color: 'var(--text)' },
+                            { key: 'pondering' as const, label: 'Pondering', color: 'var(--text)' },
                             { key: 'completed' as const, label: 'Completed', color: 'var(--accent)' },
                           ]).map((s) => (
                             <button
@@ -1138,7 +1138,7 @@ export function InboxContent({
                     Dismiss
                   </button>
                   <button
-                    onClick={() => setStage(selected.id, 'pondering')}
+                    onClick={() => setStage(selected.id, 'working')}
                     disabled={stagingId === selected.id}
                     className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
                     style={{
@@ -1177,7 +1177,7 @@ export function InboxContent({
                     Dismiss
                   </button>
                   <button
-                    onClick={() => setStage(selected.id, 'pondering')}
+                    onClick={() => setStage(selected.id, 'working')}
                     disabled={stagingId === selected.id}
                     className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
                     style={{
