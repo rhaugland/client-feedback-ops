@@ -123,6 +123,16 @@ export function InboxContent({
   // Assign to member
   const [assigningId, setAssigningId] = useState<string | null>(null);
 
+  // Prevent main scroll when inbox is in "all" (split pane) mode
+  useEffect(() => {
+    if (viewMode !== 'all') return;
+    const main = document.querySelector('main');
+    if (main) {
+      main.style.overflow = 'hidden';
+      return () => { main.style.overflow = ''; };
+    }
+  }, [viewMode]);
+
   // Listen for project filter changes from sidebar
   useEffect(() => {
     function handleFilter(e: Event) {
@@ -795,7 +805,7 @@ export function InboxContent({
       )}
     </div>
       ) : (
-    <div style={{ display: 'flex', height: '100%', borderRadius: 0, overflow: 'hidden', border: 'none', borderTop: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}>
+    <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}>
       {/* Left: message list */}
       <div style={{ width: 380, flexShrink: 0, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
         {/* Filters bar */}

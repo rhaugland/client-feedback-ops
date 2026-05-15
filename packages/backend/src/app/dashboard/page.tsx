@@ -30,7 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
-    <div style={tab === 'inbox' ? { margin: '-24px', overflow: 'hidden', height: 'calc(100vh - 56px)' } : undefined}>
+    <div>
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
