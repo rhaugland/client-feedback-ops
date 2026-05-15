@@ -176,20 +176,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </main>
       </div>
 
-      <Script
-        id="tc-widget"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            (function(){
-              var s = document.createElement('script');
-              s.type = 'module';
-              s.textContent = "import { init } from '/v1/widget.js'; init({ key: 'cmom1ksk30001kvsnhz6mq5m0', apiUrl: window.location.origin });";
-              document.body.appendChild(s);
-            })();
-          `,
-        }}
-      />
+      {process.env.TC_INTERNAL_KEY && (
+        <Script
+          id="tc-widget"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(){
+                var s = document.createElement('script');
+                s.type = 'module';
+                s.textContent = "import { init } from '/v1/widget.js'; init({ key: '${process.env.TC_INTERNAL_KEY}', apiUrl: window.location.origin });";
+                document.body.appendChild(s);
+              })();
+            `,
+          }}
+        />
+      )}
     </div>
   );
 }

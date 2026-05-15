@@ -25,6 +25,16 @@ interface NavLink {
 
 const insightsItems: NavLink[] = [
   {
+    key: 'portal-feedback',
+    label: 'Portal Feedback',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M5 7h6M5 9.5h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
     key: 'costs',
     label: 'Costs',
     icon: (

@@ -29,6 +29,7 @@ export interface TwoCentsConfig {
   metadata?: Record<string, string>;
   onSubmit?: (feedback: any) => void;
   apiUrl: string;
+  feedbackQuestion?: string;
 }
 
 export type TwoCentsUserConfig = {
@@ -44,6 +45,7 @@ export type TwoCentsUserConfig = {
   metadata?: Record<string, string>;
   onSubmit?: (feedback: any) => void;
   apiUrl?: string;
+  feedbackQuestion?: string;
 };
 
 const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {

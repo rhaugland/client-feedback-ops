@@ -8,7 +8,7 @@ import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed' | 'portal-feedback';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -26,7 +26,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     </div>
   );
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed', 'portal-feedback'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -45,6 +45,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
       {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
+      {tab === 'portal-feedback' && <PortalFeedbackTab userId={session.userId} />}
     </div>
   );
 }
@@ -813,6 +814,158 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
       label={labels[stage]}
       description={descriptions[stage]}
     />
+  );
+}
+
+async function PortalFeedbackTab({ userId }: { userId: string }) {
+  // Find the internal Two Cents project by TC_INTERNAL_KEY
+  const internalKey = process.env.TC_INTERNAL_KEY;
+  if (!internalKey) {
+    return (
+      <div className="card p-12 text-center">
+        <h2 className="text-lg font-semibold mb-2">Portal Feedback not configured</h2>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Set <code>TC_INTERNAL_KEY</code> environment variable to enable portal feedback collection.
+        </p>
+      </div>
+    );
+  }
+
+  const project = await db.project.findUnique({
+    where: { apiKeyPublic: internalKey },
+    select: { id: true },
+  });
+  if (!project) {
+    return (
+      <div className="card p-12 text-center">
+        <h2 className="text-lg font-semibold mb-2">Internal project not found</h2>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Run <code>npx tsx prisma/seed.ts</code> to create the Two Cents internal project.
+        </p>
+      </div>
+    );
+  }
+
+  // Verify user has access
+  const membership = await db.projectMember.findUnique({
+    where: { projectId_userId: { projectId: project.id, userId } },
+  });
+  if (!membership) {
+    return (
+      <div className="card p-12 text-center">
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>You don&apos;t have access to the internal project.</p>
+      </div>
+    );
+  }
+
+  // Fetch portal feedback (metadata.source = 'client_portal')
+  const feedback = await db.feedback.findMany({
+    where: {
+      projectId: project.id,
+      OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
+    },
+    include: {
+      project: { select: { id: true, name: true } },
+      comments: { orderBy: { createdAt: 'asc' } },
+      tags: { include: { tag: true } },
+      subscriptions: true,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  // Filter to only portal feedback (source: 'client_portal' in metadata)
+  const portalFeedback = feedback.filter((fb) => {
+    const meta = fb.metadata as Record<string, any> | null;
+    return meta?.source === 'client_portal';
+  });
+
+  const serialized = portalFeedback.map((fb) => ({
+    id: fb.id,
+    projectId: fb.project.id,
+    projectName: fb.project.name,
+    sentiment: fb.sentiment,
+    category: fb.category,
+    responses: fb.responses as { primary: string },
+    votes: fb.votes,
+    status: fb.status,
+    owner: fb.owner,
+    type: fb.type,
+    supportCategory: fb.supportCategory,
+    replyToken: fb.replyToken,
+    cluster: null,
+    comments: fb.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    tags: fb.tags.map((t) => t.tag.name),
+    subscriptions: fb.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    readAt: fb.readAt?.toISOString() || null,
+    aiDifficulty: fb.aiDifficulty || null,
+    aiRisk: fb.aiRisk || null,
+    aiAgentCodeable: fb.aiAgentCodeable ?? null,
+    aiReasoning: fb.aiReasoning || null,
+    createdAt: fb.createdAt.toISOString(),
+    portalProject: (fb.metadata as any)?.portalProject || null,
+  }));
+
+  // Group by portal project for display
+  const byPortal = new Map<string, number>();
+  for (const item of serialized) {
+    const name = item.portalProject || 'Unknown';
+    byPortal.set(name, (byPortal.get(name) || 0) + 1);
+  }
+
+  return (
+    <>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+          <span style={{ color: '#9B7ED8' }}>Portal</span>{' '}
+          <span style={{ color: '#6B6560' }}>Feedback</span>
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          Feedback from end users on your client portals — &ldquo;How can we improve the client portal?&rdquo;
+        </p>
+        {byPortal.size > 0 && (
+          <div className="flex gap-2 mt-3 flex-wrap">
+            {Array.from(byPortal.entries()).map(([name, count]) => (
+              <span
+                key={name}
+                className="text-[11px] font-medium px-2.5 py-1 rounded-full"
+                style={{ background: '#F3F0FA', color: '#9B7ED8' }}
+              >
+                {name}: {count}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      {serialized.length === 0 ? (
+        <div className="card p-12 text-center">
+          <div className="text-4xl mb-3" style={{ opacity: 0.3 }}>
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style={{ margin: '0 auto' }}>
+              <rect x="8" y="6" width="32" height="36" rx="4" stroke="var(--text-muted)" strokeWidth="2" />
+              <path d="M16 16h16M16 24h12M16 32h8" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+          <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
+            No portal feedback yet
+          </h2>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+            When end users submit feedback via the widget on your client portals, it will appear here.
+          </p>
+        </div>
+      ) : (
+        <InboxContent
+          projects={[{ id: serialized[0].projectId, name: serialized[0].projectName }]}
+          items={serialized}
+          members={[]}
+        />
+      )}
+    </>
   );
 }
 

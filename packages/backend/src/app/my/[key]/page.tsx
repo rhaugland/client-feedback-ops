@@ -111,6 +111,9 @@ export default async function MyDashboardPage({
     createdAt: item.createdAt.toISOString(),
   }));
 
+  const internalKey = process.env.TC_INTERNAL_KEY;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+
   return (
     <html lang="en">
       <head>
@@ -130,6 +133,14 @@ export default async function MyDashboardPage({
           boardItems={boardItems}
           watchedIds={watchedIds}
         />
+        {internalKey && (
+          <script
+            type="module"
+            dangerouslySetInnerHTML={{
+              __html: `import { init } from '${appUrl}/v1/widget.js'; init({ key: '${internalKey}', apiUrl: '${appUrl}', modes: { feedback: true, support: false, fanmail: false }, feedbackQuestion: 'How can we improve the client portal?', metadata: { source: 'client_portal', portalProject: '${project.name}' } });`,
+            }}
+          />
+        )}
       </body>
     </html>
   );

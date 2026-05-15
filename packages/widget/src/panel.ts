@@ -28,7 +28,7 @@ export function renderPanel(
   type TabKey = 'feedback' | 'support' | 'fanmail';
 
   const tabs: { key: TabKey; label: string; question: string; enabled: boolean }[] = [
-    { key: 'feedback', label: 'Feedback', question: "What's broken?", enabled: hasFeedback },
+    { key: 'feedback', label: 'Feedback', question: config.feedbackQuestion || "What's broken?", enabled: hasFeedback },
     { key: 'support', label: 'Support', question: 'What do you need help understanding?', enabled: hasSupport },
     { key: 'fanmail', label: 'Fan Mail', question: 'Send us some love', enabled: hasFanmail },
   ];
