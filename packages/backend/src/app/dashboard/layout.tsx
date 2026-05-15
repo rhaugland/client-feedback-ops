@@ -13,6 +13,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await getSession();
   if (!session) redirect('/');
 
+  // Check if user needs onboarding
+  const user = await db.user.findUnique({ where: { id: session.userId }, select: { onboardedAt: true } });
+  if (user && !user.onboardedAt) redirect('/onboarding');
+
   const [memberships, cookieStore] = await Promise.all([
     db.projectMember.findMany({
       where: { userId: session.userId },

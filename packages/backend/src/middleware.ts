@@ -7,6 +7,9 @@ const PUBLIC_API_PATHS = [
   '/api/v1/roadmap/vote',
   '/api/v1/watch',
   '/api/v1/client',
+  '/api/v1/projects',
+  '/api/v1/stage',
+  '/api/v1/members',
 ];
 
 export function middleware(req: NextRequest) {
@@ -35,7 +38,7 @@ function corsHeaders(req: NextRequest): Record<string, string> {
   const origin = req.headers.get('origin') || '*';
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, x-api-key, x-idempotency-key',
     'Access-Control-Max-Age': '86400',
   };

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getSessionOrApiKey } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { notifyStageChange } from '@/lib/email';
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
+  const session = await getSessionOrApiKey(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { feedbackId, stage } = await req.json();
+  const { feedbackId, stage, assigneeId } = await req.json();
   const validStages = ['pondering', 'working', 'completed'];
   if (!feedbackId || !stage || !validStages.includes(stage)) {
     return NextResponse.json({ error: 'feedbackId and valid stage required' }, { status: 400 });
@@ -20,10 +20,14 @@ export async function POST(req: NextRequest) {
     data.completedStageAt = null;
   }
 
-  // Set owner to claiming user if not already set
-  const existing = await db.feedback.findUnique({ where: { id: feedbackId }, select: { owner: true } });
-  if (!existing?.owner) {
-    data.owner = session.userId;
+  // If assigneeId provided, assign to that user; otherwise set owner to claiming user if not already set
+  if (assigneeId) {
+    data.owner = assigneeId;
+  } else {
+    const existing = await db.feedback.findUnique({ where: { id: feedbackId }, select: { owner: true } });
+    if (!existing?.owner) {
+      data.owner = session.userId;
+    }
   }
 
   const feedback = await db.feedback.findUnique({
@@ -45,6 +49,13 @@ export async function POST(req: NextRequest) {
   const preview = ((feedback.responses as any)?.primary || '').slice(0, 80);
   const fromStage = feedback.stage;
   const isClaim = !fromStage && stage === 'working';
+  const isAssign = !!assigneeId && assigneeId !== session.userId;
+
+  let assigneeName = userName;
+  if (isAssign) {
+    const assigneeUser = await db.user.findUnique({ where: { id: assigneeId }, select: { email: true, name: true } });
+    assigneeName = assigneeUser?.name || assigneeUser?.email || 'Unknown';
+  }
 
   await db.activityLog.create({
     data: {
@@ -52,12 +63,13 @@ export async function POST(req: NextRequest) {
       feedbackId,
       userId: session.userId,
       userName,
-      action: isClaim ? 'claimed' : 'stage_changed',
+      action: isAssign ? 'assigned' : isClaim ? 'claimed' : 'stage_changed',
       details: {
         fromStage: fromStage || 'inbox',
         toStage: stage,
         itemType: feedback.type,
         itemPreview: preview,
+        ...(isAssign ? { assignedTo: assigneeName, assignedToId: assigneeId } : {}),
       },
     },
   });

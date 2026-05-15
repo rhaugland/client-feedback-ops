@@ -1,32 +1,50 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
-import { seedDemoData } from '@/lib/seed';
 
 const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'dev-secret-change-me');
 const COOKIE_NAME = 'tc_session';
 
-const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'changeme';
+export async function signup(email: string, password: string, name?: string): Promise<{ error?: string }> {
+  email = email.trim().toLowerCase();
+  if (!email || !email.includes('@')) return { error: 'Valid email required' };
+  if (!password || password.length < 6) return { error: 'Password must be at least 6 characters' };
 
-export async function loginAsAdmin(username: string, password: string): Promise<boolean> {
-  if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
-    return false;
-  }
+  const existing = await db.user.findUnique({ where: { email } });
+  if (existing?.passwordHash) return { error: 'Account already exists' };
 
-  // Check if admin user exists
-  let user = await db.user.findUnique({ where: { email: 'admin@twocents.local' } });
+  const passwordHash = await bcrypt.hash(password, 10);
 
-  if (!user) {
-    // Create admin user and seed demo data
-    user = await db.user.create({
-      data: { email: 'admin@twocents.local', passwordHash: null },
+  if (existing) {
+    // User was invited (exists without password) — set their password
+    await db.user.update({
+      where: { id: existing.id },
+      data: { passwordHash, name: name || existing.name },
     });
-    await seedDemoData(user.id);
+    await createSession(existing.id);
+  } else {
+    const user = await db.user.create({
+      data: { email, passwordHash, name: name || null },
+    });
+    await createSession(user.id);
   }
+
+  return {};
+}
+
+export async function login(email: string, password: string): Promise<{ error?: string }> {
+  email = email.trim().toLowerCase();
+  if (!email || !password) return { error: 'Email and password required' };
+
+  const user = await db.user.findUnique({ where: { email } });
+  if (!user || !user.passwordHash) return { error: 'Invalid email or password' };
+
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) return { error: 'Invalid email or password' };
 
   await createSession(user.id);
-  return true;
+  return {};
 }
 
 export async function createSession(userId: string): Promise<string> {
@@ -54,4 +72,27 @@ export async function getSession(): Promise<{ userId: string } | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Authenticate via session cookie OR x-api-key header (secret key).
+ * Returns { userId, projectId } on success, null on failure.
+ * For API key auth, userId is the first owner-level member of the project.
+ */
+export async function getSessionOrApiKey(req: Request): Promise<{ userId: string; projectId?: string } | null> {
+  // Try session first
+  const session = await getSession();
+  if (session) return session;
+
+  // Fall back to API secret key
+  const apiKey = req.headers.get('x-api-key');
+  if (!apiKey) return null;
+
+  const project = await db.project.findUnique({
+    where: { apiKeySecret: apiKey },
+    include: { members: { where: { role: 'owner' }, take: 1 } },
+  });
+  if (!project || project.members.length === 0) return null;
+
+  return { userId: project.members[0].userId, projectId: project.id };
 }

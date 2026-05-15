@@ -15,8 +15,12 @@ interface Project {
   name: string;
 }
 
+const BRAND_PURPLE = '#9B7ED8';
+const BRAND_PURPLE_LIGHT = '#F0EBFF';
+const BRAND_PURPLE_DARK = '#7C5CBF';
+
 const roleBadges: Record<string, { label: string; bg: string; color: string }> = {
-  owner: { label: 'Owner', bg: '#E8F5F2', color: '#1A7F6D' },
+  owner: { label: 'Owner', bg: BRAND_PURPLE_LIGHT, color: BRAND_PURPLE },
   admin: { label: 'Admin', bg: '#E0E7FF', color: '#4338CA' },
   member: { label: 'Member', bg: 'var(--bg)', color: 'var(--text-muted)' },
 };
@@ -122,7 +126,7 @@ export function MembersContent({
         <button
           onClick={() => setShowInvite(!showInvite)}
           className="px-4 py-2 rounded-lg text-sm font-medium text-white"
-          style={{ background: 'var(--accent)', border: 'none', cursor: 'pointer' }}
+          style={{ background: BRAND_PURPLE, border: 'none', cursor: 'pointer' }}
         >
           + Add Member
         </button>
@@ -189,9 +193,9 @@ export function MembersContent({
                   onClick={() => setInviteRole('member')}
                   className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
                   style={{
-                    border: `1.5px solid ${inviteRole === 'member' ? 'var(--accent)' : 'var(--border)'}`,
-                    background: inviteRole === 'member' ? 'var(--accent-light)' : 'transparent',
-                    color: inviteRole === 'member' ? 'var(--accent)' : 'var(--text-muted)',
+                    border: `1.5px solid ${inviteRole === 'member' ? BRAND_PURPLE : 'var(--border)'}`,
+                    background: inviteRole === 'member' ? BRAND_PURPLE_LIGHT : 'transparent',
+                    color: inviteRole === 'member' ? BRAND_PURPLE : 'var(--text-muted)',
                     cursor: 'pointer',
                   }}
                 >
@@ -213,9 +217,9 @@ export function MembersContent({
                     onClick={() => toggleProject(inviteProjects, p.id, setInviteProjects)}
                     className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
                     style={{
-                      border: `1.5px solid ${inviteProjects.includes(p.id) ? 'var(--accent)' : 'var(--border)'}`,
-                      background: inviteProjects.includes(p.id) ? 'var(--accent-light)' : 'transparent',
-                      color: inviteProjects.includes(p.id) ? 'var(--accent)' : 'var(--text-muted)',
+                      border: `1.5px solid ${inviteProjects.includes(p.id) ? BRAND_PURPLE : 'var(--border)'}`,
+                      background: inviteProjects.includes(p.id) ? BRAND_PURPLE_LIGHT : 'transparent',
+                      color: inviteProjects.includes(p.id) ? BRAND_PURPLE : 'var(--text-muted)',
                       cursor: 'pointer',
                     }}
                   >
@@ -230,7 +234,7 @@ export function MembersContent({
                 type="submit"
                 disabled={inviting || !inviteEmail.includes('@')}
                 className="px-4 py-2 rounded-lg text-sm font-medium text-white"
-                style={{ background: 'var(--accent)', opacity: inviting ? 0.6 : 1, border: 'none', cursor: 'pointer' }}
+                style={{ background: BRAND_PURPLE, opacity: inviting ? 0.6 : 1, border: 'none', cursor: 'pointer' }}
               >
                 {inviting ? 'Adding...' : 'Add Member'}
               </button>
@@ -260,7 +264,7 @@ export function MembersContent({
                   {/* Avatar */}
                   <div
                     className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold"
-                    style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
+                    style={{ background: BRAND_PURPLE_LIGHT, color: BRAND_PURPLE }}
                   >
                     {(member.name || member.email).charAt(0).toUpperCase()}
                   </div>
@@ -295,17 +299,23 @@ export function MembersContent({
                           setEditRole(member.role === 'owner' ? 'member' : member.role);
                         }
                       }}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg"
-                      style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                      style={{ background: editingId === member.id ? BRAND_PURPLE_LIGHT : 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                      title="Edit projects"
                     >
-                      Edit
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z" stroke={editingId === member.id ? BRAND_PURPLE : '#6B6560'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
                     </button>
                     <button
                       onClick={() => handleRemove(member.id)}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg"
-                      style={{ background: '#FAEDEB', border: 'none', cursor: 'pointer', color: '#C07A6E' }}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                      style={{ background: '#FAEDEB', border: 'none', cursor: 'pointer' }}
+                      title="Remove member"
                     >
-                      Remove
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <path d="M4 4l8 8M12 4l-8 8" stroke="#C07A6E" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
                     </button>
                   </div>
                 )}
@@ -357,9 +367,9 @@ export function MembersContent({
                           onClick={() => setEditRole('member')}
                           className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
                           style={{
-                            border: `1.5px solid ${editRole === 'member' ? 'var(--accent)' : 'var(--border)'}`,
-                            background: editRole === 'member' ? 'var(--accent-light)' : 'transparent',
-                            color: editRole === 'member' ? 'var(--accent)' : 'var(--text-muted)',
+                            border: `1.5px solid ${editRole === 'member' ? BRAND_PURPLE : 'var(--border)'}`,
+                            background: editRole === 'member' ? BRAND_PURPLE_LIGHT : 'transparent',
+                            color: editRole === 'member' ? BRAND_PURPLE : 'var(--text-muted)',
                             cursor: 'pointer',
                           }}
                         >
@@ -381,9 +391,9 @@ export function MembersContent({
                         onClick={() => toggleProject(editProjects, p.id, setEditProjects)}
                         className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
                         style={{
-                          border: `1.5px solid ${editProjects.includes(p.id) ? 'var(--accent)' : 'var(--border)'}`,
-                          background: editProjects.includes(p.id) ? 'var(--accent-light)' : 'transparent',
-                          color: editProjects.includes(p.id) ? 'var(--accent)' : 'var(--text-muted)',
+                          border: `1.5px solid ${editProjects.includes(p.id) ? BRAND_PURPLE : 'var(--border)'}`,
+                          background: editProjects.includes(p.id) ? BRAND_PURPLE_LIGHT : 'transparent',
+                          color: editProjects.includes(p.id) ? BRAND_PURPLE : 'var(--text-muted)',
                           cursor: 'pointer',
                         }}
                       >
@@ -395,7 +405,7 @@ export function MembersContent({
                     <button
                       onClick={() => handleUpdate(member.id)}
                       className="text-xs font-medium px-3 py-1.5 rounded-lg text-white"
-                      style={{ background: 'var(--accent)', border: 'none', cursor: 'pointer' }}
+                      style={{ background: BRAND_PURPLE, border: 'none', cursor: 'pointer' }}
                     >
                       Save
                     </button>
