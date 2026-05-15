@@ -115,8 +115,8 @@ export function renderPanel(
       panel.appendChild(tabContent);
     }
 
-    // Dashboard link
-    if (hasClient) {
+    // Dashboard link — always show so end users can see what's being worked on
+    {
       const link = document.createElement('a');
       link.href = dashboardUrl;
       link.target = '_blank';

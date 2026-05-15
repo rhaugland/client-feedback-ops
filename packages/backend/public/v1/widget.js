@@ -15,7 +15,7 @@ const z = {
     radius: "8px"
   }
 };
-function U(t) {
+function F(t) {
   if (!t.key) throw new Error("key is required");
   return {
     ...z,
@@ -24,9 +24,9 @@ function U(t) {
     modes: { ...z.modes, ...t.modes }
   };
 }
-const I = ["--primary", "--accent", "--brand", "--theme-color", "--color-primary"], q = "#4F46E5";
-function M() {
-  const t = window.getComputedStyle(document.body), e = window.getComputedStyle(document.documentElement), n = D(e) ?? q;
+const U = ["--primary", "--accent", "--brand", "--theme-color", "--color-primary"], I = "#4F46E5";
+function q() {
+  const t = window.getComputedStyle(document.body), e = window.getComputedStyle(document.documentElement), n = M(e) ?? I;
   return {
     fontFamily: t.fontFamily || "system-ui, sans-serif",
     textColor: t.color || "#1a1a1a",
@@ -35,22 +35,22 @@ function M() {
     radius: "8px"
   };
 }
-function D(t) {
-  for (const e of I) {
+function M(t) {
+  for (const e of U) {
     const n = t.getPropertyValue(e).trim();
     if (n) return n;
   }
   return null;
 }
-const A = "twocents-widget-host";
+const D = "twocents-widget-host";
 let i = null, S = null;
-function H() {
-  return i ? { host: i, shadowRoot: S } : (i = document.createElement("div"), i.id = A, i.style.position = "fixed", i.style.zIndex = "2147483647", i.style.top = "0", i.style.left = "0", i.style.width = "0", i.style.height = "0", i.style.overflow = "visible", S = i.attachShadow({ mode: "open" }), document.body.appendChild(i), { host: i, shadowRoot: S });
+function A() {
+  return i ? { host: i, shadowRoot: S } : (i = document.createElement("div"), i.id = D, i.style.position = "fixed", i.style.zIndex = "2147483647", i.style.top = "0", i.style.left = "0", i.style.width = "0", i.style.height = "0", i.style.overflow = "visible", S = i.attachShadow({ mode: "open" }), document.body.appendChild(i), { host: i, shadowRoot: S });
 }
-function j() {
+function H() {
   i && document.body.contains(i) && document.body.removeChild(i), i = null, S = null;
 }
-function O(t) {
+function j(t) {
   return `
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .tc-trigger {
@@ -223,7 +223,7 @@ function O(t) {
     }
   `;
 }
-function P(t, e, n) {
+function O(t, e, n) {
   if (e.mode === "manual") return;
   if (e.mode === "tab") {
     const r = document.createElement("button");
@@ -233,91 +233,93 @@ function P(t, e, n) {
   const o = document.createElement("button"), s = e.triggerShape || "pill";
   s === "pill" ? (o.className = "tc-trigger tc-trigger-pill", o.textContent = "Two Cents") : s === "coin" ? (o.className = "tc-trigger tc-trigger-coin", o.textContent = "2C") : (o.className = "tc-trigger tc-trigger-square", o.textContent = "2C"), o.style.position = "fixed", o.style.bottom = "20px", o.style[e.position === "bottom-right" ? "right" : "left"] = "20px", o.addEventListener("click", n), t.appendChild(o), setTimeout(() => o.classList.add("visible"), e.delay);
 }
-const R = ["😤", "😕", "😐", "🙂", "😍"], T = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
-function W(t, e) {
+const P = ["😤", "😕", "😐", "🙂", "😍"], T = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
+function R(t, e) {
   const n = document.createElement("div");
   n.className = "tc-sentiments";
   const o = document.createElement("div");
-  o.className = "tc-sentiment-label", R.forEach((s, r) => {
+  o.className = "tc-sentiment-label", P.forEach((s, r) => {
     const a = document.createElement("button");
     a.className = "tc-sentiment-btn", a.textContent = s, a.setAttribute("aria-label", T[r]), a.addEventListener("mouseenter", () => {
       n.querySelector(".tc-sentiment-btn.selected") || (o.textContent = T[r]);
     }), a.addEventListener("mouseleave", () => {
       n.querySelector(".tc-sentiment-btn.selected") || (o.textContent = "");
     }), a.addEventListener("click", () => {
-      n.querySelectorAll(".tc-sentiment-btn").forEach((f) => f.classList.remove("selected")), a.classList.add("selected"), o.textContent = T[r], e(r + 1);
+      n.querySelectorAll(".tc-sentiment-btn").forEach((b) => b.classList.remove("selected")), a.classList.add("selected"), o.textContent = T[r], e(r + 1);
     }), n.appendChild(a);
   }), t.appendChild(n), t.appendChild(o);
 }
-function B(t, e, n) {
-  var k, g, L, N;
+function W(t, e, n) {
+  var C, k, g, L;
   const o = document.createElement("div");
   o.className = "tc-panel", o.style[e.position === "bottom-right" ? "right" : "left"] = "20px", o.style.bottom = "72px";
-  const s = ((k = e.modes) == null ? void 0 : k.feedback) !== !1, r = ((g = e.modes) == null ? void 0 : g.support) !== !1, a = ((L = e.modes) == null ? void 0 : L.fanmail) !== !1, f = ((N = e.modes) == null ? void 0 : N.client) === !0, p = `${e.apiUrl}/my/${e.key}`, d = [
+  const s = ((C = e.modes) == null ? void 0 : C.feedback) !== !1, r = ((k = e.modes) == null ? void 0 : k.support) !== !1, a = ((g = e.modes) == null ? void 0 : g.fanmail) !== !1;
+  (L = e.modes) == null || L.client;
+  const b = `${e.apiUrl}/my/${e.key}`, p = [
     { key: "feedback", label: "Feedback", question: "What's broken?", enabled: s },
     { key: "support", label: "Support", question: "What do you need help understanding?", enabled: r },
     { key: "fanmail", label: "Fan Mail", question: "Send us some love", enabled: a }
-  ], c = d.filter((x) => x.enabled);
-  function C() {
+  ], c = p.filter((x) => x.enabled);
+  function d() {
     o.innerHTML = "";
     const x = document.createElement("div");
     x.className = "tc-heading", x.textContent = "Give your 2 cents", o.appendChild(x);
-    let _ = 0;
-    if (W(o, (l) => {
-      _ = l;
+    let N = 0;
+    if (R(o, (l) => {
+      N = l;
     }), c.length > 0) {
       let l = function(m) {
-        const u = d.find((v) => v.key === m);
-        b.innerHTML = "";
+        const u = p.find((v) => v.key === m);
+        f.innerHTML = "";
         const $ = document.createElement("div");
-        $.className = "tc-tab-question", $.textContent = u.question, b.appendChild($);
+        $.className = "tc-tab-question", $.textContent = u.question, f.appendChild($);
         const y = document.createElement("textarea");
-        y.className = "tc-textarea", y.placeholder = "Type here...", b.appendChild(y);
+        y.className = "tc-textarea", y.placeholder = "Type here...", f.appendChild(y);
         const h = document.createElement("button");
         h.className = "tc-submit", h.type = "button", h.textContent = "Send", h.addEventListener("click", () => {
           const v = y.value.trim();
           v && n({
             type: m,
-            sentiment: _,
+            sentiment: N,
             responses: { primary: v }
           });
-        }), b.appendChild(h), setTimeout(() => y.focus(), 50);
-      }, F = function() {
+        }), f.appendChild(h), setTimeout(() => y.focus(), 50);
+      }, _ = function() {
         w.innerHTML = "";
         for (const m of c) {
           const u = document.createElement("button");
           u.className = "tc-tab-btn" + (m.key === E ? " active" : ""), u.type = "button", u.textContent = m.label, u.addEventListener("click", () => {
-            E = m.key, F(), l(m.key);
+            E = m.key, _(), l(m.key);
           }), w.appendChild(u);
         }
       };
       const w = document.createElement("div");
       w.className = "tc-tab-bar";
-      const b = document.createElement("div");
-      b.className = "tc-tab-content";
+      const f = document.createElement("div");
+      f.className = "tc-tab-content";
       let E = c[0].key;
-      F(), l(E), o.appendChild(w), o.appendChild(b);
+      _(), l(E), o.appendChild(w), o.appendChild(f);
     }
-    if (f) {
+    {
       const l = document.createElement("a");
-      l.href = p, l.target = "_blank", l.rel = "noopener", l.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${e.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;text-decoration:none;`, l.textContent = "See what’s up →", o.appendChild(l);
+      l.href = b, l.target = "_blank", l.rel = "noopener", l.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${e.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;text-decoration:none;`, l.textContent = "See what’s up →", o.appendChild(l);
     }
   }
-  return C(), t.appendChild(o), {
+  return d(), t.appendChild(o), {
     open: () => {
-      (!o.hasChildNodes() || o.querySelector(".tc-thank-you")) && C(), o.classList.add("open");
+      (!o.hasChildNodes() || o.querySelector(".tc-thank-you")) && d(), o.classList.add("open");
     },
     close: () => o.classList.remove("open")
   };
 }
-function Y(t) {
+function B(t) {
   const e = {
     url: window.location.href,
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
   };
-  return t || (e.viewport = `${window.innerWidth}x${window.innerHeight}`, e.userAgent = navigator.userAgent, e.sessionId = J()), e;
+  return t || (e.viewport = `${window.innerWidth}x${window.innerHeight}`, e.userAgent = navigator.userAgent, e.sessionId = Y()), e;
 }
-function J() {
+function Y() {
   const t = "__tc_sid";
   let e = null;
   try {
@@ -333,7 +335,7 @@ function J() {
   }
   return e;
 }
-async function K(t, e, n) {
+async function J(t, e, n) {
   await fetch(`${t}/api/v1/feedback`, {
     method: "POST",
     headers: {
@@ -344,53 +346,53 @@ async function K(t, e, n) {
     body: JSON.stringify(n)
   });
 }
-function V(t) {
-  const e = M(), n = U({
+function K(t) {
+  const e = q(), n = F({
     ...t,
     theme: { ...e, ...t.theme }
-  }), { shadowRoot: o } = H(), s = document.createElement("style");
-  s.textContent = O(n.theme), o.appendChild(s);
+  }), { shadowRoot: o } = A(), s = document.createElement("style");
+  s.textContent = j(n.theme), o.appendChild(s);
   const r = document.createElement("div");
   o.appendChild(r);
   let a = {};
-  const f = n.respectDNT && navigator.doNotTrack === "1", p = B(r, n, async (c) => {
+  const b = n.respectDNT && navigator.doNotTrack === "1", p = W(r, n, async (d) => {
     var g;
-    const C = Y(f), k = crypto.randomUUID();
-    await K(n.apiUrl, n.key, {
-      type: c.type,
-      supportCategory: c.supportCategory,
-      sentiment: c.sentiment,
-      responses: c.responses,
+    const C = B(b), k = crypto.randomUUID();
+    await J(n.apiUrl, n.key, {
+      type: d.type,
+      supportCategory: d.supportCategory,
+      sentiment: d.sentiment,
+      responses: d.responses,
       metadata: { ...C, ...a },
       idempotencyKey: k,
       customMetadata: n.metadata
-    }), (g = n.onSubmit) == null || g.call(n, c), p.close(), d = !1, sessionStorage.removeItem("tc_widget_open"), G(r);
+    }), (g = n.onSubmit) == null || g.call(n, d), p.close(), c = !1, sessionStorage.removeItem("tc_widget_open"), V(r);
   });
-  let d = !1;
-  return P(r, n, () => {
-    d ? (p.close(), d = !1, sessionStorage.removeItem("tc_widget_open")) : (p.open(), d = !0, sessionStorage.setItem("tc_widget_open", "1"));
-  }), sessionStorage.getItem("tc_widget_open") === "1" && (p.open(), d = !0), {
+  let c = !1;
+  return O(r, n, () => {
+    c ? (p.close(), c = !1, sessionStorage.removeItem("tc_widget_open")) : (p.open(), c = !0, sessionStorage.setItem("tc_widget_open", "1"));
+  }), sessionStorage.getItem("tc_widget_open") === "1" && (p.open(), c = !0), {
     open: () => {
-      p.open(), d = !0, sessionStorage.setItem("tc_widget_open", "1");
+      p.open(), c = !0, sessionStorage.setItem("tc_widget_open", "1");
     },
     close: () => {
-      p.close(), d = !1, sessionStorage.removeItem("tc_widget_open");
+      p.close(), c = !1, sessionStorage.removeItem("tc_widget_open");
     },
     destroy: () => {
-      j(), sessionStorage.removeItem("tc_widget_open");
+      H(), sessionStorage.removeItem("tc_widget_open");
     },
-    setUser: (c) => {
-      a = { ...a, ...c };
+    setUser: (d) => {
+      a = { ...a, ...d };
     }
   };
 }
-function G(t) {
+function V(t) {
   const e = t.querySelector(".tc-panel");
   e && (e.innerHTML = `<div class="tc-thank-you">Thanks! We'll get back to you.</div>`, setTimeout(() => e.classList.remove("open"), 2e3));
 }
-function Q(t, e) {
+function G(t, e) {
   import("./client-portal-DMxuJnDG.js").then(({ renderClientPortal: n }) => {
-    const o = U({
+    const o = F({
       key: e.key,
       apiUrl: e.apiUrl,
       theme: e.theme
@@ -408,10 +410,10 @@ if (typeof document < "u") {
   const t = document.currentScript;
   if (t != null && t.dataset.key) {
     const n = new URL(t.src).origin;
-    V({ key: t.dataset.key, apiUrl: n });
+    K({ key: t.dataset.key, apiUrl: n });
   }
 }
 export {
-  Q as _renderClientPortal,
-  V as init
+  G as _renderClientPortal,
+  K as init
 };
