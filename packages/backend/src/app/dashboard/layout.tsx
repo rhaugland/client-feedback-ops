@@ -136,6 +136,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
+            <DarkModeToggle />
             <a
               href="/dashboard/members"
               title="Members"
@@ -149,7 +150,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 <path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
               </svg>
             </a>
-            <DarkModeToggle />
             <ProfileMenu />
           </div>
         </div>
