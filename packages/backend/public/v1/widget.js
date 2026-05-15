@@ -302,7 +302,7 @@ function W(t, e, n) {
     }
     {
       const l = document.createElement("a");
-      l.href = b, l.target = "_blank", l.rel = "noopener", l.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${e.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;text-decoration:none;`, l.textContent = "See what’s up →", o.appendChild(l);
+      l.href = b, l.target = "_blank", l.rel = "noopener", l.style.cssText = `display:block;width:100%;text-align:center;margin-top:14px;padding:8px 0;font-size:11px;color:${e.theme.accentColor};background:none;border:none;border-top:1px solid #eee;cursor:pointer;font-family:inherit;text-decoration:none;`, l.textContent = "See what we’re working on →", o.appendChild(l);
     }
   }
   return d(), t.appendChild(o), {

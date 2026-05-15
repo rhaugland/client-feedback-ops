@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { notifyStageChange } from '@/lib/email';
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -60,6 +61,21 @@ export async function POST(req: NextRequest) {
       },
     },
   });
+
+  // Notify watchers (fire-and-forget)
+  const watchers = db.subscription.findMany({
+    where: { feedbackId, watching: true },
+    select: { email: true, name: true },
+  });
+  const project = await db.project.findUnique({
+    where: { id: feedback.projectId },
+    select: { name: true, apiKeyPublic: true },
+  });
+  watchers.then(async (subs) => {
+    if (subs.length === 0 || !project) return;
+    const portalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'}/my/${project.apiKeyPublic}`;
+    await notifyStageChange(subs, preview, fromStage || 'inbox', stage, project.name, portalUrl);
+  }).catch(() => {});
 
   return NextResponse.json({ stage: updated.stage });
 }

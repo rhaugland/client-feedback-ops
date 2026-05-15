@@ -58,6 +58,7 @@ export function UserDashboard({
   email: initialEmail,
   userItems,
   boardItems,
+  watchedIds: initialWatchedIds,
 }: {
   project: { name: string; logoUrl: string | null };
   accent: string;
@@ -65,10 +66,29 @@ export function UserDashboard({
   email: string;
   userItems: UserItem[];
   boardItems: BoardItem[];
+  watchedIds: string[];
 }) {
   const [email, setEmail] = useState(initialEmail);
   const [inputEmail, setInputEmail] = useState('');
   const [tab, setTab] = useState<'board' | 'mine'>('board');
+  const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set(initialWatchedIds));
+
+  async function toggleWatch(feedbackId: string) {
+    if (!email) return;
+    const res = await fetch('/api/v1/watch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedbackId, email, name: email.split('@')[0] }),
+    });
+    if (!res.ok) return;
+    const { watching } = await res.json();
+    setWatchedIds((prev) => {
+      const next = new Set(prev);
+      if (watching) next.add(feedbackId);
+      else next.delete(feedbackId);
+      return next;
+    });
+  }
 
   function handleLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -172,6 +192,13 @@ export function UserDashboard({
           font-size: 10px; font-weight: 600; padding: 2px 8px;
           border-radius: 10px;
         }
+        .ud-watch-btn {
+          background: none; border: none; cursor: pointer; padding: 4px;
+          border-radius: 4px; display: flex; align-items: center; justify-content: center;
+          transition: all 0.15s;
+        }
+        .ud-watch-btn:hover { background: #F0F0F0; }
+        .ud-watch-btn.active svg { fill: ${accent}; stroke: ${accent}; }
       `}</style>
 
       <div className="ud-container">
@@ -247,6 +274,7 @@ export function UserDashboard({
                       )}
                       {items.map((item) => {
                         const cat = categoryLabels[item.category || ''];
+                        const isWatching = watchedIds.has(item.id);
                         return (
                           <div key={item.id} className="ud-card" style={{ borderLeft: `3px solid ${stage.color}` }}>
                             <div className="ud-card-text">
@@ -262,6 +290,18 @@ export function UserDashboard({
                                 <span className="ud-votes">{'\u25B2'} {item.votes}</span>
                               )}
                               <span className="ud-time" style={{ marginLeft: 'auto' }}>{timeAgo(item.createdAt)}</span>
+                              {email && (
+                                <button
+                                  className={`ud-watch-btn${isWatching ? ' active' : ''}`}
+                                  onClick={() => toggleWatch(item.id)}
+                                  title={isWatching ? 'Stop watching' : 'Watch for updates'}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
+                                    <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
+                                    <path d="M6.5 13a1.5 1.5 0 003 0" strokeLinecap="round" />
+                                  </svg>
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
@@ -287,6 +327,7 @@ export function UserDashboard({
               userItems.map((item) => {
                 const cat = categoryLabels[item.category || ''];
                 const stageInfo = STAGES.find((s) => s.key === item.stage);
+                const isWatching = watchedIds.has(item.id);
 
                 return (
                   <div key={item.id} className="ud-mine-card">
@@ -320,6 +361,16 @@ export function UserDashboard({
                         <span className="ud-votes">{'\u25B2'} {item.votes}</span>
                       )}
                       <span className="ud-time" style={{ marginLeft: 'auto' }}>{timeAgo(item.createdAt)}</span>
+                      <button
+                        className={`ud-watch-btn${isWatching ? ' active' : ''}`}
+                        onClick={() => toggleWatch(item.id)}
+                        title={isWatching ? 'Stop watching' : 'Watch for updates'}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
+                          <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M6.5 13a1.5 1.5 0 003 0" strokeLinecap="round" />
+                        </svg>
+                      </button>
                     </div>
                   </div>
                 );

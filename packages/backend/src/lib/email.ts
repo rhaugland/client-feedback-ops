@@ -150,6 +150,65 @@ export async function notifyShipped(
 }
 
 /**
+ * Notify watchers when a feedback item changes stage.
+ */
+export async function notifyStageChange(
+  watchers: { email: string; name: string }[],
+  feedbackText: string,
+  fromStage: string,
+  toStage: string,
+  projectName: string,
+  portalUrl: string,
+) {
+  if (!resend || watchers.length === 0) return;
+
+  const stageLabels: Record<string, string> = {
+    pondering: 'Pondering',
+    working: 'Working',
+    completed: 'Completed',
+  };
+
+  const preview = feedbackText.length > 60 ? feedbackText.slice(0, 60) + '...' : feedbackText;
+  const fromLabel = stageLabels[fromStage] || fromStage || 'Inbox';
+  const toLabel = stageLabels[toStage] || toStage;
+
+  await Promise.allSettled(
+    watchers.map((sub) =>
+      resend.emails.send({
+        from: FROM,
+        to: sub.email,
+        subject: `Update: "${preview}" moved to ${toLabel}`,
+        html: `
+          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+            <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
+              Hey ${sub.name} — an item you're watching moved!
+            </p>
+            <p style="margin: 0 0 12px; font-size: 14px;">
+              In <strong>${projectName}</strong>, this feedback changed stage:
+            </p>
+            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
+              "${feedbackText}"
+            </p>
+            <p style="margin: 0 0 20px; font-size: 14px;">
+              <span style="color: #8A8580;">${fromLabel}</span>
+              <span style="margin: 0 8px;">\u2192</span>
+              <strong style="color: #9B7ED8;">${toLabel}</strong>
+            </p>
+            <a href="${portalUrl}" style="display: inline-block; padding: 10px 20px; background: #1A7F6D; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">
+              View Dashboard
+            </a>
+            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #8A8580;">
+              You're receiving this because you're watching this item. Toggle the bell icon on the card to unsubscribe.
+            </p>
+          </div>
+        `,
+      })
+    ),
+  );
+}
+
+/**
  * User replies on support thread — notify the project team.
  */
 export async function notifyTeamOfUserReply(

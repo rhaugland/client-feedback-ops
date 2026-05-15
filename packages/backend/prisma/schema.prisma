@@ -112,6 +112,7 @@ model Subscription {
   feedbackId String
   email      String
   name       String
+  watching   Boolean  @default(false)
   createdAt  DateTime @default(now())
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 

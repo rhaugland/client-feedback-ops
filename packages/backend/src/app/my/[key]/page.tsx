@@ -67,6 +67,16 @@ export default async function MyDashboardPage({
     }));
   }
 
+  // Get watched feedback IDs for this user
+  let watchedIds: string[] = [];
+  if (email) {
+    const watched = await db.subscription.findMany({
+      where: { email, watching: true, feedback: { projectId: project.id } },
+      select: { feedbackId: true },
+    });
+    watchedIds = watched.map((w) => w.feedbackId);
+  }
+
   // Fetch all staged items for this project (public board)
   const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
   const stagedItems = await db.feedback.findMany({
@@ -118,6 +128,7 @@ export default async function MyDashboardPage({
           email={email}
           userItems={userItems}
           boardItems={boardItems}
+          watchedIds={watchedIds}
         />
       </body>
     </html>
