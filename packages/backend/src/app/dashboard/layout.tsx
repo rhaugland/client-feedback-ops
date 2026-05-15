@@ -114,7 +114,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }));
 
   return (
-    <div className="flex flex-col min-h-screen" style={{ background: 'var(--bg)', ...brandStyle }}>
+    <div className="flex flex-col h-screen" style={{ background: 'var(--bg)', overflow: 'hidden', ...brandStyle }}>
       {/* Slim top bar */}
       <header
         className="sticky top-0 z-50 backdrop-blur-sm flex-shrink-0"
