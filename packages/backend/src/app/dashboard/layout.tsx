@@ -4,7 +4,7 @@ import Script from 'next/script';
 import { Suspense } from 'react';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { LogoutButton } from './logout-button';
+import { ProfileMenu } from './profile-menu';
 import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
@@ -150,7 +150,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </svg>
             </a>
             <DarkModeToggle />
-            <LogoutButton />
+            <ProfileMenu />
           </div>
         </div>
       </header>
