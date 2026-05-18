@@ -219,18 +219,16 @@ export function WidgetsTabContent({
                     </div>
                   </a>
 
-                  {/* Delete button */}
+                  {/* Delete button (X) */}
                   {projects.length > 1 && (
                     <button
-                      onClick={(e) => { e.preventDefault(); setConfirmDeleteId(project.id); }}
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirmDeleteId(project.id); }}
                       title="Delete project"
-                      className="absolute top-3 right-3 p-1.5 rounded-md transition-all opacity-0 hover:opacity-100"
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}
-                      onMouseLeave={(e) => { if (confirmDeleteId !== project.id) (e.currentTarget as HTMLElement).style.opacity = '0'; }}
+                      className="absolute top-3 right-3 p-1 rounded-full transition-all"
+                      style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 0 }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <path d="M3 4h8M5.5 4V3a1 1 0 011-1h1a1 1 0 011 1v1M6 6.5v3M8 6.5v3M4 4l.5 7a1 1 0 001 1h3a1 1 0 001-1L10 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                       </svg>
                     </button>
                   )}

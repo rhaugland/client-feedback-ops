@@ -362,11 +362,11 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                               <button
                                 onClick={() => setConfirmDeleteId(p.id)}
                                 title={`Delete ${p.name}`}
-                                className="flex-shrink-0 p-1 mr-2 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                                className="flex-shrink-0 p-0.5 mr-2 rounded-full transition-all"
+                                style={{ background: 'none', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 0 }}
                               >
-                                <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-                                  <path d="M3 4h8M5.5 4V3a1 1 0 011-1h1a1 1 0 011 1v1M6 6.5v3M8 6.5v3M4 4l.5 7a1 1 0 001 1h3a1 1 0 001-1L10 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                                  <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                                 </svg>
                               </button>
                             )}
