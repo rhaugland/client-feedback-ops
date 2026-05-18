@@ -28,7 +28,7 @@ model Project {
   apiKeySecret String          @unique @default(cuid())
   webhookUrls  Json            @default("[]")
   widgetShape  String          @default("pill")    // "pill" | "coin" | "square"
-  widgetColors Json            @default("{\"accent\":\"#1A7F6D\",\"bg\":\"#ffffff\",\"text\":\"#1a1a1a\"}")
+  widgetColors Json            @default("{\"accent\":\"#7C3AED\",\"bg\":\"#ffffff\",\"text\":\"#1a1a1a\"}")
   widgetModes  Json            @default("{\"feedback\":true,\"support\":true,\"onboarding\":false}")
   slackWebhookUrl String?
   logoUrl      String?

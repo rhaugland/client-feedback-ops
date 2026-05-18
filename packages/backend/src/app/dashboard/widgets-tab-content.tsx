@@ -56,7 +56,7 @@ export function WidgetsTabContent({
           apiKeyPublic: created.apiKeyPublic,
           apiKeySecret: created.apiKeySecret || null,
           widgetShape: 'pill',
-          widgetColors: { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' },
+          widgetColors: { accent: '#7C3AED', bg: '#ffffff', text: '#1a1a1a' },
           widgetModes: { feedback: true, support: true, fanmail: true, client: false },
           feedbackCount: 0,
         }]);
