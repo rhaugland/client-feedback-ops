@@ -328,18 +328,17 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 )}
               </button>
               {projectsDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1"
-                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', minWidth: 220, right: 'auto' }}>
+                <div className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[160px]"
+                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}>
                   {localProjects.map((p) => {
                     const isOn = selectedProjectIds.has(p.id);
                     return (
-                      <div key={p.id} className="flex items-center group">
-                        {/* Confirm delete inline */}
+                      <div key={p.id}>
                         {confirmDeleteId === p.id ? (
-                          <div className="flex items-center gap-1 w-full px-3 py-1.5">
-                            <span className="text-[11px]" style={{ color: '#DC2626' }}>Delete?</span>
+                          <div className="flex items-center gap-1.5 px-3 py-1.5">
+                            <span className="text-[11px]" style={{ color: '#DC2626' }}>Delete {p.name}?</span>
                             <button
-                              onClick={() => deleteProject(p.id)}
+                              onClick={(e) => { e.stopPropagation(); deleteProject(p.id); }}
                               disabled={deletingId === p.id}
                               className="text-[10px] font-medium px-1.5 py-0.5 rounded"
                               style={{ background: '#DC2626', color: '#fff', border: 'none', cursor: 'pointer', opacity: deletingId === p.id ? 0.6 : 1 }}
@@ -347,39 +346,34 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                               {deletingId === p.id ? '...' : 'Yes'}
                             </button>
                             <button
-                              onClick={() => setConfirmDeleteId(null)}
+                              onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null); }}
                               className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-                              style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                              style={{ background: '#f3f3f3', border: '1px solid #d0d0d0', cursor: 'pointer' }}
                             >
                               No
                             </button>
                           </div>
                         ) : (
-                          <>
-                            <button
-                              onClick={() => toggleSidebarProject(p.id)}
-                              className="flex items-center gap-2 flex-1 text-left px-3 py-1.5 text-[12px] transition-all"
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: isOn ? 'var(--text)' : 'var(--text-muted)' }}
-                            >
-                              <span className="flex-shrink-0 rounded"
-                                style={{ width: 14, height: 14, border: `1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'}`, background: isOn ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                {isOn && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                              </span>
-                              {p.name}
-                            </button>
+                          <button
+                            onClick={() => toggleSidebarProject(p.id)}
+                            className="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[12px] transition-all"
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: isOn ? 'var(--text)' : 'var(--text-muted)' }}
+                          >
+                            <span className="flex-shrink-0 rounded"
+                              style={{ width: 14, height: 14, border: `1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'}`, background: isOn ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              {isOn && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                            </span>
+                            <span className="flex-1">{p.name}</span>
                             {localProjects.length > 1 && (
-                              <button
-                                onClick={() => setConfirmDeleteId(p.id)}
+                              <span
+                                onClick={(e) => { e.stopPropagation(); e.preventDefault(); setConfirmDeleteId(p.id); }}
                                 title={`Delete ${p.name}`}
-                                className="flex-shrink-0 mr-2 flex items-center justify-center rounded-full"
-                                style={{ width: 20, height: 20, background: '#f3f3f3', border: '1.5px solid #d0d0d0', cursor: 'pointer', color: '#999' }}
+                                style={{ color: '#bbb', fontSize: 11, lineHeight: 1, cursor: 'pointer', padding: '0 2px' }}
                               >
-                                <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
-                                  <path d="M2 2l5 5M7 2l-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                                </svg>
-                              </button>
+                                x
+                              </span>
                             )}
-                          </>
+                          </button>
                         )}
                       </div>
                     );
