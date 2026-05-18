@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
 
   const params = req.nextUrl.searchParams;
   const key = params.get('key') || '';
-  const accent = params.get('accent') || '#7C3AED';
+  const accent = params.get('accent') || '#9B7ED8';
   const origin = req.nextUrl.origin;
 
   const html = `<!DOCTYPE html>

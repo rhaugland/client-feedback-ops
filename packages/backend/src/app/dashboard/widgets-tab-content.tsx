@@ -56,7 +56,7 @@ export function WidgetsTabContent({
           apiKeyPublic: created.apiKeyPublic,
           apiKeySecret: created.apiKeySecret || null,
           widgetShape: 'pill',
-          widgetColors: { accent: '#7C3AED', bg: '#ffffff', text: '#1a1a1a' },
+          widgetColors: { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
           widgetModes: { feedback: true, support: true, fanmail: true, client: false },
           feedbackCount: 0,
         }]);
@@ -440,10 +440,10 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
         </p>
         <div className="flex items-center gap-2 p-3 rounded-lg" style={{ background: '#F0EBFF' }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="8" cy="8" r="6.5" stroke="#7C3AED" strokeWidth="1.3" />
-            <path d="M8 5v3.5M8 10.5v.5" stroke="#7C3AED" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="8" cy="8" r="6.5" stroke="#9B7ED8" strokeWidth="1.3" />
+            <path d="M8 5v3.5M8 10.5v.5" stroke="#9B7ED8" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
-          <span className="text-[12px] font-medium" style={{ color: '#7C3AED' }}>
+          <span className="text-[12px] font-medium" style={{ color: '#9B7ED8' }}>
             All API requests require the <code style={{ background: '#E8E0F5', padding: '1px 4px', borderRadius: 4 }}>x-api-key</code> header with your project&apos;s secret key.
           </span>
         </div>
@@ -666,7 +666,7 @@ x-api-key: YOUR_SECRET_KEY
             <div key={s.step} className="flex gap-3">
               <div
                 className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0"
-                style={{ background: '#F0EBFF', color: '#7C3AED' }}
+                style={{ background: '#F0EBFF', color: '#9B7ED8' }}
               >
                 {s.step}
               </div>

@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   // Read customization from query params (set by iframe src)
   const params = req.nextUrl.searchParams;
   const shape = params.get('shape') || (project as any).widgetShape || 'pill';
-  const accent = params.get('accent') || ((project as any).widgetColors as any)?.accent || '#7C3AED';
+  const accent = params.get('accent') || ((project as any).widgetColors as any)?.accent || '#9B7ED8';
   const bg = params.get('bg') || ((project as any).widgetColors as any)?.bg || '#ffffff';
   const text = params.get('text') || ((project as any).widgetColors as any)?.text || '#1a1a1a';
 
