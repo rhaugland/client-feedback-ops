@@ -28,6 +28,7 @@ export function WidgetsTabContent({
   initialView: 'widgets' | 'costs';
 }) {
   const [view, setView] = useState<'widgets' | 'costs' | 'harness'>(initialView);
+  const [localProjects, setLocalProjects] = useState<WidgetProject[]>(projects);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -46,6 +47,17 @@ export function WidgetsTabContent({
         body: JSON.stringify({ name }),
       });
       if (res.ok) {
+        const created = await res.json();
+        setLocalProjects((prev) => [...prev, {
+          id: created.id,
+          name: created.name,
+          apiKeyPublic: created.apiKeyPublic,
+          apiKeySecret: created.apiKeySecret || null,
+          widgetShape: 'pill',
+          widgetColors: { accent: '#1A7F6D', bg: '#ffffff', text: '#1a1a1a' },
+          widgetModes: { feedback: true, support: true, fanmail: true, client: false },
+          feedbackCount: 0,
+        }]);
         setNewProjectName('');
         setShowNewProject(false);
         router.refresh();
@@ -62,6 +74,7 @@ export function WidgetsTabContent({
       const res = await fetch(`/api/v1/projects/${id}`, { method: 'DELETE' });
       if (res.ok) {
         setConfirmDeleteId(null);
+        setLocalProjects((prev) => prev.filter((p) => p.id !== id));
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -144,7 +157,7 @@ export function WidgetsTabContent({
         <>
           {/* Project cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-            {projects.map((project) => {
+            {localProjects.map((project) => {
               const isActive = project.feedbackCount > 0;
               const isSelected = selectedProjectId === project.id;
 
@@ -220,7 +233,7 @@ export function WidgetsTabContent({
                   </a>
 
                   {/* Delete button (X) */}
-                  {projects.length > 1 && (
+                  {localProjects.length > 1 && (
                     <button
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirmDeleteId(project.id); }}
                       title="Delete project"
@@ -285,7 +298,7 @@ export function WidgetsTabContent({
 
           {/* Selected project widget setup */}
           {selectedProjectId && (() => {
-            const project = projects.find((p) => p.id === selectedProjectId);
+            const project = localProjects.find((p) => p.id === selectedProjectId);
             if (!project) return null;
             return (
               <>
@@ -310,13 +323,13 @@ export function WidgetsTabContent({
       {/* Cost tracking setup view */}
       {view === 'costs' && (
         <CostSetupContent
-          projects={projects.map((p) => ({ id: p.id, name: p.name, apiKeySecret: p.apiKeySecret }))}
+          projects={localProjects.map((p) => ({ id: p.id, name: p.name, apiKeySecret: p.apiKeySecret }))}
         />
       )}
 
       {/* Harness integration view */}
       {view === 'harness' && (
-        <HarnessContent projects={projects} appUrl={appUrl} />
+        <HarnessContent projects={localProjects} appUrl={appUrl} />
       )}
     </div>
   );

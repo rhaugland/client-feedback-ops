@@ -77,6 +77,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
     return () => clearInterval(interval);
   }, []);
 
+  const [localProjects, setLocalProjects] = useState<SidebarProject[]>(projects);
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
@@ -103,6 +104,10 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         body: JSON.stringify({ name }),
       });
       if (res.ok) {
+        const created = await res.json();
+        setLocalProjects((prev) => [...prev, { id: created.id, name: created.name }]);
+        setSelectedProjectIds((prev) => new Set([...prev, created.id]));
+        window.dispatchEvent(new CustomEvent('tc-project-filter', { detail: [...selectedProjectIds, created.id] }));
         setNewProjectName('');
         setShowNewProject(false);
         router.refresh();
@@ -119,9 +124,13 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
       const res = await fetch(`/api/v1/projects/${id}`, { method: 'DELETE' });
       if (res.ok) {
         setConfirmDeleteId(null);
+        setLocalProjects((prev) => prev.filter((p) => p.id !== id));
         const next = new Set(selectedProjectIds);
         next.delete(id);
-        if (next.size === 0) next.add(projects.find((p) => p.id !== id)?.id || '');
+        if (next.size === 0) {
+          const remaining = localProjects.find((p) => p.id !== id);
+          if (remaining) next.add(remaining.id);
+        }
         setSelectedProjectIds(next);
         window.dispatchEvent(new CustomEvent('tc-project-filter', { detail: Array.from(next) }));
         router.refresh();
@@ -297,14 +306,14 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               </span>
             )}
           </a>
-          {!collapsed && projects.length >= 1 && (
+          {!collapsed && localProjects.length >= 1 && (
             <div className="relative ml-[26px] px-3 py-1">
               <button
                 onClick={() => setProjectsDropdownOpen(!projectsDropdownOpen)}
                 className="flex items-center gap-1.5 text-[11px] font-medium transition-all"
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
-                  color: selectedProjectIds.size < projects.length ? 'var(--accent)' : 'var(--text-muted)',
+                  color: selectedProjectIds.size < localProjects.length ? 'var(--accent)' : 'var(--text-muted)',
                 }}
               >
                 Projects
@@ -312,16 +321,16 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                   style={{ transform: projectsDropdownOpen ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}>
                   <path d="M1.5 3L4 5.5L6.5 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                {selectedProjectIds.size < projects.length && (
+                {selectedProjectIds.size < localProjects.length && (
                   <span className="text-[10px] font-medium px-1 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
-                    {selectedProjectIds.size}/{projects.length}
+                    {selectedProjectIds.size}/{localProjects.length}
                   </span>
                 )}
               </button>
               {projectsDropdownOpen && (
                 <div className="absolute left-3 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[180px]"
                   style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}>
-                  {projects.map((p) => {
+                  {localProjects.map((p) => {
                     const isOn = selectedProjectIds.has(p.id);
                     return (
                       <div key={p.id} className="flex items-center group">
@@ -358,7 +367,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                               </span>
                               {p.name}
                             </button>
-                            {projects.length > 1 && (
+                            {localProjects.length > 1 && (
                               <button
                                 onClick={() => setConfirmDeleteId(p.id)}
                                 title={`Delete ${p.name}`}
