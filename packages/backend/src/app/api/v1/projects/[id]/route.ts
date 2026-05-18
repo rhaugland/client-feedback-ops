@@ -14,7 +14,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       where: { projectId_userId: { projectId: id, userId: session.userId } },
     });
 
-    if (!membership || membership.role !== 'owner') {
+    if (!membership) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
