@@ -1,4 +1,5 @@
 {
   "framework": "nextjs",
-  "installCommand": "yarn install --no-lockfile"
+  "installCommand": "yarn install --no-lockfile",
+  "regions": ["pdx1"]
 }
