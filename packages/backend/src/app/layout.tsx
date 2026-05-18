@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: "Two Cents",
-  description: "Two Cents feedback platform",
+  title: "Too Cents",
+  description: "Too Cents feedback platform",
 };
 
 export default function RootLayout({
@@ -12,7 +12,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

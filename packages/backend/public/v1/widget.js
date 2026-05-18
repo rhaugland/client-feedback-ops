@@ -213,7 +213,7 @@ function D(e, t, n) {
     return;
   }
   const o = document.createElement("button"), a = t.triggerShape || "pill";
-  a === "pill" ? (o.className = "tc-trigger tc-trigger-pill", o.textContent = "Two Cents") : a === "coin" ? (o.className = "tc-trigger tc-trigger-coin", o.textContent = "2C") : (o.className = "tc-trigger tc-trigger-square", o.textContent = "2C"), o.style.position = "fixed", o.style.bottom = "20px", o.style[t.position === "bottom-right" ? "right" : "left"] = "20px", o.addEventListener("click", n), e.appendChild(o), setTimeout(() => o.classList.add("visible"), t.delay);
+  a === "pill" ? (o.className = "tc-trigger tc-trigger-pill", o.textContent = "Too Cents") : a === "coin" ? (o.className = "tc-trigger tc-trigger-coin", o.textContent = "2C") : (o.className = "tc-trigger tc-trigger-square", o.textContent = "2C"), o.style.position = "fixed", o.style.bottom = "20px", o.style[t.position === "bottom-right" ? "right" : "left"] = "20px", o.addEventListener("click", n), e.appendChild(o), setTimeout(() => o.classList.add("visible"), t.delay);
 }
 const H = ["😤", "😕", "😐", "🙂", "😍"], z = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
 function j(e, t) {

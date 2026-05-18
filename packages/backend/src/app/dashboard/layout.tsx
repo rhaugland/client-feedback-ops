@@ -130,7 +130,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               className="text-lg font-bold tracking-tight no-underline"
               style={{ fontFamily: 'var(--font-heading)' }}
             >
-              <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+              <span style={{ color: '#9B7ED8' }}>Too</span>{' '}
               <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
           </div>

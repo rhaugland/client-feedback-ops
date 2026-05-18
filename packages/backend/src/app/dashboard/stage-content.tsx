@@ -48,6 +48,7 @@ export function StageContent({
   const [localComments, setLocalComments] = useState<Record<string, StageItem['comments']>>({});
   const [movedIds, setMovedIds] = useState<Set<string>>(new Set());
   const [movingId, setMovingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -206,7 +207,30 @@ export function StageContent({
                       {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </span>
                   </div>
-                  <p className="text-sm mb-1" style={{ whiteSpace: 'pre-wrap' }}>{item.responses.primary}</p>
+                  <div className="flex items-start gap-2 mb-1 group">
+                    <p className="text-sm flex-1" style={{ whiteSpace: 'pre-wrap' }}>{item.responses.primary}</p>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(item.responses.primary);
+                        setCopiedId(item.id);
+                        setTimeout(() => setCopiedId(null), 2000);
+                      }}
+                      title="Copy text"
+                      className="flex-shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity rounded p-1"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: copiedId === item.id ? 'var(--accent)' : 'var(--text-muted)' }}
+                    >
+                      {copiedId === item.id ? (
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                          <path d="M3 7.5l2.5 2.5L11 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                          <rect x="4.5" y="4.5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+                          <path d="M9.5 4.5V2.5a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2" stroke="currentColor" strokeWidth="1.2" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                   {item.subscriptions[0]?.email && (
                     <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       From: {item.subscriptions[0].name || item.subscriptions[0].email}

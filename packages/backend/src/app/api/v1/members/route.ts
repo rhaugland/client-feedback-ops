@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getSession, getSessionOrApiKey } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { sendMemberInvite } from '@/lib/email';
 
 // Helper: get projects the caller can manage (owner or admin)
 async function getManageableProjectIds(userId: string) {
@@ -12,8 +13,8 @@ async function getManageableProjectIds(userId: string) {
 }
 
 // GET — list all members across user's manageable projects
-export async function GET() {
-  const session = await getSession();
+export async function GET(req: NextRequest) {
+  const session = await getSessionOrApiKey(req);
   if (!session) return new NextResponse('Unauthorized', { status: 401 });
 
   const projectIds = await getManageableProjectIds(session.userId);
@@ -130,6 +131,15 @@ export async function POST(req: NextRequest) {
       });
     }
   }
+
+  // Send invite email (fire-and-forget)
+  const inviter = await db.user.findUnique({ where: { id: session.userId }, select: { name: true, email: true } });
+  const inviterName = inviter?.name || inviter?.email || 'A teammate';
+  const projectNames = projectIds && projectIds.length > 0
+    ? await db.project.findMany({ where: { id: { in: projectIds } }, select: { name: true } })
+    : [];
+  const projectLabel = projectNames.map((p) => p.name).join(', ') || 'your workspace';
+  sendMemberInvite(user.email, user.name, inviterName, projectLabel, assignRole).catch(() => {});
 
   return NextResponse.json({
     id: user.id,

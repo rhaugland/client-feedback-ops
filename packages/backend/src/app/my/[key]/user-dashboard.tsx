@@ -380,7 +380,7 @@ export function UserDashboard({
         )}
 
         <div className="ud-footer">
-          Powered by <a href="https://two-cents-xi.vercel.app">Two Cents</a>
+          Powered by <a href="https://two-cents-xi.vercel.app">Too Cents</a>
         </div>
       </div>
     </>

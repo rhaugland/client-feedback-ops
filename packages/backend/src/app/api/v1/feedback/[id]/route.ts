@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
-import { getSession } from '@/lib/auth';
+import { getSession, getSessionOrApiKey } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { notifySubscribers, notifySupportReply, notifyShipped } from '@/lib/email';
+import { notifySlackSupportReply } from '@/lib/slack';
 import { logAnthropicCost } from '@/lib/cost-logger';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
+  const session = await getSessionOrApiKey(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -110,6 +111,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         ).catch((err) => console.error('Support reply email failed:', err));
       }
     }
+
+    // Slack notification for support reply
+    if (feedback.project.slackWebhookUrl) {
+      const feedbackText = (feedback.responses as any)?.primary || '';
+      notifySlackSupportReply(
+        feedback.project.slackWebhookUrl,
+        feedback.project.name,
+        author,
+        replyBody,
+        feedbackText,
+      ).catch((err) => console.error('Slack support reply notification failed:', err));
+    }
   }
 
   const updated = await db.feedback.update({ where: { id }, data: update });
@@ -202,7 +215,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 // POST — add a comment + notify subscribers
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
+  const session = await getSessionOrApiKey(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -250,7 +263,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
 // GET — fetch comments for a feedback item
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
+  const session = await getSessionOrApiKey(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

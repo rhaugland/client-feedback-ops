@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSearchParams, usePathname } from 'next/navigation';
+import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 
 interface SidebarProject {
   id: string;
@@ -24,16 +24,6 @@ interface NavLink {
 
 
 const insightsItems: NavLink[] = [
-  {
-    key: 'portal-feedback',
-    label: 'Portal Feedback',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M5 7h6M5 9.5h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      </svg>
-    ),
-  },
   {
     key: 'costs',
     label: 'Costs',
@@ -95,6 +85,51 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   const [insightsOpen, setInsightsOpen] = useState(true);
   const [connectivityOpen, setConnectivityOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
+  const [showNewProject, setShowNewProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const router = useRouter();
+
+  async function createProject() {
+    const name = newProjectName.trim();
+    if (!name || creating) return;
+    setCreating(true);
+    try {
+      const res = await fetch('/api/v1/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      if (res.ok) {
+        setNewProjectName('');
+        setShowNewProject(false);
+        router.refresh();
+      }
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function deleteProject(id: string) {
+    if (deletingId) return;
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/v1/projects/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setConfirmDeleteId(null);
+        const next = new Set(selectedProjectIds);
+        next.delete(id);
+        if (next.size === 0) next.add(projects.find((p) => p.id !== id)?.id || '');
+        setSelectedProjectIds(next);
+        window.dispatchEvent(new CustomEvent('tc-project-filter', { detail: Array.from(next) }));
+        router.refresh();
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   function toggleSidebarProject(id: string) {
     const next = new Set(selectedProjectIds);
@@ -262,7 +297,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               </span>
             )}
           </a>
-          {!collapsed && projects.length > 1 && (
+          {!collapsed && projects.length >= 1 && (
             <div className="relative ml-[26px] px-3 py-1">
               <button
                 onClick={() => setProjectsDropdownOpen(!projectsDropdownOpen)}
@@ -284,25 +319,108 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 )}
               </button>
               {projectsDropdownOpen && (
-                <div className="absolute left-3 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[160px]"
+                <div className="absolute left-3 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[180px]"
                   style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}>
                   {projects.map((p) => {
                     const isOn = selectedProjectIds.has(p.id);
                     return (
-                      <button
-                        key={p.id}
-                        onClick={() => toggleSidebarProject(p.id)}
-                        className="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[12px] transition-all"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: isOn ? 'var(--text)' : 'var(--text-muted)' }}
-                      >
-                        <span className="flex-shrink-0 rounded"
-                          style={{ width: 14, height: 14, border: `1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'}`, background: isOn ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {isOn && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                        </span>
-                        {p.name}
-                      </button>
+                      <div key={p.id} className="flex items-center group">
+                        {/* Confirm delete inline */}
+                        {confirmDeleteId === p.id ? (
+                          <div className="flex items-center gap-1 w-full px-3 py-1.5">
+                            <span className="text-[11px]" style={{ color: '#DC2626' }}>Delete?</span>
+                            <button
+                              onClick={() => deleteProject(p.id)}
+                              disabled={deletingId === p.id}
+                              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+                              style={{ background: '#DC2626', color: '#fff', border: 'none', cursor: 'pointer', opacity: deletingId === p.id ? 0.6 : 1 }}
+                            >
+                              {deletingId === p.id ? '...' : 'Yes'}
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+                              style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                            >
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => toggleSidebarProject(p.id)}
+                              className="flex items-center gap-2 flex-1 text-left px-3 py-1.5 text-[12px] transition-all"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: isOn ? 'var(--text)' : 'var(--text-muted)' }}
+                            >
+                              <span className="flex-shrink-0 rounded"
+                                style={{ width: 14, height: 14, border: `1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'}`, background: isOn ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                {isOn && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                              </span>
+                              {p.name}
+                            </button>
+                            {projects.length > 1 && (
+                              <button
+                                onClick={() => setConfirmDeleteId(p.id)}
+                                title={`Delete ${p.name}`}
+                                className="flex-shrink-0 p-1 mr-2 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                              >
+                                <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
+                                  <path d="M3 4h8M5.5 4V3a1 1 0 011-1h1a1 1 0 011 1v1M6 6.5v3M8 6.5v3M4 4l.5 7a1 1 0 001 1h3a1 1 0 001-1L10 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     );
                   })}
+
+                  {/* Divider + New Project */}
+                  <div style={{ height: 1, background: 'var(--border)', margin: '4px 8px' }} />
+                  {showNewProject ? (
+                    <div className="px-3 py-2 flex flex-col gap-1.5">
+                      <input
+                        type="text"
+                        value={newProjectName}
+                        onChange={(e) => setNewProjectName(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') createProject(); if (e.key === 'Escape') { setShowNewProject(false); setNewProjectName(''); } }}
+                        placeholder="Project name"
+                        autoFocus
+                        className="text-[11px] px-2 py-1 rounded"
+                        style={{ border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', width: '100%' }}
+                        maxLength={100}
+                      />
+                      <div className="flex gap-1">
+                        <button
+                          onClick={createProject}
+                          disabled={!newProjectName.trim() || creating}
+                          className="text-[10px] font-medium px-2 py-1 rounded text-white"
+                          style={{ background: newProjectName.trim() ? 'var(--accent)' : '#ccc', border: 'none', cursor: newProjectName.trim() ? 'pointer' : 'default' }}
+                        >
+                          {creating ? '...' : 'Create'}
+                        </button>
+                        <button
+                          onClick={() => { setShowNewProject(false); setNewProjectName(''); }}
+                          className="text-[10px] font-medium px-2 py-1 rounded"
+                          style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setShowNewProject(true)}
+                      className="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[12px] transition-all"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)' }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                      </svg>
+                      New Project
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -341,27 +459,13 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
                 'Install Widgets',
               )}
-              <span
-                title={collapsed ? 'Slack (coming soon)' : undefined}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium"
-                style={{
-                  color: 'var(--text-muted)',
-                  opacity: 0.4,
-                  cursor: 'default',
-                  borderLeft: '3px solid transparent',
-                  justifyContent: collapsed ? 'center' : undefined,
-                }}
-              >
+              {bottomLink(
+                '/dashboard/slack', pathname === '/dashboard/slack',
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {!collapsed && <span className="flex-1">Slack</span>}
-                {!collapsed && (
-                  <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
-                    Soon
-                  </span>
-                )}
-              </span>
+                </svg>,
+                'Slack',
+              )}
             </div>
           )}
         </div>

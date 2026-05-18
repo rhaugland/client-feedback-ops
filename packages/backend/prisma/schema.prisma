@@ -8,15 +8,17 @@ datasource db {
 }
 
 model User {
-  id           String          @id @default(cuid())
-  email        String          @unique
-  name         String?
-  passwordHash String?
-  onboardedAt  DateTime?
-  createdAt    DateTime        @default(now())
-  projects     ProjectMember[]
-  tasksCreated Task[]          @relation("TasksCreated")
-  tasksAssigned Task[]         @relation("TasksAssigned")
+  id                   String          @id @default(cuid())
+  email                String          @unique
+  name                 String?
+  passwordHash         String?
+  onboardedAt          DateTime?
+  resetToken           String?         @unique
+  resetTokenExpiresAt  DateTime?
+  createdAt            DateTime        @default(now())
+  projects             ProjectMember[]
+  tasksCreated         Task[]          @relation("TasksCreated")
+  tasksAssigned        Task[]          @relation("TasksAssigned")
 }
 
 model Project {
@@ -56,6 +58,7 @@ model ProjectMember {
   user      User     @relation(fields: [userId], references: [id])
 
   @@id([projectId, userId])
+  @@index([userId])
 }
 
 model Feedback {
@@ -300,4 +303,6 @@ model Cluster {
   createdAt                DateTime   @default(now())
   project                  Project    @relation(fields: [projectId], references: [id])
   feedback                 Feedback[]
+
+  @@index([projectId, createdAt])
 }

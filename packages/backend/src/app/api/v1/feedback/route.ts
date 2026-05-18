@@ -7,6 +7,7 @@ import { extractTags } from '@/lib/ai/tag';
 import { findOrCreateCluster } from '@/lib/ai/dedup';
 import { triageFeedback } from '@/lib/ai/triage';
 import { dispatchWebhooks } from '@/lib/webhook';
+import { notifySlackNewFeedback } from '@/lib/slack';
 
 const limiter = new RateLimiter(10, 60_000);
 const idempotency = new IdempotencyStore(300_000);
@@ -78,19 +79,21 @@ export async function POST(req: Request) {
     },
   });
 
-  // Fire-and-forget: AI processing + webhooks (wired in Backend Task 11)
+  // Fire-and-forget: AI processing + webhooks + Slack
   processAsync(
     project.id,
     feedback.id,
     project.webhookUrls,
     project.apiKeySecret,
-    type
+    type,
+    project.slackWebhookUrl,
+    project.name,
   );
 
   return NextResponse.json({ id: feedback.id, replyToken }, { status: 202 });
 }
 
-async function processAsync(projectId: string, feedbackId: string, webhookUrls: any, apiKeySecret: string, type: 'feedback' | 'support' = 'feedback') {
+async function processAsync(projectId: string, feedbackId: string, webhookUrls: any, apiKeySecret: string, type: 'feedback' | 'support' = 'feedback', slackWebhookUrl?: string | null, projectName?: string) {
   try {
     const feedback = await db.feedback.findUnique({ where: { id: feedbackId } });
     if (!feedback) return;
@@ -141,6 +144,23 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
     if (urls.length > 0) {
       const payload = { event: 'feedback.created', feedback: { id: feedbackId, category, tags: tagNames } };
       await dispatchWebhooks(urls, payload, apiKeySecret);
+    }
+
+    // 6. Slack notification
+    if (slackWebhookUrl) {
+      const submitterEmail = await db.subscription.findFirst({
+        where: { feedbackId },
+        select: { email: true },
+      });
+      notifySlackNewFeedback(
+        slackWebhookUrl,
+        projectName || 'Unknown',
+        type,
+        text,
+        category || null,
+        feedback.sentiment,
+        submitterEmail?.email || null,
+      ).catch((err) => console.error('Slack notification failed:', err));
     }
   } catch (err) {
     console.error('Async processing failed for feedback', feedbackId, err);

@@ -49,7 +49,7 @@ function ShapePreview({ shape, colors }: { shape: Shape; colors: WidgetColors })
   };
 
   if (shape === 'pill') {
-    return <div style={{ ...base, padding: '8px 16px', borderRadius: 20, fontSize: 13, letterSpacing: 0.2 }}>Two Cents</div>;
+    return <div style={{ ...base, padding: '8px 16px', borderRadius: 20, fontSize: 13, letterSpacing: 0.2 }}>Too Cents</div>;
   }
   if (shape === 'coin') {
     return <div style={{ ...base, width: 48, height: 48, borderRadius: '50%', fontSize: 14, letterSpacing: -0.5 }}>2C</div>;
@@ -515,7 +515,7 @@ export default function Layout({ children }) {
       title: 'Adding with Claude Code (terminal)',
       steps: [
         'Open Claude Code in your project directory.',
-        'Tell Claude: "Add the Two Cents widget to my project" and paste the snippet below.',
+        'Tell Claude: "Add the Too Cents widget to my project" and paste the snippet below.',
         'Claude will find the right file and add it for you. Review the changes and approve.',
       ],
       snippet: `Add this script tag before the closing </body> tag in my main HTML file:\n${htmlSnippet}`,

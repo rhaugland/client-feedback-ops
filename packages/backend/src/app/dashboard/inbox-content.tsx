@@ -123,14 +123,15 @@ export function InboxContent({
   // Assign to member
   const [assigningId, setAssigningId] = useState<string | null>(null);
 
-  // Prevent main scroll when inbox is in "all" (split pane) mode
+  // Prevent page scroll when inbox split pane is visible
   useEffect(() => {
     if (viewMode !== 'all') return;
-    const main = document.querySelector('main');
-    if (main) {
-      main.style.overflow = 'hidden';
-      return () => { main.style.overflow = ''; };
-    }
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    };
   }, [viewMode]);
 
   // Listen for project filter changes from sidebar

@@ -3,9 +3,9 @@ import { PrismaClient } from '@prisma/client';
 const db = new PrismaClient();
 
 async function main() {
-  // Create or find the internal "Two Cents" project
+  // Create or find the internal "Too Cents" project
   const existingProject = await db.project.findFirst({
-    where: { name: 'Two Cents' },
+    where: { name: 'Too Cents' },
   });
 
   if (existingProject) {
@@ -16,12 +16,12 @@ async function main() {
 
   const project = await db.project.create({
     data: {
-      name: 'Two Cents',
+      name: 'Too Cents',
       widgetModes: { feedback: true, support: false, fanmail: true },
     },
   });
 
-  console.log('Created internal "Two Cents" project');
+  console.log('Created internal "Too Cents" project');
   console.log(`  Public key:  ${project.apiKeyPublic}`);
   console.log(`  Secret key:  ${project.apiKeySecret}`);
   console.log('');

@@ -161,29 +161,23 @@ export function OnboardingFlow({
 
   async function sendItEmail() {
     if (!itEmail.trim() || !itEmail.includes('@')) return;
+    const proj = selectedWidgetProject;
+    if (!proj) return;
     setItSending(true);
     try {
-      const proj = selectedWidgetProject;
-      const body = [
-        `Hi ${itFirstName.trim() || 'there'},`,
-        '',
-        `I'm setting up Two Cents for our project${proj ? ` "${proj.name}"` : ''}. Can you add the widget to our app?`,
-        '',
-        '--- Feedback & Support Widget ---',
-        `Paste before </body>:`,
-        proj ? `<script type="module" src="${appUrl}/v1/widget.js" data-key="${proj.apiKeyPublic}"></script>` : '(Set up a project first)',
-        '',
-        proj?.apiKeySecret ? `--- Cost Tracking ---\nSecret API key: ${proj.apiKeySecret}\nDocs: ${appUrl}/dashboard/widgets` : '',
-        proj?.apiKeySecret ? `\n--- Harness API ---\nAPI key (x-api-key header): ${proj.apiKeySecret}\nBase URL: ${appUrl}/api/v1\nDocs: ${appUrl}/dashboard/widgets` : '',
-        '',
-        'Full setup instructions at: ' + appUrl + '/dashboard/widgets',
-        '',
-        'Thanks!'
-      ].filter(Boolean).join('\n');
-
-      const mailto = `mailto:${itEmail.trim()}?subject=${encodeURIComponent('Two Cents Widget Setup')}&body=${encodeURIComponent(body)}`;
-      window.open(mailto, '_blank');
-      setItSent(true);
+      const res = await fetch('/api/v1/onboarding/send-it-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: itEmail.trim(),
+          firstName: itFirstName.trim(),
+          lastName: itLastName.trim(),
+          projectId: proj.id,
+        }),
+      });
+      if (res.ok) {
+        setItSent(true);
+      }
     } finally {
       setItSending(false);
     }
@@ -407,7 +401,7 @@ export function OnboardingFlow({
             Install your integrations
           </h1>
           <p className="text-sm mb-4" style={{ color: 'var(--text-muted, #9B9690)' }}>
-            Set up Two Cents in your app. You can always do this later from Settings.
+            Set up Too Cents in your app. You can always do this later from Settings.
           </p>
 
           {/* Email to IT guy */}
@@ -420,7 +414,7 @@ export function OnboardingFlow({
             </p>
             {itSent ? (
               <p className="text-[12px] font-medium" style={{ color: '#9B7ED8' }}>
-                Email draft opened! Check your mail app.
+                Setup instructions sent!
               </p>
             ) : (
               <div className="flex gap-2">
