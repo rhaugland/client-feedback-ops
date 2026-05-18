@@ -328,8 +328,8 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 )}
               </button>
               {projectsDropdownOpen && (
-                <div className="absolute left-3 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[180px]"
-                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}>
+                <div className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1"
+                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', minWidth: 220, right: 'auto' }}>
                   {localProjects.map((p) => {
                     const isOn = selectedProjectIds.has(p.id);
                     return (

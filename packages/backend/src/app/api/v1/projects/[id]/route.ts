@@ -27,6 +27,12 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   }
 
   // Cascade delete all related data
+  // First get feedback IDs for junction/child tables that don't have projectId directly
+  const feedbackIds = (await db.feedback.findMany({
+    where: { projectId: id },
+    select: { id: true },
+  })).map((f) => f.id);
+
   await db.$transaction([
     db.costAlertEvent.deleteMany({ where: { projectId: id } }),
     db.costAlert.deleteMany({ where: { projectId: id } }),
@@ -37,9 +43,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
     db.task.deleteMany({ where: { projectId: id } }),
     db.onboardingResponse.deleteMany({ where: { projectId: id } }),
     db.onboardingStage.deleteMany({ where: { projectId: id } }),
-    db.feedbackTag.deleteMany({ where: { feedback: { projectId: id } } }),
-    db.comment.deleteMany({ where: { feedback: { projectId: id } } }),
-    db.subscription.deleteMany({ where: { feedback: { projectId: id } } }),
+    db.feedbackTag.deleteMany({ where: { feedbackId: { in: feedbackIds } } }),
+    db.comment.deleteMany({ where: { feedbackId: { in: feedbackIds } } }),
+    db.subscription.deleteMany({ where: { feedbackId: { in: feedbackIds } } }),
     db.feedback.deleteMany({ where: { projectId: id } }),
     db.tag.deleteMany({ where: { projectId: id } }),
     db.cluster.deleteMany({ where: { projectId: id } }),
