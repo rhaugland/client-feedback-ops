@@ -224,11 +224,11 @@ export function WidgetsTabContent({
                     <button
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirmDeleteId(project.id); }}
                       title="Delete project"
-                      className="absolute top-3 right-3 p-1 rounded-full transition-all"
-                      style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 0 }}
+                      className="absolute -top-2 -right-2 p-1 rounded-full transition-all hover:scale-110"
+                      style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 0, zIndex: 5 }}
                     >
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                        <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                       </svg>
                     </button>
                   )}
