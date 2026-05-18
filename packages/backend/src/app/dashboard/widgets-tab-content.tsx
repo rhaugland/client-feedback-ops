@@ -34,6 +34,8 @@ export function WidgetsTabContent({
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const router = useRouter();
 
   async function createProject() {
@@ -82,6 +84,21 @@ export function WidgetsTabContent({
       }
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function renameProject(id: string) {
+    const name = renameValue.trim();
+    if (!name) { setRenamingId(null); return; }
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    if (res.ok) {
+      setLocalProjects((prev) => prev.map((p) => p.id === id ? { ...p, name } : p));
+      setRenamingId(null);
+      router.refresh();
     }
   }
 
@@ -203,9 +220,36 @@ export function WidgetsTabContent({
                     className="no-underline block"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
-                        {project.name}
-                      </h3>
+                      {renamingId === project.id ? (
+                        <div className="flex items-center gap-1.5" onClick={(e) => e.preventDefault()}>
+                          <input
+                            type="text"
+                            value={renameValue}
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') renameProject(project.id); if (e.key === 'Escape') setRenamingId(null); }}
+                            autoFocus
+                            className="text-sm font-semibold px-1.5 py-0.5 rounded"
+                            style={{ fontFamily: 'var(--font-heading)', border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', width: 140 }}
+                            maxLength={100}
+                          />
+                          <button
+                            onClick={(e) => { e.preventDefault(); renameProject(project.id); }}
+                            className="text-[10px] font-medium px-2 py-1 rounded"
+                            style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                          >
+                            Save
+                          </button>
+                        </div>
+                      ) : (
+                        <h3
+                          className="text-sm font-semibold"
+                          style={{ fontFamily: 'var(--font-heading)', cursor: 'text' }}
+                          onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setRenamingId(project.id); setRenameValue(project.name); }}
+                          title="Double-click to rename"
+                        >
+                          {project.name}
+                        </h3>
+                      )}
                       <span
                         className="text-xs font-medium px-2.5 py-1 rounded-full"
                         style={{

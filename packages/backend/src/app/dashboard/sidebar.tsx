@@ -91,6 +91,8 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const router = useRouter();
 
   async function createProject() {
@@ -137,6 +139,21 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
       }
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function renameProject(id: string) {
+    const name = renameValue.trim();
+    if (!name) { setRenamingId(null); return; }
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    if (res.ok) {
+      setLocalProjects((prev) => prev.map((p) => p.id === id ? { ...p, name } : p));
+      setRenamingId(null);
+      router.refresh();
     }
   }
 
@@ -336,7 +353,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                       <div key={p.id}>
                         {confirmDeleteId === p.id ? (
                           <div className="flex items-center gap-1.5 px-3 py-1.5">
-                            <span className="text-[11px]" style={{ color: '#DC2626' }}>Delete {p.name}?</span>
+                            <span className="text-[11px]" style={{ color: '#DC2626' }}>Delete?</span>
                             <button
                               onClick={(e) => { e.stopPropagation(); deleteProject(p.id); }}
                               disabled={deletingId === p.id}
@@ -353,6 +370,26 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                               No
                             </button>
                           </div>
+                        ) : renamingId === p.id ? (
+                          <div className="flex items-center gap-1 px-3 py-1">
+                            <input
+                              type="text"
+                              value={renameValue}
+                              onChange={(e) => setRenameValue(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') renameProject(p.id); if (e.key === 'Escape') setRenamingId(null); }}
+                              autoFocus
+                              className="text-[12px] px-1.5 py-0.5 rounded flex-1"
+                              style={{ border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', minWidth: 0 }}
+                              maxLength={100}
+                            />
+                            <button
+                              onClick={(e) => { e.stopPropagation(); renameProject(p.id); }}
+                              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+                              style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                            >
+                              Save
+                            </button>
+                          </div>
                         ) : (
                           <button
                             onClick={() => toggleSidebarProject(p.id)}
@@ -363,7 +400,11 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                               style={{ width: 14, height: 14, border: `1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'}`, background: isOn ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               {isOn && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                             </span>
-                            <span className="flex-1">{p.name}</span>
+                            <span
+                              className="flex-1"
+                              onDoubleClick={(e) => { e.stopPropagation(); e.preventDefault(); setRenamingId(p.id); setRenameValue(p.name); }}
+                              title="Double-click to rename"
+                            >{p.name}</span>
                             {localProjects.length > 1 && (
                               <span
                                 onClick={(e) => { e.stopPropagation(); e.preventDefault(); setConfirmDeleteId(p.id); }}
