@@ -30,7 +30,16 @@ export function Motto() {
 
   useEffect(() => {
     const saved = localStorage.getItem('tc_motto');
-    if (saved) setMotto(saved);
+    const savedAt = localStorage.getItem('tc_motto_at');
+    if (saved && savedAt) {
+      const elapsed = Date.now() - parseInt(savedAt, 10);
+      if (elapsed < 24 * 60 * 60 * 1000) {
+        setMotto(saved);
+      } else {
+        localStorage.removeItem('tc_motto');
+        localStorage.removeItem('tc_motto_at');
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -54,8 +63,10 @@ export function Motto() {
     setShowSuggestions(false);
     if (trimmed) {
       localStorage.setItem('tc_motto', trimmed);
+      localStorage.setItem('tc_motto_at', Date.now().toString());
     } else {
       localStorage.removeItem('tc_motto');
+      localStorage.removeItem('tc_motto_at');
     }
   }
 
