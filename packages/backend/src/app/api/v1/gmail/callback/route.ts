@@ -76,6 +76,7 @@ export async function GET(req: Request) {
       refreshToken: encryptToken(tokenData.refresh_token),
       expiresAt: new Date(Date.now() + tokenData.expires_in * 1000),
       connected: true,
+      lastSyncAt: null,
     },
   });
 
