@@ -16,6 +16,39 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // One-time cleanup: re-strip HTML from email bodies that contain CSS artifacts
+  const emailItems = await db.feedback.findMany({
+    where: { type: 'email' },
+    select: { id: true, responses: true },
+  });
+  for (const item of emailItems) {
+    const body = (item.responses as { primary: string })?.primary || '';
+    if (body.includes('@font-face') || body.includes('<style') || body.includes('font-family:')) {
+      const cleaned = body
+        .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+        .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<head[^>]*>[\s\S]*?<\/head>/gi, '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>/gi, '\n')
+        .replace(/<\/div>/gi, '\n')
+        .replace(/<\/tr>/gi, '\n')
+        .replace(/<\/li>/gi, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      await db.feedback.update({
+        where: { id: item.id },
+        data: { responses: { primary: cleaned } },
+      });
+    }
+  }
+
   const accounts = await db.gmailAccount.findMany({ where: { connected: true } });
 
   const results: { email: string; processed: number; error?: string }[] = [];
