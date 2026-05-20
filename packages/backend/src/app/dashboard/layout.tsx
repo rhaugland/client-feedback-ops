@@ -187,7 +187,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 </svg>
               }
             />
-            <DarkModeToggle />
             <a
               href="/dashboard/members"
               title="Members"
@@ -202,6 +201,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </svg>
             </a>
             <ProfileMenu />
+            <DarkModeToggle />
           </div>
         </div>
       </header>
