@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 interface Project {
   id: string;
@@ -95,11 +95,7 @@ export function InboxContent({
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
-  const searchParams = useSearchParams();
-  const initialFilter = searchParams.get('filter') as 'all' | 'feedback' | 'support' | 'fanmail' | 'email' | 'alert' | 'portal' | null;
-  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'fanmail' | 'email' | 'alert' | 'portal'>(
-    initialFilter && ['all', 'feedback', 'support', 'fanmail', 'email', 'alert', 'portal'].includes(initialFilter) ? initialFilter : 'all'
-  );
+  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'email' | 'portal'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Set<string>>(
@@ -865,7 +861,7 @@ export function InboxContent({
             ))}
           </div>
           {/* Sort */}
-          {(filterType === 'feedback' || filterType === 'support' || filterType === 'fanmail') && (
+          {(filterType === 'feedback' || filterType === 'support') && (
             <div className="flex items-center gap-1">
               <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
               {([['newest', 'Newest'], ['oldest', 'Oldest'], ...(filterType === 'feedback' ? [['most_voted', 'Most voted'], ['least_voted', 'Least voted']] : [])] as [string, string][]).map(([key, label]) => (
