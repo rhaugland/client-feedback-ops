@@ -6,8 +6,9 @@ export async function POST() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  // Clean orphaned EmailMessage records and reset sync timestamp for fresh pull
+  // Clean EmailMessage records for deleted/orphaned Feedback so emails can be re-imported
   await db.$executeRaw`DELETE FROM "EmailMessage" WHERE "feedbackId" NOT IN (SELECT id FROM "Feedback")`;
+  await db.$executeRaw`DELETE FROM "EmailMessage" WHERE "feedbackId" IN (SELECT id FROM "Feedback" WHERE status = 'delete')`;
   await db.gmailAccount.updateMany({
     where: { userId: session.userId },
     data: { lastSyncAt: null },

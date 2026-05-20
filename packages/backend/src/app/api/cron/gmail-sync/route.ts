@@ -18,10 +18,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  // Cleanup orphaned EmailMessage records (where Feedback was deleted)
+  // Cleanup EmailMessage records for orphaned or deleted Feedback
   await db.$executeRaw`
     DELETE FROM "EmailMessage"
     WHERE "feedbackId" NOT IN (SELECT id FROM "Feedback")
+       OR "feedbackId" IN (SELECT id FROM "Feedback" WHERE status = 'delete')
   `;
 
   // One-time cleanup: re-strip HTML from email bodies that contain CSS artifacts
