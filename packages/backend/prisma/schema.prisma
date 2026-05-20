@@ -19,6 +19,7 @@ model User {
   projects             ProjectMember[]
   tasksCreated         Task[]          @relation("TasksCreated")
   tasksAssigned        Task[]          @relation("TasksAssigned")
+  gmailAccount         GmailAccount?
 }
 
 model Project {
@@ -93,6 +94,7 @@ model Feedback {
   comments       Comment[]
   subscriptions  Subscription[]
   builds         Build[]
+  emailMessages        EmailMessage[]
 
   @@unique([projectId, idempotencyKey])
   @@index([projectId, createdAt])
@@ -305,4 +307,34 @@ model Cluster {
   feedback                 Feedback[]
 
   @@index([projectId, createdAt])
+}
+
+model GmailAccount {
+  id           String         @id @default(cuid())
+  userId       String         @unique
+  email        String
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  historyId    String?
+  lastSyncAt   DateTime?
+  connected    Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  user         User           @relation(fields: [userId], references: [id])
+  messages     EmailMessage[]
+}
+
+model EmailMessage {
+  id              String       @id @default(cuid())
+  gmailAccountId  String
+  gmailMessageId  String       @unique
+  gmailThreadId   String
+  feedbackId      String
+  direction       String       // "inbound" | "outbound"
+  createdAt       DateTime     @default(now())
+  gmailAccount    GmailAccount @relation(fields: [gmailAccountId], references: [id])
+  feedback        Feedback     @relation(fields: [feedbackId], references: [id])
+
+  @@index([gmailThreadId])
+  @@index([feedbackId])
 }
