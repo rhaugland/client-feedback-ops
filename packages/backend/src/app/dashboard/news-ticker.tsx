@@ -91,9 +91,12 @@ export function NewsTicker() {
           paddingLeft: 12,
           borderBottom: '1px solid var(--border)',
           background: 'color-mix(in srgb, var(--bg) 92%, var(--accent))',
+          position: 'relative',
+          zIndex: 40,
+          overflow: 'visible',
         }}
       >
-        <div className="relative" ref={menuRef}>
+        <div ref={menuRef} style={{ position: 'relative' }}>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className="flex items-center gap-1.5 text-[10px] font-medium"
@@ -114,8 +117,18 @@ export function NewsTicker() {
           </button>
           {menuOpen && (
             <div
-              className="absolute left-0 top-full mt-1 z-[100] rounded-xl shadow-lg py-1.5"
-              style={{ background: 'var(--card-bg, #FFFDF9)', border: '1px solid var(--border)', minWidth: 140 }}
+              style={{
+                position: 'fixed',
+                top: (menuRef.current?.getBoundingClientRect().bottom ?? 0) + 4,
+                left: menuRef.current?.getBoundingClientRect().left ?? 12,
+                zIndex: 9999,
+                background: 'var(--card-bg, #FFFDF9)',
+                border: '1px solid var(--border)',
+                minWidth: 140,
+                borderRadius: 12,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                padding: '6px 0',
+              }}
             >
               <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                 Live Feed
@@ -145,16 +158,19 @@ export function NewsTicker() {
 
   return (
     <div
-      className="flex-shrink-0 flex items-center gap-2 overflow-hidden"
+      className="flex-shrink-0 flex items-center gap-2"
       style={{
         height: 28,
         paddingLeft: 12,
         paddingRight: 12,
         borderBottom: '1px solid var(--border)',
         background: 'color-mix(in srgb, var(--bg) 92%, var(--accent))',
+        position: 'relative',
+        zIndex: 40,
+        overflow: 'visible',
       }}
     >
-      <div className="relative" ref={menuRef}>
+      <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           className="flex items-center gap-1.5 text-[10px] font-medium flex-shrink-0"
@@ -175,8 +191,18 @@ export function NewsTicker() {
         </button>
         {menuOpen && (
           <div
-            className="absolute left-0 top-full mt-1 z-[100] rounded-xl shadow-lg py-1.5"
-            style={{ background: 'var(--card-bg, #FFFDF9)', border: '1px solid var(--border)', minWidth: 140 }}
+            style={{
+              position: 'fixed',
+              top: (menuRef.current?.getBoundingClientRect().bottom ?? 0) + 4,
+              left: menuRef.current?.getBoundingClientRect().left ?? 12,
+              zIndex: 9999,
+              background: 'var(--card-bg, #FFFDF9)',
+              border: '1px solid var(--border)',
+              minWidth: 140,
+              borderRadius: 12,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              padding: '6px 0',
+            }}
           >
             <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
               Live Feed
