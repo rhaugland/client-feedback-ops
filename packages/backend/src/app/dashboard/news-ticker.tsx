@@ -219,7 +219,7 @@ export function NewsTicker() {
           className="whitespace-nowrap text-[11px]"
           style={{
             color: 'var(--text-muted)',
-            animation: loading ? 'none' : 'ticker 120s linear infinite',
+            animation: loading ? 'none' : 'ticker 480s linear infinite',
             display: 'inline-block',
           }}
         >
