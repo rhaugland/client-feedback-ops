@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 interface Project {
   id: string;
@@ -95,7 +95,11 @@ export function InboxContent({
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
-  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'fanmail' | 'email' | 'alert' | 'portal'>('all');
+  const searchParams = useSearchParams();
+  const initialFilter = searchParams.get('filter') as 'all' | 'feedback' | 'support' | 'fanmail' | 'email' | 'alert' | 'portal' | null;
+  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'fanmail' | 'email' | 'alert' | 'portal'>(
+    initialFilter && ['all', 'feedback', 'support', 'fanmail', 'email', 'alert', 'portal'].includes(initialFilter) ? initialFilter : 'all'
+  );
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Set<string>>(
@@ -825,43 +829,6 @@ export function InboxContent({
             <span className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
               Inbox
             </span>
-            {/* Fan Mail icon */}
-            <button
-              onClick={() => setFilterType(filterType === 'fanmail' ? 'all' : 'fanmail')}
-              title="Fan Mail"
-              className="relative flex items-center justify-center"
-              style={{
-                width: 28, height: 28, borderRadius: 6, border: 'none', cursor: 'pointer',
-                background: filterType === 'fanmail' ? '#F5F0FA' : 'transparent',
-                color: filterType === 'fanmail' ? '#B07BAC' : 'var(--text-muted)',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-                <path d="M8 14s-5.5-3.5-5.5-7A3 3 0 018 4.5 3 3 0 0113.5 7C13.5 10.5 8 14 8 14z" stroke="currentColor" strokeWidth="1.3" fill={filterType === 'fanmail' ? '#B07BAC' : 'none'} />
-              </svg>
-              {(() => { const c = allItems.filter(i => i.type === 'fanmail' && !dismissedIds.has(i.id) && !stagedIds.has(i.id)).length; return c > 0 ? (
-                <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold px-1 rounded-full" style={{ background: '#B07BAC', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px' }}>{c}</span>
-              ) : null; })()}
-            </button>
-            {/* Alerts icon */}
-            <button
-              onClick={() => setFilterType(filterType === 'alert' ? 'all' : 'alert')}
-              title="Alerts"
-              className="relative flex items-center justify-center"
-              style={{
-                width: 28, height: 28, borderRadius: 6, border: 'none', cursor: 'pointer',
-                background: filterType === 'alert' ? '#FEF3C7' : 'transparent',
-                color: filterType === 'alert' ? '#D97706' : 'var(--text-muted)',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-                <path d="M8 1.5a4.5 4.5 0 00-4.5 4.5c0 2.5-1.5 4-1.5 4h12s-1.5-1.5-1.5-4A4.5 4.5 0 008 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                <path d="M6.5 13a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-              {(() => { const c = allItems.filter(i => i.type === 'alert' && !dismissedIds.has(i.id) && !stagedIds.has(i.id)).length; return c > 0 ? (
-                <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold px-1 rounded-full" style={{ background: '#D97706', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px' }}>{c}</span>
-              ) : null; })()}
-            </button>
             <div className="flex items-center gap-0.5 ml-auto">
               {(['all', 'mine'] as const).map((mode) => (
                 <button

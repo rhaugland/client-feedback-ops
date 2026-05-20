@@ -136,6 +136,35 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
+            {/* Fan Mail */}
+            <a
+              href="/dashboard?tab=inbox&filter=fanmail"
+              title="Fan Mail"
+              className="relative flex items-center justify-center rounded-lg transition-all no-underline"
+              style={{ color: fanmailCount > 0 ? '#B07BAC' : 'var(--text-muted)', padding: 6 }}
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                <path d="M8 14s-5.5-3.5-5.5-7A3 3 0 018 4.5 3 3 0 0113.5 7C13.5 10.5 8 14 8 14z" stroke="currentColor" strokeWidth="1.3" fill={fanmailCount > 0 ? '#B07BAC' : 'none'} />
+              </svg>
+              {fanmailCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold px-1 rounded-full" style={{ background: '#B07BAC', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px' }}>{fanmailCount}</span>
+              )}
+            </a>
+            {/* Alerts */}
+            <a
+              href="/dashboard?tab=inbox&filter=alert"
+              title="Alerts"
+              className="relative flex items-center justify-center rounded-lg transition-all no-underline"
+              style={{ color: alertCount > 0 ? '#D97706' : 'var(--text-muted)', padding: 6 }}
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1.5a4.5 4.5 0 00-4.5 4.5c0 2.5-1.5 4-1.5 4h12s-1.5-1.5-1.5-4A4.5 4.5 0 008 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                <path d="M6.5 13a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              {alertCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold px-1 rounded-full" style={{ background: '#D97706', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px' }}>{alertCount}</span>
+              )}
+            </a>
             <DarkModeToggle />
             <a
               href="/dashboard/members"
