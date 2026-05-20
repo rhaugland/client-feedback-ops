@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { decryptToken, encryptToken } from '@/lib/gmail/crypto';
 import { refreshAccessToken, fetchMessages } from '@/lib/gmail/client';
 import { processNewMessages, syncStateToGmail } from '@/lib/gmail/sync';
+import { refreshAccessToken as refreshOutlookToken, fetchMessages as fetchOutlookMessages } from '@/lib/outlook/client';
+import { processNewMessages as processOutlookMessages, syncStateToOutlook } from '@/lib/outlook/sync';
 
 export const maxDuration = 60;
 
@@ -106,6 +108,70 @@ export async function POST(req: Request) {
       // If token is revoked, mark account disconnected
       if (err.message?.includes('invalid_grant') || err.message?.includes('Token has been revoked')) {
         await db.gmailAccount.update({
+          where: { id: account.id },
+          data: { connected: false },
+        });
+      }
+
+      results.push({ email: account.email, processed: 0, error: err.message });
+    }
+  }
+
+  // --- Outlook sync ---
+  const outlookAccounts = await db.outlookAccount.findMany({ where: { connected: true } });
+
+  for (const account of outlookAccounts) {
+    try {
+      let accessToken: string;
+
+      // Refresh token if needed (within 5 min of expiry)
+      if (account.expiresAt.getTime() < Date.now() + 5 * 60 * 1000) {
+        const refreshToken = decryptToken(account.refreshToken);
+        const refreshed = await refreshOutlookToken(
+          refreshToken,
+          process.env.MICROSOFT_CLIENT_ID!,
+          process.env.MICROSOFT_CLIENT_SECRET!,
+        );
+        accessToken = refreshed.accessToken;
+        await db.outlookAccount.update({
+          where: { id: account.id },
+          data: {
+            accessToken: encryptToken(refreshed.accessToken),
+            expiresAt: refreshed.expiresAt,
+          },
+        });
+      } else {
+        accessToken = decryptToken(account.accessToken);
+      }
+
+      // Build date filter: since last sync or last 7 days
+      const sinceDate = account.lastSyncAt
+        ? account.lastSyncAt.toISOString()
+        : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+      const messages = await fetchOutlookMessages(accessToken, {
+        sinceDate,
+        top: account.lastSyncAt ? 50 : 100,
+      });
+
+      const processed = await processOutlookMessages(account, messages, accessToken);
+
+      // Push state changes back to Outlook
+      await syncStateToOutlook(account, accessToken);
+
+      // Update lastSyncAt
+      await db.outlookAccount.update({
+        where: { id: account.id },
+        data: { lastSyncAt: new Date() },
+      });
+
+      results.push({ email: account.email, processed });
+    } catch (err: any) {
+      console.error(`[outlook-sync] Error syncing ${account.email}:`, err);
+
+      // If token is revoked, mark account disconnected
+      if (err.message?.includes('invalid_grant') || err.message?.includes('AADSTS')) {
+        await db.outlookAccount.update({
           where: { id: account.id },
           data: { connected: false },
         });
