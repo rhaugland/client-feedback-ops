@@ -18,9 +18,9 @@ const FEED_LABELS: Record<Feed, string> = {
 
 const FEED_ICONS: Record<Feed, string> = {
   off: '',
-  news: '\u{1F30D}',
-  stocks: '\u{1F4C8}',
-  sports: '\u{26BD}',
+  news: '',
+  stocks: '',
+  sports: '',
 };
 
 export function NewsTicker() {
@@ -114,19 +114,21 @@ export function NewsTicker() {
           </button>
           {menuOpen && (
             <div
-              className="absolute left-0 top-full mt-1 z-[100] rounded-lg shadow-lg py-1"
-              style={{ background: 'var(--bg-card, #fff)', border: '1px solid var(--border)', minWidth: 150 }}
+              className="absolute left-0 top-full mt-1 z-[100] rounded-xl shadow-lg py-1.5"
+              style={{ background: 'var(--card-bg, #FFFDF9)', border: '1px solid var(--border)', minWidth: 140 }}
             >
+              <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                Live Feed
+              </div>
               {(['news', 'stocks', 'sports'] as const).map((f) => (
                 <button
                   key={f}
                   onClick={() => selectFeed(f)}
-                  className="w-full text-left px-3 py-2 text-[11px] flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 text-[11px] font-medium"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
                   onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
                 >
-                  <span>{FEED_ICONS[f]}</span>
                   {FEED_LABELS[f]}
                 </button>
               ))}
@@ -155,18 +157,17 @@ export function NewsTicker() {
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setMenuOpen(!menuOpen)}
-          className="flex items-center gap-1.5 text-[10px] font-semibold flex-shrink-0"
+          className="flex items-center gap-1.5 text-[10px] font-medium flex-shrink-0"
           style={{
-            background: 'var(--accent-light)',
-            border: 'none',
+            background: 'none',
+            border: '1px solid var(--border)',
             cursor: 'pointer',
-            color: 'var(--accent)',
-            padding: '2px 8px',
+            color: 'var(--text-muted)',
+            padding: '2px 10px',
             borderRadius: 9999,
             whiteSpace: 'nowrap',
           }}
         >
-          <span>{FEED_ICONS[feed]}</span>
           {FEED_LABELS[feed]}
           <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
             <path d="M2 3l2 2 2-2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -174,28 +175,39 @@ export function NewsTicker() {
         </button>
         {menuOpen && (
           <div
-            className="absolute left-0 top-full mt-1 z-[100] rounded-lg shadow-lg py-1"
-            style={{ background: 'var(--bg-card, #fff)', border: '1px solid var(--border)', minWidth: 150 }}
+            className="absolute left-0 top-full mt-1 z-[100] rounded-xl shadow-lg py-1.5"
+            style={{ background: 'var(--card-bg, #FFFDF9)', border: '1px solid var(--border)', minWidth: 140 }}
           >
-            {(['news', 'stocks', 'sports', 'off'] as const).map((f) => (
+            <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+              Live Feed
+            </div>
+            {(['news', 'stocks', 'sports'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => selectFeed(f)}
-                className="w-full text-left px-3 py-2 text-[11px] flex items-center gap-2"
+                className="w-full text-left px-3 py-1.5 text-[11px] font-medium"
                 style={{
                   background: f === feed ? 'var(--accent-light, #F0EBFF)' : 'none',
                   border: 'none',
                   cursor: 'pointer',
-                  color: f === 'off' ? 'var(--text-muted)' : 'var(--text)',
-                  fontWeight: f === feed ? 600 : 400,
+                  color: f === feed ? 'var(--accent)' : 'var(--text)',
                 }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = f === feed ? 'var(--accent-light, #F0EBFF)' : 'none')}
               >
-                {f !== 'off' && <span>{FEED_ICONS[f]}</span>}
                 {FEED_LABELS[f]}
               </button>
             ))}
+            <div style={{ borderTop: '1px solid var(--border)', margin: '4px 0' }} />
+            <button
+              onClick={() => selectFeed('off')}
+              className="w-full text-left px-3 py-1.5 text-[11px] font-medium"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+            >
+              Turn Off
+            </button>
           </div>
         )}
       </div>
@@ -207,7 +219,7 @@ export function NewsTicker() {
           className="whitespace-nowrap text-[11px]"
           style={{
             color: 'var(--text-muted)',
-            animation: loading ? 'none' : 'ticker 60s linear infinite',
+            animation: loading ? 'none' : 'ticker 120s linear infinite',
             display: 'inline-block',
           }}
         >
