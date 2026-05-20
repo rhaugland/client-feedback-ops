@@ -456,7 +456,7 @@ async function InboxTab({ userId }: { userId: string }) {
         .map((fb) => ({
           id: fb.id,
           projectId: fb.project.id,
-          projectName: (fb.metadata as any)?.portalProject || fb.project.name,
+          projectName: String((fb.metadata as any)?.portalProject || fb.project.name),
           sentiment: fb.sentiment,
           category: fb.category,
           responses: fb.responses as { primary: string },
