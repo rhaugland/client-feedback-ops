@@ -4,6 +4,24 @@ import { db } from '@/lib/db';
 import { decryptToken, encryptToken } from '@/lib/gmail/crypto';
 import { refreshAccessToken, fetchMessages } from '@/lib/gmail/client';
 
+export async function POST() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  // Force cleanup orphans and reset lastSyncAt
+  const deleted = await db.$executeRaw`
+    DELETE FROM "EmailMessage"
+    WHERE "feedbackId" NOT IN (SELECT id FROM "Feedback")
+  `;
+
+  await db.gmailAccount.updateMany({
+    where: { userId: session.userId },
+    data: { lastSyncAt: null },
+  });
+
+  return NextResponse.json({ orphansDeleted: deleted, lastSyncAtReset: true });
+}
+
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
