@@ -35,27 +35,42 @@ async function fetchRSS(url: string, limit = 15): Promise<FeedItem[]> {
 }
 
 async function fetchNews(): Promise<FeedItem[]> {
-  // AP News top headlines RSS
-  const items = await fetchRSS('https://rss.app/feeds/v1.1/tPjD2mxBiMf95s02.xml');
-  if (items.length > 0) return items;
-  // Fallback to Reuters
-  return fetchRSS('https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en');
+  const sources = [
+    'https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en',
+    'https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml',
+    'https://feeds.bbci.co.uk/news/world/rss.xml',
+  ];
+  for (const url of sources) {
+    const items = await fetchRSS(url);
+    if (items.length > 0) return items;
+  }
+  return [{ title: 'News feed temporarily unavailable' }];
 }
 
 async function fetchStocks(): Promise<FeedItem[]> {
-  // Use Yahoo Finance RSS for market news
-  const items = await fetchRSS('https://finance.yahoo.com/news/rssindex');
-  if (items.length > 0) return items;
-  // Fallback: MarketWatch
-  return fetchRSS('https://feeds.marketwatch.com/marketwatch/topstories/');
+  const sources = [
+    'https://feeds.marketwatch.com/marketwatch/topstories/',
+    'https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC&region=US&lang=en-US',
+    'https://news.google.com/rss/search?q=stock+market&hl=en-US&gl=US&ceid=US:en',
+  ];
+  for (const url of sources) {
+    const items = await fetchRSS(url);
+    if (items.length > 0) return items;
+  }
+  return [{ title: 'Stock feed temporarily unavailable' }];
 }
 
 async function fetchSports(): Promise<FeedItem[]> {
-  // ESPN top headlines RSS
-  const items = await fetchRSS('https://www.espn.com/espn/rss/news');
-  if (items.length > 0) return items;
-  // Fallback
-  return fetchRSS('https://rss.nytimes.com/services/xml/rss/nyt/Sports.xml');
+  const sources = [
+    'https://rss.nytimes.com/services/xml/rss/nyt/Sports.xml',
+    'https://news.google.com/rss/search?q=sports+scores&hl=en-US&gl=US&ceid=US:en',
+    'https://www.espn.com/espn/rss/news',
+  ];
+  for (const url of sources) {
+    const items = await fetchRSS(url);
+    if (items.length > 0) return items;
+  }
+  return [{ title: 'Sports feed temporarily unavailable' }];
 }
 
 export async function GET(req: Request) {
