@@ -10,6 +10,7 @@ import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
 import { NotificationDropdown } from './notification-dropdown';
 import { Motto } from './motto';
+import { NewsTicker } from './news-ticker';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -208,6 +209,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </header>
+
+      <NewsTicker />
 
       {/* Sidebar + Content */}
       <div className="flex flex-1 overflow-hidden">
