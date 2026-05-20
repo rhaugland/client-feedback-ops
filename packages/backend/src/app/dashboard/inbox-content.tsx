@@ -217,9 +217,11 @@ export function InboxContent({
     if (!selected || !commentText.trim() || sendingComment) return;
     setSendingComment(true);
     try {
-      // For email items, reply via Gmail API
+      // For email items, reply via originating provider
       if (selected.type === 'email') {
-        const res = await fetch('/api/v1/gmail/send', {
+        const provider = (selected.metadata as any)?.provider;
+        const sendUrl = provider === 'outlook' ? '/api/v1/outlook/send' : '/api/v1/gmail/send';
+        const res = await fetch(sendUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ feedbackId: selected.id, body: commentText.trim() }),
