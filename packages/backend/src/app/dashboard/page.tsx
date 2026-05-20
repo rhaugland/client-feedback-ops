@@ -423,6 +423,7 @@ async function InboxTab({ userId }: { userId: string }) {
     aiRisk: null,
     aiAgentCodeable: null,
     aiReasoning: null,
+    metadata: null,
     createdAt: e.createdAt.toISOString(),
   }));
 
@@ -481,6 +482,7 @@ async function InboxTab({ userId }: { userId: string }) {
           aiRisk: fb.aiRisk || null,
           aiAgentCodeable: fb.aiAgentCodeable ?? null,
           aiReasoning: fb.aiReasoning || null,
+          metadata: fb.metadata || null,
           createdAt: fb.createdAt.toISOString(),
         }));
     }
