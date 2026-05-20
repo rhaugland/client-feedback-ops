@@ -11,6 +11,7 @@ import { DarkModeToggle } from './dark-mode-toggle';
 import { NotificationDropdown } from './notification-dropdown';
 import { Motto } from './motto';
 import { NewsTicker } from './news-ticker';
+import { SpotifyPlayer } from './spotify-player';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -191,6 +192,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 </svg>
               }
             />
+            <SpotifyPlayer />
             <a
               href="/dashboard/members"
               title="Members"
