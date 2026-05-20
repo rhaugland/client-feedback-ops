@@ -45,7 +45,7 @@ export function GmailSettings({
           </svg>
         </div>
         <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          Connect your Gmail
+          Connect your Email
         </h2>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
           See all your email in the Two Cents inbox. Reply, assign, stage, and track — all in one place.
@@ -63,46 +63,48 @@ export function GmailSettings({
 
   return (
     <div className="card p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div
-            className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold"
-            style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
-          >
-            {email?.[0]?.toUpperCase() || 'G'}
-          </div>
-          <div>
-            <p className="text-sm font-medium">{email}</p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {lastSyncAt
-                ? `Last synced ${new Date(lastSyncAt).toLocaleString()}`
-                : 'Never synced'}
-            </p>
-          </div>
-        </div>
-        <span
-          className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+      <div className="flex items-center gap-3 mb-6">
+        <div
+          className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold"
           style={{ background: '#DCFCE7', color: '#166534' }}
         >
-          Connected
-        </span>
+          {email?.[0]?.toUpperCase() || 'G'}
+        </div>
+        <div className="flex-1">
+          <p className="text-sm font-medium">{email}</p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            {lastSyncAt
+              ? `Last synced ${new Date(lastSyncAt).toLocaleString()}`
+              : 'Never synced'}
+          </p>
+        </div>
       </div>
 
       <div className="flex gap-3">
         <button
-          onClick={handleSync}
-          disabled={syncing}
-          className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity"
-          style={{ background: 'var(--accent)', color: '#fff', opacity: syncing ? 0.6 : 1 }}
+          disabled
+          className="px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+          style={{ background: '#16A34A', color: '#fff', cursor: 'default' }}
         >
-          {syncing ? 'Syncing...' : 'Sync now'}
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3 7l3 3 5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Connected
         </button>
         <button
           onClick={handleDisconnect}
-          className="px-4 py-2 rounded-lg text-sm font-medium"
-          style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+          className="px-4 py-2 rounded-lg text-sm font-semibold"
+          style={{ background: '#DC2626', color: '#fff' }}
         >
           Disconnect
+        </button>
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity"
+          style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text-muted)', opacity: syncing ? 0.6 : 1 }}
+        >
+          {syncing ? 'Syncing...' : 'Sync now'}
         </button>
       </div>
 

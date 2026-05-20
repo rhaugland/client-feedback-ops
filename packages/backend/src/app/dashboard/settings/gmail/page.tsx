@@ -18,10 +18,10 @@ export default async function GmailSettingsPage({ searchParams }: { searchParams
     <div className="max-w-2xl">
       <div className="mb-8">
         <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>
-          Gmail Integration
+          Email
         </h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-          Connect your Gmail to see all your email in the Two Cents inbox.
+          Connect your email to see everything in the Two Cents inbox.
         </p>
       </div>
 

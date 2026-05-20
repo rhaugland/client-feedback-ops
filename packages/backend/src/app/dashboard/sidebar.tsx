@@ -513,10 +513,10 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               {bottomLink(
                 '/dashboard/settings/gmail', pathname === '/dashboard/settings/gmail',
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                  <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>,
-                'Gmail Settings',
+                'Email',
               )}
             </div>
           )}
