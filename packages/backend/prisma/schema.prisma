@@ -348,7 +348,7 @@ model EmailMessage {
   outlookMessageId String?         @unique
   outlookThreadId  String?
   feedbackId       String
-  direction        String
+  direction        String // "inbound" | "outbound"
   createdAt        DateTime        @default(now())
   gmailAccount     GmailAccount?   @relation(fields: [gmailAccountId], references: [id])
   outlookAccount   OutlookAccount? @relation(fields: [outlookAccountId], references: [id])
