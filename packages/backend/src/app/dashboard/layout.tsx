@@ -9,6 +9,7 @@ import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
 import { NotificationDropdown } from './notification-dropdown';
+import { Motto } from './motto';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -159,6 +160,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
           </div>
+          <Motto />
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
             <NotificationDropdown
