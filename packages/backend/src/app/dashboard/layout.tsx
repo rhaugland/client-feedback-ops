@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
   const [
-    feedbackCount, supportCount,
+    feedbackCount, supportCount, emailCount,
     ponderingCount, workingCount, completedCount,
     fanmailItems, alertItems,
     sentimentByProject,
@@ -55,6 +55,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'email', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
@@ -88,7 +89,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     `,
   ]);
 
-  const inboxCount = feedbackCount + supportCount;
+  const inboxCount = feedbackCount + supportCount + emailCount;
 
   const fanmailNotifications = fanmailItems.map((fb) => ({
     id: fb.id,

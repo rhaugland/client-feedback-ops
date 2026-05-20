@@ -252,7 +252,20 @@ export function InboxContent({
         [selected.id]: [...(prev[selected.id] || selected.comments), newComment],
       }));
       setCommentText('');
-      if (selected.type === 'support' || selected.type === 'email') {
+      if (selected.type === 'email') {
+        // Auto-move to completed after replying
+        await fetch('/api/v1/stage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feedbackId: selected.id, stage: 'completed' }),
+        });
+        setEmailSent(true);
+        setTimeout(() => {
+          setEmailSent(false);
+          setStagedIds((prev) => new Set([...prev, selected.id]));
+          setSelectedId(null);
+        }, 2000);
+      } else if (selected.type === 'support') {
         setEmailSent(true);
         setTimeout(() => setEmailSent(false), 3000);
       }
@@ -1121,9 +1134,15 @@ export function InboxContent({
                         </div>
                       )}
                     </div>
-                    {/* Quick actions: Claim / Dismiss / Stage menu */}
+                    {/* Quick actions: Claim / Dismiss / Stage menu (not for emails) */}
                     <div className="flex items-center gap-1 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
-                      {stageMenuId === item.id ? (
+                      {item.type === 'email' ? (
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
+                            Reply
+                          </span>
+                        </div>
+                      ) : stageMenuId === item.id ? (
                         <div
                           className="flex flex-col gap-1 p-2 rounded-lg shadow-lg"
                           style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
@@ -1310,19 +1329,28 @@ export function InboxContent({
                     className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
                     style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
                   >
-                    {selected.subscriptions[0]?.name?.[0]?.toUpperCase() || (selected.type === 'support' ? 'S' : 'F')}
+                    {selected.type === 'email'
+                      ? ((selected.metadata as any)?.from?.[0]?.toUpperCase() || 'E')
+                      : (selected.subscriptions[0]?.name?.[0]?.toUpperCase() || (selected.type === 'support' ? 'S' : 'F'))}
                   </div>
                   <div>
                     <span className="text-sm font-medium">
-                      {selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback')}
+                      {selected.type === 'email'
+                        ? ((selected.metadata as any)?.from || 'Unknown sender')
+                        : (selected.subscriptions[0]?.name || (selected.type === 'support' ? 'Support request' : 'Anonymous feedback'))}
                     </span>
-                    {selected.subscriptions[0]?.email && (
+                    {selected.type !== 'email' && selected.subscriptions[0]?.email && (
                       <span className="text-[11px] ml-2" style={{ color: 'var(--text-muted)' }}>
                         {selected.subscriptions[0].email}
                       </span>
                     )}
                   </div>
                 </div>
+                {selected.type === 'email' && (selected.metadata as any)?.subject && (
+                  <div className="text-xs font-medium mb-2" style={{ color: 'var(--text-muted)' }}>
+                    Subject: {(selected.metadata as any).subject}
+                  </div>
+                )}
                 <div
                   className="text-sm leading-relaxed rounded-xl px-4 py-3"
                   style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap' }}
@@ -1410,6 +1438,61 @@ export function InboxContent({
                   >
                     View Costs Dashboard &rarr;
                   </a>
+                </div>
+              ) : selected.type === 'email' ? (
+                <div style={{ padding: '12px 24px' }}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
+                      <path d="M1 3.5L7 8L13 3.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                      <rect x="1" y="2" width="12" height="10" rx="2" stroke="var(--text-muted)" strokeWidth="1.2" />
+                    </svg>
+                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      Replying to <span className="font-medium" style={{ color: 'var(--text)' }}>{(selected.metadata as any)?.from || 'unknown'}</span>
+                    </span>
+                    {emailSent && (
+                      <span className="text-[11px] font-medium ml-auto" style={{ color: '#6B9E7D' }}>
+                        Sent &amp; completed
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <textarea
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                          e.preventDefault();
+                          sendComment();
+                        }
+                      }}
+                      placeholder="Write your reply... (Cmd+Enter to send)"
+                      rows={3}
+                      className="flex-1 text-sm rounded-lg resize-none"
+                      style={{
+                        padding: '10px 12px',
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg-card, #fff)',
+                        outline: 'none',
+                        fontFamily: 'inherit',
+                      }}
+                    />
+                    <button
+                      onClick={sendComment}
+                      disabled={sendingComment || !commentText.trim()}
+                      className="self-end px-4 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
+                      style={{
+                        background: commentText.trim() ? 'var(--accent)' : '#ccc',
+                        border: 'none',
+                        cursor: commentText.trim() ? 'pointer' : 'default',
+                        opacity: sendingComment ? 0.5 : 1,
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path d="M1 7h10M8 4l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      {sendingComment ? 'Sending...' : 'Send'}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div style={{ padding: '12px 24px' }}>
