@@ -8,7 +8,7 @@ export async function POST() {
 
   await db.outlookAccount.updateMany({
     where: { userId: session.userId },
-    data: { connected: false },
+    data: { connected: false, lastSyncAt: null },
   });
 
   return NextResponse.json({ disconnected: true });
