@@ -139,6 +139,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
       aiRisk: fb.aiRisk || null,
       aiAgentCodeable: fb.aiAgentCodeable ?? null,
       aiReasoning: fb.aiReasoning || null,
+      metadata: fb.metadata || null,
       createdAt: fb.createdAt.toISOString(),
     }));
 
@@ -219,6 +220,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     aiRisk: fb.aiRisk || null,
     aiAgentCodeable: fb.aiAgentCodeable ?? null,
     aiReasoning: fb.aiReasoning || null,
+    metadata: fb.metadata || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 
@@ -395,6 +397,7 @@ async function InboxTab({ userId }: { userId: string }) {
     aiRisk: fb.aiRisk || null,
     aiAgentCodeable: fb.aiAgentCodeable ?? null,
     aiReasoning: fb.aiReasoning || null,
+    metadata: fb.metadata || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 

@@ -30,6 +30,7 @@ interface InboxItem {
   aiRisk: string | null;
   aiAgentCodeable: boolean | null;
   aiReasoning: string | null;
+  metadata?: any;
   createdAt: string;
 }
 
@@ -94,7 +95,7 @@ export function InboxContent({
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
-  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'fanmail' | 'alert' | 'portal'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'fanmail' | 'email' | 'alert' | 'portal'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readIds, setReadIds] = useState<Set<string>>(
@@ -216,33 +217,42 @@ export function InboxContent({
     if (!selected || !commentText.trim() || sendingComment) return;
     setSendingComment(true);
     try {
-      // For support items, use the reply path which emails the user
-      const payload = selected.type === 'support'
-        ? { reply: { author: 'You', body: commentText.trim() } }
-        : { comment: commentText.trim() };
+      // For email items, reply via Gmail API
+      if (selected.type === 'email') {
+        const res = await fetch('/api/v1/gmail/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feedbackId: selected.id, body: commentText.trim() }),
+        });
+        if (!res.ok) throw new Error('Failed to send email reply');
+      } else {
+        // For support items, use the reply path which emails the user
+        const payload = selected.type === 'support'
+          ? { reply: { author: 'You', body: commentText.trim() } }
+          : { comment: commentText.trim() };
 
-      const res = await fetch(`/api/v1/feedback/${selected.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const newComment = {
-          id: Date.now().toString(),
-          author: 'You',
-          body: commentText.trim(),
-          visibleToSubmitter: selected.type === 'support',
-          createdAt: new Date().toISOString(),
-        };
-        setLocalComments((prev) => ({
-          ...prev,
-          [selected.id]: [...(prev[selected.id] || selected.comments), newComment],
-        }));
-        setCommentText('');
-        if (selected.type === 'support') {
-          setEmailSent(true);
-          setTimeout(() => setEmailSent(false), 3000);
-        }
+        const res = await fetch(`/api/v1/feedback/${selected.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('Failed to save comment');
+      }
+      const newComment = {
+        id: Date.now().toString(),
+        author: 'You',
+        body: commentText.trim(),
+        visibleToSubmitter: selected.type === 'support' || selected.type === 'email',
+        createdAt: new Date().toISOString(),
+      };
+      setLocalComments((prev) => ({
+        ...prev,
+        [selected.id]: [...(prev[selected.id] || selected.comments), newComment],
+      }));
+      setCommentText('');
+      if (selected.type === 'support' || selected.type === 'email') {
+        setEmailSent(true);
+        setTimeout(() => setEmailSent(false), 3000);
       }
     } finally {
       setSendingComment(false);
@@ -550,7 +560,7 @@ export function InboxContent({
             const comments = myLocalComments[item.id] || item.comments;
             const internalComments = comments.filter((c) => !c.visibleToSubmitter);
             const commentCount = internalComments.length;
-            const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : 'var(--accent)';
+            const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : 'var(--accent)';
             const effectiveStage = myLocalStages[item.id] || item.stage || 'working';
             const stageOptions = STAGES.filter((s) => s.key !== effectiveStage);
 
@@ -566,8 +576,8 @@ export function InboxContent({
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
                       {item.projectName}
                     </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#F0F4F9' : item.type === 'fanmail' ? '#F5F0FA' : '#F3F4F6', color: item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : '#6B7280' }}>
-                      {item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : 'Feedback'}
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#F0F4F9' : item.type === 'fanmail' ? '#F5F0FA' : item.type === 'email' ? '#EBF3FB' : '#F3F4F6', color: item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : '#6B7280' }}>
+                      {item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : item.type === 'email' ? 'Email' : 'Feedback'}
                     </span>
                     {item.category && item.type === 'feedback' && (
                       <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
@@ -834,7 +844,7 @@ export function InboxContent({
             </div>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['fanmail', 'Fan Mail'], ['alert', 'Alerts'], ['portal', 'Portal']] as const).map(([key, label]) => (
+            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['fanmail', 'Fan Mail'], ['email', 'Email'], ['alert', 'Alerts'], ['portal', 'Portal']] as const).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
@@ -945,7 +955,7 @@ export function InboxContent({
               const isSelected = selectedId === item.id;
               const preview = item.responses.primary.slice(0, 80) + (item.responses.primary.length > 80 ? '...' : '');
 
-              const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'alert' ? '#C07A6E' : item.type === 'fanmail' ? '#B07BAC' : 'var(--accent)';
+              const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'alert' ? '#C07A6E' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : 'var(--accent)';
 
               return (
                 <button
@@ -1058,7 +1068,7 @@ export function InboxContent({
                       </p>
                       <div className="flex items-center gap-2">
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {item.type === 'alert' ? 'Cost Alert' : item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : 'Feedback'}
+                          {item.type === 'alert' ? 'Cost Alert' : item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : item.type === 'email' ? 'Email' : 'Feedback'}
                         </span>
                         {item.comments.length > 0 && (
                           <span className="text-[11px] flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -1232,7 +1242,7 @@ export function InboxContent({
                   {selected.projectName}
                 </span>
                 <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {selected.type === 'alert' ? 'Cost Alert' : selected.type === 'fanmail' ? 'Fan Mail' : selected.type === 'support' ? 'Support request' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {selected.type === 'alert' ? 'Cost Alert' : selected.type === 'fanmail' ? 'Fan Mail' : selected.type === 'support' ? 'Support request' : selected.type === 'email' ? 'Email' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
                 {selected.sentiment > 0 && (
                   <span className="text-sm">{sentimentEmojis[selected.sentiment]}</span>
