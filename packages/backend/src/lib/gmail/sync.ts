@@ -81,6 +81,7 @@ export async function processNewMessages(
             category: parsed.subject || 'No subject',
             responses: { primary: parsed.body },
             metadata: {
+              provider: 'gmail',
               from: parsed.from,
               to: parsed.to,
               cc: parsed.cc,
