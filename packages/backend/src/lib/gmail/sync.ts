@@ -138,10 +138,10 @@ export async function syncStateToGmail(
 
   for (const item of readItems) {
     const emailMsg = await db.emailMessage.findFirst({
-      where: { feedbackId: item.id, direction: 'inbound' },
+      where: { feedbackId: item.id, direction: 'inbound', gmailMessageId: { not: null } },
       orderBy: { createdAt: 'desc' },
     });
-    if (emailMsg) {
+    if (emailMsg?.gmailMessageId) {
       try {
         await modifyMessage(accessToken, emailMsg.gmailMessageId, { removeLabels: ['UNREAD'] });
       } catch (err) {
@@ -163,10 +163,10 @@ export async function syncStateToGmail(
 
   for (const item of dismissedItems) {
     const emailMsg = await db.emailMessage.findFirst({
-      where: { feedbackId: item.id, direction: 'inbound' },
+      where: { feedbackId: item.id, direction: 'inbound', gmailMessageId: { not: null } },
       orderBy: { createdAt: 'desc' },
     });
-    if (emailMsg) {
+    if (emailMsg?.gmailMessageId) {
       try {
         await modifyMessage(accessToken, emailMsg.gmailMessageId, { removeLabels: ['INBOX'] });
       } catch (err) {
