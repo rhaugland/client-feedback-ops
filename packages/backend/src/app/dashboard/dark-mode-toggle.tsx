@@ -34,7 +34,7 @@ export function DarkModeToggle() {
         width: 32,
         height: 32,
         background: 'none',
-        border: '1px solid var(--border)',
+        border: 'none',
         cursor: 'pointer',
         color: 'var(--text-muted)',
       }}

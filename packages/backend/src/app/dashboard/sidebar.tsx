@@ -85,6 +85,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   const [stageOpen, setStageOpen] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(true);
   const [connectivityOpen, setConnectivityOpen] = useState(true);
+  const [contentOpen, setContentOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
@@ -493,6 +494,32 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
           )}
         </div>
 
+        {/* Content */}
+        <div style={{ marginTop: 4 }}>
+          <SectionHeader label="Content" open={contentOpen} onToggle={() => setContentOpen(!contentOpen)} />
+          {(collapsed || contentOpen) && (
+            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
+              {bottomLink(
+                '/dashboard/polls', pathname === '/dashboard/polls',
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="2" y="3" width="3" height="10" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                  <rect x="6.5" y="6" width="3" height="7" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                  <rect x="11" y="1" width="3" height="12" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                </svg>,
+                'Polls',
+              )}
+              {bottomLink(
+                '/dashboard/forms', pathname === '/dashboard/forms',
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="2" y="1.5" width="12" height="13" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>,
+                'Forms',
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Connectivity */}
         <div style={{ marginTop: 4 }}>
           <SectionHeader label="Connectivity" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
@@ -509,6 +536,14 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                   <path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>,
                 'Slack',
+              )}
+              {bottomLink(
+                '/dashboard/settings/gmail', pathname === '/dashboard/settings/gmail',
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>,
+                'Email',
               )}
             </div>
           )}
