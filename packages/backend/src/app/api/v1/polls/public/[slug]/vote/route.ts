@@ -70,6 +70,27 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
 
   const totalVotes = updatedOptions.reduce((sum, o) => sum + o._count.votes, 0);
 
+  // Check vote-count notification trigger
+  if (poll.notifyAfterVotes && !poll.notifiedAt && totalVotes >= poll.notifyAfterVotes) {
+    // Build results summary
+    const resultLines = updatedOptions.map((o) => {
+      const pct = totalVotes > 0 ? Math.round((o._count.votes / totalVotes) * 100) : 0;
+      return `${o.text}: ${pct}% (${o._count.votes} votes)`;
+    }).join('\n');
+
+    await db.feedback.create({
+      data: {
+        projectId: poll.projectId,
+        sentiment: 5,
+        type: 'feedback',
+        category: 'poll_results',
+        responses: { primary: `Poll results for "${poll.question}" — ${totalVotes} votes received:\n\n${resultLines}` },
+        metadata: { pollId: poll.id, pollSlug: poll.slug, trigger: 'vote_threshold', totalVotes },
+      },
+    });
+    await db.poll.update({ where: { id: poll.id }, data: { notifiedAt: new Date() } });
+  }
+
   return NextResponse.json({
     options: updatedOptions.map((o) => ({
       id: o.id,

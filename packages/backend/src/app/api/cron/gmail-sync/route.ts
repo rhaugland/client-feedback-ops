@@ -188,5 +188,48 @@ export async function POST(req: Request) {
     }
   }
 
+  // --- Poll day-based notifications ---
+  try {
+    const pollsToNotify = await db.poll.findMany({
+      where: {
+        notifyAfterDays: { not: null },
+        notifiedAt: null,
+        status: 'active',
+      },
+      include: {
+        options: {
+          orderBy: { order: 'asc' },
+          include: { _count: { select: { votes: true } } },
+        },
+        _count: { select: { votes: true } },
+      },
+    });
+
+    for (const poll of pollsToNotify) {
+      const daysSinceCreation = (Date.now() - poll.createdAt.getTime()) / (1000 * 60 * 60 * 24);
+      if (poll.notifyAfterDays && daysSinceCreation >= poll.notifyAfterDays) {
+        const totalVotes = poll._count.votes;
+        const resultLines = poll.options.map((o) => {
+          const pct = totalVotes > 0 ? Math.round((o._count.votes / totalVotes) * 100) : 0;
+          return `${o.text}: ${pct}% (${o._count.votes} votes)`;
+        }).join('\n');
+
+        await db.feedback.create({
+          data: {
+            projectId: poll.projectId,
+            sentiment: 5,
+            type: 'feedback',
+            category: 'poll_results',
+            responses: { primary: `Poll results for "${poll.question}" — ${totalVotes} votes after ${poll.notifyAfterDays} days:\n\n${resultLines}` },
+            metadata: { pollId: poll.id, pollSlug: poll.slug, trigger: 'days_elapsed', totalVotes },
+          },
+        });
+        await db.poll.update({ where: { id: poll.id }, data: { notifiedAt: new Date() } });
+      }
+    }
+  } catch (err) {
+    console.error('[cron] Poll notification check failed:', err);
+  }
+
   return NextResponse.json({ synced: results });
 }

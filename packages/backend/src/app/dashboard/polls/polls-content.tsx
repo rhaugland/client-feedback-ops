@@ -63,6 +63,8 @@ export function PollsContent({ projects }: { projects: Project[] }) {
   const [pickerHour, setPickerHour] = useState(12);
   const [pickerMinute, setPickerMinute] = useState(0);
   const [pickerAmPm, setPickerAmPm] = useState<'AM' | 'PM'>('PM');
+  const [notifyAfterDays, setNotifyAfterDays] = useState('');
+  const [notifyAfterVotes, setNotifyAfterVotes] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -93,6 +95,8 @@ export function PollsContent({ projects }: { projects: Project[] }) {
           options: trimmedOptions,
           allowMultiple,
           expiresAt: expiresAt || undefined,
+          notifyAfterDays: notifyAfterDays || undefined,
+          notifyAfterVotes: notifyAfterVotes || undefined,
         }),
       });
       const data = await res.json();
@@ -102,6 +106,8 @@ export function PollsContent({ projects }: { projects: Project[] }) {
         setOptions(['', '']);
         setAllowMultiple(false);
         setExpiresAt('');
+        setNotifyAfterDays('');
+        setNotifyAfterVotes('');
         fetchPolls();
         loadPollDetail(data.id);
       } else {
@@ -507,6 +513,43 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                   </div>
                 );
               })()}
+            </div>
+
+            {/* Inbox notification triggers */}
+            <div>
+              <label className="text-sm font-medium">Inbox Notification (optional)</label>
+              <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>Get poll results sent to your inbox automatically.</p>
+              <div className="flex gap-3">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      value={notifyAfterDays}
+                      onChange={(e) => setNotifyAfterDays(e.target.value)}
+                      placeholder="Days"
+                      className="w-full px-3 py-2 rounded-lg text-sm"
+                      style={{ border: '1px solid var(--border-color, #e0e0e0)', outline: 'none' }}
+                    />
+                    <span className="text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>days</span>
+                  </div>
+                </div>
+                <div className="flex items-center text-xs" style={{ color: 'var(--text-muted)' }}>or</div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      value={notifyAfterVotes}
+                      onChange={(e) => setNotifyAfterVotes(e.target.value)}
+                      placeholder="Votes"
+                      className="w-full px-3 py-2 rounded-lg text-sm"
+                      style={{ border: '1px solid var(--border-color, #e0e0e0)', outline: 'none' }}
+                    />
+                    <span className="text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>responses</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {createError && <div className="text-sm" style={{ color: '#dc2626' }}>{createError}</div>}

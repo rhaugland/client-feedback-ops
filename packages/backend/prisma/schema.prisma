@@ -366,10 +366,13 @@ model Poll {
   question      String
   slug          String       @unique
   status        String       @default("active")
-  allowMultiple Boolean      @default(false)
-  expiresAt     DateTime?
-  createdAt     DateTime     @default(now())
-  project       Project      @relation(fields: [projectId], references: [id])
+  allowMultiple    Boolean      @default(false)
+  expiresAt        DateTime?
+  notifyAfterDays  Int?
+  notifyAfterVotes Int?
+  notifiedAt       DateTime?
+  createdAt        DateTime     @default(now())
+  project          Project      @relation(fields: [projectId], references: [id])
   options       PollOption[]
   votes         PollVote[]
 
