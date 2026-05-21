@@ -4,14 +4,12 @@ import Script from 'next/script';
 import { Suspense } from 'react';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { ProfileMenu } from './profile-menu';
 import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
-import { NotificationDropdown } from './notification-dropdown';
 import { Motto } from './motto';
 import { NewsTicker } from './news-ticker';
-import { SpotifyPlayer } from './spotify-player';
+import { HeaderNav } from './header-nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -159,54 +157,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
               className="text-lg font-bold tracking-tight no-underline"
               style={{ fontFamily: 'var(--font-heading)' }}
             >
-              <span style={{ color: '#9B7ED8' }}>Too</span>{' '}
+              <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
               <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
           </div>
           <Motto />
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <NotificationDropdown
-              title="Fan Mail"
-              items={fanmailNotifications}
-              accentColor="#B07BAC"
-              badgeColor="#B07BAC"
-              emptyMessage="No fan mail right now."
-              icon={
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 14s-5.5-3.5-5.5-7A3 3 0 018 4.5 3 3 0 0113.5 7C13.5 10.5 8 14 8 14z" stroke="currentColor" strokeWidth="1.3" />
-                </svg>
-              }
-            />
-            <NotificationDropdown
-              title="Alerts"
-              items={alertNotifications}
-              accentColor="#D97706"
-              badgeColor="#D97706"
-              emptyMessage="No alerts right now."
-              dismissUrl="/api/v1/alerts/dismiss"
-              icon={
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 1.5a4.5 4.5 0 00-4.5 4.5c0 2.5-1.5 4-1.5 4h12s-1.5-1.5-1.5-4A4.5 4.5 0 008 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                  <path d="M6.5 13a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>
-              }
-            />
-            <SpotifyPlayer />
-            <a
-              href="/dashboard/members"
-              title="Members"
-              className="flex items-center justify-center rounded-lg transition-all no-underline"
-              style={{ color: 'var(--text-muted)', padding: 6 }}
-            >
-              <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
-                <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M1.5 14.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                <circle cx="11" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-            </a>
-            <ProfileMenu />
+            <HeaderNav fanmailItems={fanmailNotifications} alertItems={alertNotifications} />
             <DarkModeToggle />
           </div>
         </div>
