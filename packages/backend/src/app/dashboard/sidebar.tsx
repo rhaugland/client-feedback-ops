@@ -92,6 +92,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [focusOpen, setFocusOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const router = useRouter();
@@ -470,6 +471,53 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               )}
             </div>
           )}
+        </div>
+
+        {/* Focus Mode Launcher */}
+        <div style={{ marginTop: 8 }}>
+          <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
+            <div className="relative">
+              <button
+                onClick={() => setFocusOpen(!focusOpen)}
+                title={collapsed ? 'Focus Mode' : undefined}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium w-full"
+                style={{
+                  color: 'var(--text-muted)',
+                  background: focusOpen ? '#F0EBFF' : 'transparent',
+                  borderLeft: '3px solid transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  justifyContent: collapsed ? 'center' : undefined,
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+                  <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+                {!collapsed && <span className="flex-1 text-left">Focus</span>}
+              </button>
+              {focusOpen && !collapsed && (
+                <div
+                  className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[180px]"
+                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}
+                >
+                  <a href="/dashboard/focus/email" className="flex items-center gap-2 px-3 py-2 text-xs no-underline transition-all" style={{ color: 'var(--text)', cursor: 'pointer' }}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" /></svg>
+                    Email Triage
+                  </a>
+                  <a href="/dashboard/focus/feedback" className="flex items-center gap-2 px-3 py-2 text-xs no-underline transition-all" style={{ color: 'var(--text)', cursor: 'pointer' }}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v8H5l-3 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>
+                    Feedback
+                  </a>
+                  <a href="/dashboard/focus/support" className="flex items-center gap-2 px-3 py-2 text-xs no-underline transition-all" style={{ color: 'var(--text)', cursor: 'pointer' }}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M6 6.5c0-1 .7-1.5 2-1.5s2 .5 2 1.5-.7 1.2-2 1.5v1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /><circle cx="8" cy="11.5" r="0.6" fill="currentColor" /></svg>
+                    Support
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Stage — below inbox */}
