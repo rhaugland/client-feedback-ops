@@ -65,6 +65,13 @@ export function PollsContent({ projects }: { projects: Project[] }) {
   const [pickerAmPm, setPickerAmPm] = useState<'AM' | 'PM'>('PM');
   const [notifyAfterDays, setNotifyAfterDays] = useState('');
   const [notifyAfterVotes, setNotifyAfterVotes] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoPreview, setLogoPreview] = useState('');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [pollAccent, setPollAccent] = useState('');
+  const [pollBg, setPollBg] = useState('');
+  const [pollText, setPollText] = useState('');
+  const [dragging, setDragging] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -97,6 +104,8 @@ export function PollsContent({ projects }: { projects: Project[] }) {
           expiresAt: expiresAt || undefined,
           notifyAfterDays: notifyAfterDays || undefined,
           notifyAfterVotes: notifyAfterVotes || undefined,
+          logoUrl: logoUrl || undefined,
+          pollColors: (pollAccent || pollBg || pollText) ? { accent: pollAccent || undefined, bg: pollBg || undefined, text: pollText || undefined } : undefined,
         }),
       });
       const data = await res.json();
@@ -108,6 +117,11 @@ export function PollsContent({ projects }: { projects: Project[] }) {
         setExpiresAt('');
         setNotifyAfterDays('');
         setNotifyAfterVotes('');
+        setLogoUrl('');
+        setLogoPreview('');
+        setPollAccent('');
+        setPollBg('');
+        setPollText('');
         fetchPolls();
         loadPollDetail(data.id);
       } else {
@@ -146,6 +160,77 @@ export function PollsContent({ projects }: { projects: Project[] }) {
   };
 
   const appUrl = typeof window !== 'undefined' ? window.location.origin : '';
+
+  const extractColors = (imgSrc: string) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      // Sample pixels, skip transparent ones, bucket by color
+      const buckets: Record<string, { r: number; g: number; b: number; count: number }> = {};
+      for (let i = 0; i < data.length; i += 16) { // sample every 4th pixel
+        const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+        if (a < 128) continue; // skip transparent
+        // Quantize to reduce noise
+        const qr = Math.round(r / 32) * 32;
+        const qg = Math.round(g / 32) * 32;
+        const qb = Math.round(b / 32) * 32;
+        const key = `${qr},${qg},${qb}`;
+        if (!buckets[key]) buckets[key] = { r: qr, g: qg, b: qb, count: 0 };
+        buckets[key].count++;
+      }
+      const sorted = Object.values(buckets)
+        .filter((b) => {
+          // Filter out near-white and near-black
+          const brightness = (b.r + b.g + b.b) / 3;
+          return brightness > 30 && brightness < 235;
+        })
+        .sort((a, b) => b.count - a.count);
+      const toHex = (c: { r: number; g: number; b: number }) =>
+        '#' + [c.r, c.g, c.b].map((v) => Math.min(255, v).toString(16).padStart(2, '0')).join('');
+      if (sorted.length > 0) setPollAccent(toHex(sorted[0]));
+      // Use lightest significant color for background, darkest for text
+      if (sorted.length > 1) {
+        const byBrightness = [...sorted].sort((a, b) => (b.r + b.g + b.b) - (a.r + a.g + a.b));
+        const light = byBrightness[0];
+        // Make bg very light version of the lightest color
+        setPollBg(toHex({ r: Math.min(255, light.r + 200), g: Math.min(255, light.g + 200), b: Math.min(255, light.b + 200) }));
+        const dark = byBrightness[byBrightness.length - 1];
+        setPollText(toHex({ r: Math.max(0, dark.r - 60), g: Math.max(0, dark.g - 60), b: Math.max(0, dark.b - 60) }));
+      }
+    };
+    img.src = imgSrc;
+  };
+
+  const handleLogoDrop = async (file: File) => {
+    if (!file.type.startsWith('image/')) return;
+    // Preview immediately
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const src = e.target?.result as string;
+      setLogoPreview(src);
+      extractColors(src);
+    };
+    reader.readAsDataURL(file);
+    // Upload
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/v1/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) setLogoUrl(data.url);
+    } catch {
+      // Keep preview even if upload fails
+    }
+    setUploadingLogo(false);
+  };
 
   // Detail view
   if (selectedPoll) {
@@ -550,6 +635,125 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Logo & Branding */}
+            <div>
+              <label className="text-sm font-medium">Branding (optional)</label>
+              <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>Drop your logo to auto-extract colors, or set them manually.</p>
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files[0]; if (file) handleLogoDrop(file); }}
+                onClick={() => { const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.onchange = (e) => { const file = (e.target as HTMLInputElement).files?.[0]; if (file) handleLogoDrop(file); }; input.click(); }}
+                style={{
+                  border: `2px dashed ${dragging ? 'var(--accent, #9B7ED8)' : 'var(--border-color, #e0e0e0)'}`,
+                  borderRadius: '10px',
+                  padding: logoPreview ? '12px' : '24px',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  background: dragging ? 'var(--accent, #9B7ED8)10' : 'var(--bg-secondary, #f9f9f9)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {logoPreview ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <img src={logoPreview} alt="Logo" style={{ maxHeight: '40px', maxWidth: '120px', objectFit: 'contain' }} />
+                    <div style={{ flex: 1, textAlign: 'left' }}>
+                      <div className="text-xs" style={{ color: uploadingLogo ? 'var(--text-muted)' : '#22c55e' }}>
+                        {uploadingLogo ? 'Uploading...' : 'Logo ready'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setLogoPreview(''); setLogoUrl(''); setPollAccent(''); setPollBg(''); setPollText(''); }}
+                      className="text-xs"
+                      style={{ color: '#dc2626', background: 'none', border: 'none', cursor: 'pointer' }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ margin: '0 auto 8px', opacity: 0.4 }}>
+                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      Drop logo here or click to browse
+                    </div>
+                  </div>
+                )}
+              </div>
+              {/* Color swatches */}
+              {(pollAccent || pollBg || pollText) && (
+                <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
+                  <div style={{ flex: 1 }}>
+                    <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Accent</label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        type="color"
+                        value={pollAccent || '#9B7ED8'}
+                        onChange={(e) => setPollAccent(e.target.value)}
+                        style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }}
+                      />
+                      <input
+                        type="text"
+                        value={pollAccent}
+                        onChange={(e) => setPollAccent(e.target.value)}
+                        className="text-xs px-2 py-1 rounded"
+                        style={{ width: '80px', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Background</label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        type="color"
+                        value={pollBg || '#faf9f6'}
+                        onChange={(e) => setPollBg(e.target.value)}
+                        style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }}
+                      />
+                      <input
+                        type="text"
+                        value={pollBg}
+                        onChange={(e) => setPollBg(e.target.value)}
+                        className="text-xs px-2 py-1 rounded"
+                        style={{ width: '80px', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Text</label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        type="color"
+                        value={pollText || '#1a1a1a'}
+                        onChange={(e) => setPollText(e.target.value)}
+                        style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }}
+                      />
+                      <input
+                        type="text"
+                        value={pollText}
+                        onChange={(e) => setPollText(e.target.value)}
+                        className="text-xs px-2 py-1 rounded"
+                        style={{ width: '80px', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {/* Manual color toggle when no logo */}
+              {!logoPreview && !pollAccent && (
+                <button
+                  type="button"
+                  onClick={() => { setPollAccent('#9B7ED8'); setPollBg('#faf9f6'); setPollText('#1a1a1a'); }}
+                  className="text-xs mt-2"
+                  style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                >
+                  Set custom colors manually
+                </button>
+              )}
             </div>
 
             {createError && <div className="text-sm" style={{ color: '#dc2626' }}>{createError}</div>}
