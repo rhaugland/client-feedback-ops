@@ -65,13 +65,13 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
           letterSpacing: '-0.03em',
           marginBottom: 20,
         }}>
-          <span style={{ color: '#6B6560' }}>Built for </span>
-          <span style={{ color: '#9B7ED8' }}>one.</span>
+          <span style={{ color: '#6B6560' }}>Built for one, </span>
+          <span style={{ color: '#9B7ED8' }}>Supported by Two.</span>
         </h1>
         <p style={{ fontSize: 18, color: '#8A8580', maxWidth: 580, margin: '0 auto 40px', lineHeight: 1.7 }}>
           For solopreneurs and small agencies who are the entire customer team — sales, support, and follow-up — and
-          can&#39;t afford to miss a message, Two Cents is the only inbox that works as one person instead of pretending
-          to be a team, so they feel clarity and control over every customer conversation.
+          can&#39;t afford to miss a message, Two Cents is the only inbox that has a point of view on what matters
+          most, so they feel clarity and control over every customer relationship.
         </p>
         <button
           onClick={onSignup}
