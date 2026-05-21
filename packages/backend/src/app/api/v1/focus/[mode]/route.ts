@@ -112,13 +112,12 @@ export async function GET(
     OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
   };
 
-  // Count remaining unread items matching mode type, not already in queue
+  // Count remaining items matching mode type, not already in queue
   const feedbackType = MODE_TO_TYPE[mode];
   const remaining = await db.feedback.count({
     where: {
       projectId: { in: projectIds },
       type: feedbackType,
-      readAt: null,
       id: { notIn: queueItems },
       ...notDeletedOrShipped,
     },
