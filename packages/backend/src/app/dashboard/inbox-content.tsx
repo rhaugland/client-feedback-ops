@@ -536,32 +536,58 @@ export function InboxContent({
     return STAGES.find((s) => s.key === stageKey) || STAGES[0];
   }
 
+  // Avoid TypeScript narrowing viewMode inside ternary branches
+  const isMineView = viewMode === 'mine';
+
+  function isTabActive(key: string): boolean {
+    if (key === 'mine') return isMineView;
+    return !isMineView && (filterType as string) === key;
+  }
+
+  function handleTabClick(key: string) {
+    if (key === 'mine') {
+      setViewMode('mine');
+    } else {
+      setViewMode('all');
+      setFilterType(key as typeof filterType);
+    }
+  }
+
+  const filterTabs: [string, string][] = [
+    ['all', 'All'],
+    ['mine', `Mine${myItems.length > 0 ? ` (${myItems.length})` : ''}`],
+    ['feedback', 'Feedback'],
+    ['support', 'Support'],
+    ...(hasEmail ? [['email', 'Email']] : []) as [string, string][],
+    ...(hasPortal ? [['portal', 'Portal']] : []) as [string, string][],
+  ];
+
   return (
     <div>
-      {viewMode === 'mine' ? (
+      {isMineView ? (
     <div>
-      {/* Header with toggle */}
-      <div className="flex items-center gap-2 mb-6">
+      {/* Header + filter tabs */}
+      <div className="flex items-center gap-2 mb-3">
         <h1 className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>
           My Items
         </h1>
-        <div className="flex items-center gap-0.5 ml-auto">
-          {(['all', 'mine'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
-              style={{
-                border: 'none',
-                background: viewMode === mode ? '#9B7ED8' : 'transparent',
-                color: viewMode === mode ? '#fff' : 'var(--text-muted)',
-                cursor: 'pointer',
-              }}
-            >
-              {mode === 'all' ? 'All' : `Mine${myItems.length > 0 ? ` (${myItems.length})` : ''}`}
-            </button>
-          ))}
-        </div>
+      </div>
+      <div className="flex gap-1 mb-4">
+        {filterTabs.map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => handleTabClick(key)}
+            className="text-[11px] font-medium px-2 py-1 rounded transition-all"
+            style={{
+              border: 'none',
+              background: isTabActive(key) ? 'var(--accent-light)' : 'transparent',
+              color: isTabActive(key) ? 'var(--accent)' : 'var(--text-muted)',
+              cursor: 'pointer',
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {myItemsWithStage.length === 0 ? (
@@ -844,34 +870,17 @@ export function InboxContent({
             <span className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
               Inbox
             </span>
-            <div className="flex items-center gap-0.5 ml-auto">
-              {(['all', 'mine'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setViewMode(mode)}
-                  className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
-                  style={{
-                    border: 'none',
-                    background: viewMode === mode ? '#9B7ED8' : 'transparent',
-                    color: viewMode === mode ? '#fff' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {mode === 'all' ? 'All' : `Mine${myItems.length > 0 ? ` (${myItems.length})` : ''}`}
-                </button>
-              ))}
-            </div>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ...(hasEmail ? [['email', 'Email']] : []), ...(hasPortal ? [['portal', 'Portal']] : [])] as [typeof filterType, string][]).map(([key, label]) => (
+            {filterTabs.map(([key, label]) => (
               <button
                 key={key}
-                onClick={() => setFilterType(key)}
+                onClick={() => handleTabClick(key)}
                 className="text-[11px] font-medium px-2 py-1 rounded transition-all"
                 style={{
                   border: 'none',
-                  background: filterType === key ? 'var(--accent-light)' : 'transparent',
-                  color: filterType === key ? 'var(--accent)' : 'var(--text-muted)',
+                  background: isTabActive(key) ? 'var(--accent-light)' : 'transparent',
+                  color: isTabActive(key) ? 'var(--accent)' : 'var(--text-muted)',
                   cursor: 'pointer',
                 }}
               >
