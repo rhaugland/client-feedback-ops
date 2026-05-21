@@ -96,7 +96,6 @@ export async function POST(
     where: {
       projectId: { in: projectIds },
       type: feedbackType,
-      readAt: null,
       id: { notIn: currentItems },
       OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
     },
@@ -142,7 +141,6 @@ export async function POST(
     where: {
       projectId: { in: projectIds },
       type: feedbackType,
-      readAt: null,
       id: { notIn: updatedItems },
       OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
     },
