@@ -95,6 +95,7 @@ export function InboxContent({
   hasEmail?: boolean;
   hasPortal?: boolean;
 }) {
+  const router = useRouter();
   const [viewMode, setViewMode] = useState<'all' | 'mine'>('all');
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
@@ -105,6 +106,31 @@ export function InboxContent({
   const [readIds, setReadIds] = useState<Set<string>>(
     () => new Set(items.filter((i) => i.readAt !== null).map((i) => i.id))
   );
+
+  // Quick add project state
+  const [showAddProject, setShowAddProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [creatingProject, setCreatingProject] = useState(false);
+
+  async function handleCreateProject(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newProjectName.trim() || creatingProject) return;
+    setCreatingProject(true);
+    try {
+      const res = await fetch('/api/v1/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newProjectName.trim() }),
+      });
+      if (res.ok) {
+        setNewProjectName('');
+        setShowAddProject(false);
+        router.refresh();
+      }
+    } finally {
+      setCreatingProject(false);
+    }
+  }
 
   // Comment/reply state
   const [commentText, setCommentText] = useState('');
@@ -150,7 +176,6 @@ export function InboxContent({
   }, []);
 
   // Poll for new items every 5 seconds via server component refresh
-  const router = useRouter();
   const prevCountRef = useRef(items.length);
   useEffect(() => {
     const interval = setInterval(() => {
@@ -564,6 +589,70 @@ export function InboxContent({
 
   return (
     <div>
+      {/* Quick add project */}
+      <div className="flex items-center gap-2 mb-3">
+        {!showAddProject ? (
+          <button
+            onClick={() => setShowAddProject(true)}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
+            style={{
+              background: 'none',
+              border: '1.5px dashed var(--border)',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Project
+          </button>
+        ) : (
+          <form onSubmit={handleCreateProject} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              placeholder="Project name"
+              autoFocus
+              maxLength={100}
+              className="text-sm px-3 py-1.5 rounded-lg"
+              style={{
+                border: '1.5px solid var(--accent, #9B7ED8)',
+                outline: 'none',
+                background: 'var(--bg, #fff)',
+                width: 200,
+              }}
+            />
+            <button
+              type="submit"
+              disabled={!newProjectName.trim() || creatingProject}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg"
+              style={{
+                background: 'var(--accent, #9B7ED8)',
+                color: '#fff',
+                border: 'none',
+                cursor: newProjectName.trim() ? 'pointer' : 'default',
+                opacity: newProjectName.trim() && !creatingProject ? 1 : 0.5,
+              }}
+            >
+              {creatingProject ? '...' : 'Create'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setShowAddProject(false); setNewProjectName(''); }}
+              className="text-xs px-2 py-1.5 rounded-lg"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+            >
+              Cancel
+            </button>
+          </form>
+        )}
+      </div>
+
       {isMineView ? (
     <div>
       {/* Header + filter tabs */}
