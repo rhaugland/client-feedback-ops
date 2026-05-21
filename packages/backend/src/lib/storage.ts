@@ -1,4 +1,5 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 function createS3Client(): S3Client | null {
   if (!process.env.S3_ACCESS_KEY || !process.env.S3_SECRET_KEY) {
@@ -20,6 +21,11 @@ export function isS3Configured(): boolean {
   return !!(process.env.S3_ACCESS_KEY && process.env.S3_SECRET_KEY);
 }
 
+export function getProxyUrl(key: string): string {
+  const base = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
+  return `${base}/api/v1/files/${encodeURI(key)}`;
+}
+
 export async function uploadFile(
   key: string,
   body: Buffer,
@@ -38,5 +44,20 @@ export async function uploadFile(
       ContentType: contentType,
     })
   );
-  return `${process.env.S3_PUBLIC_URL || ''}/${key}`;
+  return getProxyUrl(key);
+}
+
+export async function getSignedReadUrl(
+  key: string,
+  expiresInSec = 3600
+): Promise<string> {
+  const s3 = createS3Client();
+  if (!s3) {
+    throw new Error('S3 not configured');
+  }
+  return getSignedUrl(
+    s3,
+    new GetObjectCommand({ Bucket: BUCKET, Key: key }),
+    { expiresIn: expiresInSec }
+  );
 }
