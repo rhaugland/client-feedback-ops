@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { projectId, question, options, allowMultiple, expiresAt, notifyAfterDays, notifyAfterVotes } = await req.json();
+  const { projectId, question, options, allowMultiple, expiresAt, notifyAfterDays, notifyAfterVotes, logoUrl, pollColors } = await req.json();
 
   if (!projectId || !question?.trim()) {
     return NextResponse.json({ error: 'projectId and question required' }, { status: 400 });
@@ -40,6 +40,8 @@ export async function POST(req: NextRequest) {
       expiresAt: expiresAt ? new Date(expiresAt) : null,
       notifyAfterDays: notifyAfterDays ? parseInt(notifyAfterDays) : null,
       notifyAfterVotes: notifyAfterVotes ? parseInt(notifyAfterVotes) : null,
+      logoUrl: logoUrl || null,
+      pollColors: pollColors || null,
       options: {
         create: options.map((text: string, index: number) => ({
           text: text.trim(),

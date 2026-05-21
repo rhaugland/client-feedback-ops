@@ -46,6 +46,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     totalVotes: poll._count.votes,
     hasVoted,
     options,
+    logoUrl: poll.logoUrl,
+    pollColors: poll.pollColors,
     brandColors: poll.project.brandColors,
   });
 }

@@ -20,6 +20,8 @@ interface PollData {
   totalVotes: number;
   hasVoted: boolean;
   options: PollOption[];
+  logoUrl: string | null;
+  pollColors: { accent?: string; bg?: string; text?: string } | null;
   brandColors: { primary?: string; secondary?: string } | null;
 }
 
@@ -100,7 +102,10 @@ export default function PublicPollPage() {
     setSubmitting(false);
   };
 
-  const accent = poll?.brandColors?.primary || '#9B7ED8';
+  // Poll-level colors override project brand colors
+  const accent = poll?.pollColors?.accent || poll?.brandColors?.primary || '#9B7ED8';
+  const bgColor = poll?.pollColors?.bg || '#faf9f6';
+  const textColor = poll?.pollColors?.text || '#1a1a1a';
 
   if (loading) {
     return (
@@ -126,9 +131,16 @@ export default function PublicPollPage() {
   const isClosed = poll.status === 'closed';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#faf9f6', fontFamily: 'system-ui, -apple-system, sans-serif', padding: '40px 16px' }}>
+    <div style={{ minHeight: '100vh', background: bgColor, fontFamily: 'system-ui, -apple-system, sans-serif', padding: '40px 16px' }}>
       <div style={{ maxWidth: '480px', margin: '0 auto' }}>
-        <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#1a1a1a', marginBottom: '24px', lineHeight: 1.3 }}>
+        {/* Logo */}
+        {poll.logoUrl && (
+          <div style={{ marginBottom: '20px' }}>
+            <img src={poll.logoUrl} alt="" style={{ maxHeight: '48px', maxWidth: '160px', objectFit: 'contain' }} />
+          </div>
+        )}
+
+        <h1 style={{ fontSize: '22px', fontWeight: 700, color: textColor, marginBottom: '24px', lineHeight: 1.3 }}>
           {poll.question}
         </h1>
 
@@ -152,7 +164,7 @@ export default function PublicPollPage() {
                 <div key={option.id} style={{ position: 'relative', borderRadius: '10px', overflow: 'hidden', background: '#fff', border: '1px solid #e8e8e8' }}>
                   <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: `${pct}%`, background: accent + '18', transition: 'width 0.5s ease' }} />
                   <div style={{ position: 'relative', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '14px', color: '#1a1a1a' }}>{option.text}</span>
+                    <span style={{ fontSize: '14px', color: textColor }}>{option.text}</span>
                     <span style={{ fontSize: '13px', color: '#888', whiteSpace: 'nowrap', marginLeft: '12px' }}>
                       {pct}% <span style={{ fontSize: '11px' }}>({option.voteCount})</span>
                     </span>
@@ -179,7 +191,7 @@ export default function PublicPollPage() {
                     cursor: 'pointer',
                     textAlign: 'left',
                     fontSize: '14px',
-                    color: '#1a1a1a',
+                    color: textColor,
                     transition: 'all 0.15s ease',
                     display: 'flex',
                     alignItems: 'center',
