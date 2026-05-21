@@ -144,6 +144,58 @@ export default async function MyDashboardPage({
     };
   });
 
+  // Fetch forms and their submissions for this project
+  const forms = await db.form.findMany({
+    where: { projectId: project.id },
+    select: { id: true, name: true, slug: true, status: true, type: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const formIds = forms.map((f) => f.id);
+  let formSubmissions: any[] = [];
+  if (formIds.length > 0) {
+    const submissions = await db.feedback.findMany({
+      where: {
+        projectId: project.id,
+        OR: formIds.map((fid) => ({
+          metadata: { path: ['formId'], equals: fid },
+        })),
+      },
+      select: {
+        id: true,
+        responses: true,
+        metadata: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+
+    formSubmissions = submissions.map((s) => {
+      const meta = s.metadata as any;
+      const responses = s.responses as any;
+      return {
+        id: s.id,
+        formId: meta?.formId || '',
+        formName: meta?.formName || '',
+        submitterName: meta?.submitterName || null,
+        submitterEmail: meta?.submitterEmail || null,
+        text: responses?.primary || '',
+        fields: responses?.fields || {},
+        createdAt: s.createdAt.toISOString(),
+      };
+    });
+  }
+
+  const formItems = forms.map((f) => ({
+    id: f.id,
+    name: f.name,
+    slug: f.slug,
+    status: f.status,
+    type: f.type,
+    createdAt: f.createdAt.toISOString(),
+  }));
+
   const internalKey = process.env.TC_INTERNAL_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
 
@@ -166,6 +218,8 @@ export default async function MyDashboardPage({
           boardItems={boardItems}
           watchedIds={watchedIds}
           polls={pollItems}
+          forms={formItems}
+          formSubmissions={formSubmissions}
         />
         {internalKey && (
           <script

@@ -31,6 +31,26 @@ interface PollOption {
   voteCount: number;
 }
 
+interface FormInfo {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  type: string;
+  createdAt: string;
+}
+
+interface FormSubmission {
+  id: string;
+  formId: string;
+  formName: string;
+  submitterName: string | null;
+  submitterEmail: string | null;
+  text: string;
+  fields: Record<string, string>;
+  createdAt: string;
+}
+
 interface PollItem {
   id: string;
   question: string;
@@ -79,6 +99,8 @@ export function UserDashboard({
   boardItems,
   watchedIds: initialWatchedIds,
   polls: initialPolls,
+  forms,
+  formSubmissions,
 }: {
   project: { name: string; logoUrl: string | null };
   accent: string;
@@ -88,16 +110,19 @@ export function UserDashboard({
   boardItems: BoardItem[];
   watchedIds: string[];
   polls: PollItem[];
+  forms: FormInfo[];
+  formSubmissions: FormSubmission[];
 }) {
   const accent = '#9B7ED8';
   const [email, setEmail] = useState(initialEmail);
   const [inputEmail, setInputEmail] = useState('');
-  const [tab, setTab] = useState<'board' | 'mine' | 'polls'>('board');
+  const [tab, setTab] = useState<'board' | 'mine' | 'polls' | 'forms'>('board');
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set(initialWatchedIds));
   const [polls, setPolls] = useState<PollItem[]>(initialPolls);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, Set<string>>>({});
   const [votedPolls, setVotedPolls] = useState<Set<string>>(new Set());
   const [votingPollId, setVotingPollId] = useState<string | null>(null);
+  const [formFilter, setFormFilter] = useState<string>('all');
 
   async function toggleWatch(feedbackId: string) {
     if (!email) return;
@@ -179,6 +204,9 @@ export function UserDashboard({
   }
   if (polls.length > 0) {
     tabs.push({ key: 'polls', label: 'Polls', count: activePolls.length > 0 ? activePolls.length : undefined });
+  }
+  if (forms.length > 0) {
+    tabs.push({ key: 'forms', label: 'Forms', count: formSubmissions.length > 0 ? formSubmissions.length : undefined });
   }
 
   return (
@@ -270,7 +298,7 @@ export function UserDashboard({
           {tabs.map((t) => (
             <button
               key={t.key}
-              onClick={() => setTab(t.key as 'board' | 'mine' | 'polls')}
+              onClick={() => setTab(t.key as 'board' | 'mine' | 'polls' | 'forms')}
               style={{
                 padding: '10px 20px', fontSize: 13, fontWeight: 600,
                 cursor: 'pointer', border: 'none', background: 'none',
@@ -665,6 +693,109 @@ export function UserDashboard({
                     })}
                   </>
                 )}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Forms tab */}
+        {tab === 'forms' && (
+          <>
+            {formSubmissions.length === 0 ? (
+              <div style={{
+                textAlign: 'center', padding: '48px 24px',
+                background: '#fff', borderRadius: 12, border: '1px solid #EDE9E4',
+              }}>
+                <div style={{ fontSize: 32, marginBottom: 12, opacity: 0.4 }}>{'\u{1F4DD}'}</div>
+                <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>No form responses yet</h3>
+                <p style={{ fontSize: 13, color: '#8A8580' }}>
+                  Responses will appear here as they come in.
+                </p>
+              </div>
+            ) : (
+              <div>
+                {/* Filter bar */}
+                <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => setFormFilter('all')}
+                    style={{
+                      padding: '6px 14px', fontSize: 12, fontWeight: 600,
+                      fontFamily: 'inherit', border: 'none', borderRadius: 20,
+                      background: formFilter === 'all' ? accent : '#F0F0F0',
+                      color: formFilter === 'all' ? '#fff' : '#6B6560',
+                      cursor: 'pointer', transition: 'all 0.15s',
+                    }}
+                  >
+                    All ({formSubmissions.length})
+                  </button>
+                  {forms.map((form) => {
+                    const count = formSubmissions.filter((s) => s.formId === form.id).length;
+                    if (count === 0) return null;
+                    return (
+                      <button
+                        key={form.id}
+                        onClick={() => setFormFilter(form.id)}
+                        style={{
+                          padding: '6px 14px', fontSize: 12, fontWeight: 600,
+                          fontFamily: 'inherit', border: 'none', borderRadius: 20,
+                          background: formFilter === form.id ? accent : '#F0F0F0',
+                          color: formFilter === form.id ? '#fff' : '#6B6560',
+                          cursor: 'pointer', transition: 'all 0.15s',
+                        }}
+                      >
+                        {form.name} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Submissions list */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {formSubmissions
+                    .filter((s) => formFilter === 'all' || s.formId === formFilter)
+                    .map((sub) => (
+                      <div key={sub.id} style={{
+                        background: '#fff', borderRadius: 10, padding: 16,
+                        border: '1px solid #EDE9E4',
+                      }}>
+                        {/* Header row */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: '#2D2A26' }}>
+                            {sub.submitterName || sub.submitterEmail || 'Anonymous'}
+                          </span>
+                          <span style={{
+                            fontSize: 10, fontWeight: 600, padding: '2px 8px',
+                            borderRadius: 10, background: '#F0EBFF', color: '#7C3AED',
+                          }}>
+                            {sub.formName}
+                          </span>
+                          <span style={{ marginLeft: 'auto', fontSize: 11, color: '#B0ACA7' }}>
+                            {timeAgo(sub.createdAt)}
+                          </span>
+                        </div>
+
+                        {/* Field values */}
+                        {Object.keys(sub.fields).length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {Object.entries(sub.fields).map(([label, value]) => (
+                              <div key={label}>
+                                <span style={{ fontSize: 11, fontWeight: 600, color: '#8A8580', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                  {label}
+                                </span>
+                                <p style={{ fontSize: 13, color: '#3D3A36', lineHeight: 1.5, marginTop: 2, whiteSpace: 'pre-wrap' }}>
+                                  {value}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p style={{ fontSize: 13, color: '#3D3A36', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                            {sub.text}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                </div>
               </div>
             )}
           </>
