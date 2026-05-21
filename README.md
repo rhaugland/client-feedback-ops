@@ -70,7 +70,7 @@ Create `packages/backend/.env` (copy `.env.example` to start).
 
 | Variable | Where It's Used | Purpose |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | `src/lib/ai/categorize.ts`, `src/lib/ai/tag.ts`, `src/lib/ai/triage.ts`, `src/lib/ai/dedup.ts`, `src/lib/ai/changelog.ts`, `src/app/api/v1/builds/route.ts` | AI categorization, tagging, triage, dedup, changelog generation, action items. All AI features gracefully degrade if unset. |
+| `MORPHEUS_API_KEY` | `src/lib/ai/categorize.ts`, `src/lib/ai/tag.ts`, `src/lib/ai/triage.ts`, `src/lib/ai/dedup.ts`, `src/lib/ai/changelog.ts`, `src/app/api/v1/builds/route.ts` | AI categorization, tagging, triage, dedup, changelog generation, action items. All AI features gracefully degrade if unset. |
 
 #### Email
 
