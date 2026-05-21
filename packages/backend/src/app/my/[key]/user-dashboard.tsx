@@ -297,103 +297,95 @@ export function UserDashboard({
 
         {/* Board tab */}
         {tab === 'board' && (
-          <>
-            {boardItems.length === 0 ? (
-              <div style={{
-                textAlign: 'center', padding: '48px 24px',
-                background: '#fff', borderRadius: 12, border: '1px solid #EDE9E4',
-              }}>
-                <div style={{ fontSize: 32, marginBottom: 12, opacity: 0.4 }}>{'\u{1F4CB}'}</div>
-                <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Nothing on the board yet</h3>
-                <p style={{ fontSize: 13, color: '#8A8580', maxWidth: 300, margin: '0 auto' }}>
-                  Items will appear here as the team reviews feedback.
-                </p>
-              </div>
-            ) : (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: 16,
-              }}>
-                {STAGES.map((stage) => {
-                  const items = boardItems.filter((i) => i.stage === stage.key);
-                  return (
-                    <div key={stage.key}>
-                      {/* Column header */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', gap: 8,
-                        padding: '8px 12px', borderRadius: 8, marginBottom: 10,
-                        background: stage.bg,
-                      }}>
-                        <div style={{ width: 9, height: 9, borderRadius: '50%', background: stage.color }} />
-                        <span style={{ fontSize: 13, fontWeight: 600, color: stage.color }}>{stage.label}</span>
-                        <span style={{
-                          marginLeft: 'auto', fontSize: 11, fontWeight: 700,
-                          padding: '1px 7px', borderRadius: 10, background: stage.color, color: '#fff',
-                        }}>
-                          {items.length}
-                        </span>
-                      </div>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: 16,
+          }}>
+            {STAGES.map((stage) => {
+              const items = boardItems.filter((i) => i.stage === stage.key);
+              return (
+                <div key={stage.key}>
+                  {/* Column header */}
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: 8,
+                    padding: '8px 12px', borderRadius: 8, marginBottom: 10,
+                    background: stage.bg,
+                  }}>
+                    <div style={{ width: 9, height: 9, borderRadius: '50%', background: stage.color }} />
+                    <span style={{ fontSize: 13, fontWeight: 600, color: stage.color }}>{stage.label}</span>
+                    <span style={{
+                      marginLeft: 'auto', fontSize: 11, fontWeight: 700,
+                      padding: '1px 7px', borderRadius: 10, background: stage.color, color: '#fff',
+                    }}>
+                      {items.length}
+                    </span>
+                  </div>
 
-                      {/* Items */}
-                      {items.length === 0 && (
-                        <p style={{ fontSize: 12, textAlign: 'center', color: '#B0ACA7', padding: '20px 0' }}>
-                          No items
-                        </p>
-                      )}
-                      {items.map((item) => {
-                        const cat = categoryLabels[item.category || ''];
-                        const isWatching = watchedIds.has(item.id);
-                        return (
-                          <div key={item.id} style={{
-                            background: '#fff', borderRadius: 10, padding: 14,
-                            marginBottom: 8, border: '1px solid #EDE9E4',
-                            borderLeft: `3px solid ${stage.color}`,
-                          }}>
-                            <p style={{ fontSize: 13, lineHeight: 1.5, color: '#3D3A36', marginBottom: 8 }}>
-                              {item.text.slice(0, 120)}{item.text.length > 120 ? '...' : ''}
-                            </p>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              {cat && (
-                                <span style={{
-                                  display: 'inline-flex', alignItems: 'center', gap: 3,
-                                  fontSize: 10, fontWeight: 600, padding: '2px 7px',
-                                  borderRadius: 10, background: '#F0EBFF', color: '#7C3AED',
-                                }}>
-                                  {cat.emoji} {cat.label}
-                                </span>
-                              )}
-                              {item.votes > 0 && (
-                                <span style={{ fontSize: 10, color: '#8A8580' }}>{'\u25B2'} {item.votes}</span>
-                              )}
-                              <span style={{ marginLeft: 'auto', fontSize: 10, color: '#B0ACA7' }}>
-                                {timeAgo(item.createdAt)}
-                              </span>
-                              {email && (
-                                <button
-                                  onClick={() => toggleWatch(item.id)}
-                                  title={isWatching ? 'Stop watching' : 'Watch for updates'}
-                                  style={{
-                                    background: 'none', border: 'none', cursor: 'pointer', padding: 4,
-                                    borderRadius: 4, display: 'flex', alignItems: 'center',
-                                  }}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
-                                    <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
-                                    <path d="M6.5 13a1.5 1.5 0 003 0" strokeLinecap="round" />
-                                  </svg>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                  {/* Items */}
+                  {items.length === 0 && (
+                    <div style={{
+                      textAlign: 'center', padding: '24px 12px',
+                      background: '#fff', borderRadius: 10, border: '1px dashed #EDE9E4',
+                    }}>
+                      <p style={{ fontSize: 12, color: '#B0ACA7' }}>
+                        {stage.key === 'pondering' && 'Items being considered'}
+                        {stage.key === 'working' && 'Items being built'}
+                        {stage.key === 'completed' && 'Recently shipped items'}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </>
+                  )}
+                  {items.map((item) => {
+                    const cat = categoryLabels[item.category || ''];
+                    const isWatching = watchedIds.has(item.id);
+                    return (
+                      <div key={item.id} style={{
+                        background: '#fff', borderRadius: 10, padding: 14,
+                        marginBottom: 8, border: '1px solid #EDE9E4',
+                        borderLeft: `3px solid ${stage.color}`,
+                      }}>
+                        <p style={{ fontSize: 13, lineHeight: 1.5, color: '#3D3A36', marginBottom: 8 }}>
+                          {item.text.slice(0, 120)}{item.text.length > 120 ? '...' : ''}
+                        </p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {cat && (
+                            <span style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 3,
+                              fontSize: 10, fontWeight: 600, padding: '2px 7px',
+                              borderRadius: 10, background: '#F0EBFF', color: '#7C3AED',
+                            }}>
+                              {cat.emoji} {cat.label}
+                            </span>
+                          )}
+                          {item.votes > 0 && (
+                            <span style={{ fontSize: 10, color: '#8A8580' }}>{'\u25B2'} {item.votes}</span>
+                          )}
+                          <span style={{ marginLeft: 'auto', fontSize: 10, color: '#B0ACA7' }}>
+                            {timeAgo(item.createdAt)}
+                          </span>
+                          {email && (
+                            <button
+                              onClick={() => toggleWatch(item.id)}
+                              title={isWatching ? 'Stop watching' : 'Watch for updates'}
+                              style={{
+                                background: 'none', border: 'none', cursor: 'pointer', padding: 4,
+                                borderRadius: 4, display: 'flex', alignItems: 'center',
+                              }}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
+                                <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M6.5 13a1.5 1.5 0 003 0" strokeLinecap="round" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
         )}
 
         {/* My Submissions tab */}
