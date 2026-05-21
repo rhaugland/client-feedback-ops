@@ -314,7 +314,7 @@ async function InboxTab({ userId }: { userId: string }) {
   const projectIds = projects.map((p) => p.id);
 
   // Run all queries in parallel (fan mail and alerts live in header dropdowns, not inbox)
-  const [allMembers, feedback, myItems] = await Promise.all([
+  const [allMembers, feedback, myItems, emailAccount] = await Promise.all([
     db.projectMember.findMany({
       where: { projectId: { in: projectIds } },
       include: { user: { select: { id: true, email: true, name: true } } },
@@ -350,7 +350,13 @@ async function InboxTab({ userId }: { userId: string }) {
       },
       orderBy: { createdAt: 'desc' },
     }),
+    db.user.findUnique({
+      where: { id: userId },
+      select: { gmailAccount: { select: { id: true } }, outlookAccount: { select: { id: true } } },
+    }),
   ]);
+
+  const hasEmail = !!(emailAccount?.gmailAccount || emailAccount?.outlookAccount);
 
   const membersByProject: Record<string, { id: string; email: string; name: string | null }[]> = {};
   for (const m of allMembers) {
@@ -488,6 +494,8 @@ async function InboxTab({ userId }: { userId: string }) {
       members={membersWithProject}
       myItems={myItemsSerialized}
       userId={userId}
+      hasEmail={hasEmail}
+      hasPortal={portalItems.length > 0}
     />
   );
 }
