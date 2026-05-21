@@ -33,7 +33,7 @@ export function CostSetupContent({ projects }: { projects: CostSetupProject[] })
       <div className="card overflow-hidden" style={{ border: '1.5px solid var(--accent)', borderRadius: '12px' }}>
         {/* Header */}
         <div className="px-5 pt-5 pb-4" style={{ background: 'linear-gradient(135deg, var(--card-bg, #FAF8F5) 0%, #fff 100%)' }}>
-          <h3 className="text-base font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>Connect your app to Too Cents</h3>
+          <h3 className="text-base font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>Connect your app to Two Cents</h3>
           <p className="text-[13px]" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
             Automatically track every AI call, API request, and hosting cost your app generates — then see it all in the Costs dashboard.
           </p>

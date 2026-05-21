@@ -68,10 +68,10 @@ export async function POST(req: NextRequest) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         blocks: [
-          { type: 'header', text: { type: 'plain_text', text: ':white_check_mark: Too Cents Connected!', emoji: true } },
+          { type: 'header', text: { type: 'plain_text', text: ':white_check_mark: Two Cents Connected!', emoji: true } },
           { type: 'section', text: { type: 'mrkdwn', text: 'This channel will now receive notifications for new feedback and support replies.' } },
         ],
-        text: 'Too Cents is connected to this channel!',
+        text: 'Two Cents is connected to this channel!',
       }),
     });
     if (!res.ok) {

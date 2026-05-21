@@ -65,7 +65,7 @@ export async function notifySlackNewFeedback(
     },
     {
       type: 'context',
-      elements: [{ type: 'mrkdwn', text: `via Too Cents · ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` }],
+      elements: [{ type: 'mrkdwn', text: `via Two Cents · ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` }],
     },
   ];
 
@@ -104,7 +104,7 @@ export async function notifySlackSupportReply(
     },
     {
       type: 'context',
-      elements: [{ type: 'mrkdwn', text: `via Too Cents · ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` }],
+      elements: [{ type: 'mrkdwn', text: `via Two Cents · ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` }],
     },
   ];
 

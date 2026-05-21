@@ -183,7 +183,7 @@ export default async function ChangelogPage({ params }: { params: { key: string 
           )}
 
           <div className="footer">
-            Powered by <a href="https://two-cents-xi.vercel.app">Too Cents</a>
+            Powered by <a href="https://two-cents-xi.vercel.app">Two Cents</a>
           </div>
         </div>
       </body>
