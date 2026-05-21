@@ -46,7 +46,7 @@ async function generateCrossProjectInsights(
   perProject: ProjectSummary[],
   items: FeedbackItem[],
 ): Promise<CrossProjectInsight[]> {
-  if (!process.env.ANTHROPIC_API_KEY || items.length < 4) return [];
+  if (!process.env.MORPHEUS_API_KEY || items.length < 4) return [];
 
   const projectSummaries = perProject.map((p) =>
     `- ${p.name}: ${p.feedbackCount} feedback (avg sentiment ${p.avgSentiment}/5), ${p.supportCount} support, top category: ${p.topCategory || 'none'} (${p.topCategoryCount})`
@@ -75,7 +75,7 @@ Reply in this exact JSON (no other text):
 [{"type":"weakness","title":"8 words max","action":"specific next step the team should take, 20 words max","itemIndices":[0,3,5]}]`;
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1500,

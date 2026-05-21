@@ -4,10 +4,10 @@ const CATEGORIES = ['bug', 'feature_request', 'ux_issue', 'praise', 'general'] a
 export type Category = (typeof CATEGORIES)[number];
 
 export async function categorizeFeedback(text: string): Promise<Category> {
-  if (!process.env.ANTHROPIC_API_KEY) return 'general';
+  if (!process.env.MORPHEUS_API_KEY) return 'general';
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 20,
