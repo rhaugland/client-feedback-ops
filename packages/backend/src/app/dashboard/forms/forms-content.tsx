@@ -73,6 +73,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
   const [formBg, setFormBg] = useState('');
   const [formText, setFormText] = useState('');
   const [dragging, setDragging] = useState(false);
+  const [showConnect, setShowConnect] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -380,13 +381,22 @@ export function FormsContent({ projects }: { projects: Project[] }) {
           <h1 className="text-3xl font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>Forms</h1>
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Create embeddable forms or wire existing ones to your inbox.</p>
         </div>
-        <button
-          onClick={() => { setShowCreate(!showCreate); if (!showCreate) { setFormName('Contact Form'); switchTemplate('contact'); } }}
-          className="text-sm px-4 py-2 rounded-lg font-medium"
-          style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
-        >
-          {showCreate ? 'Cancel' : 'Create Form'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => { setShowConnect(false); setShowCreate(!showCreate); if (!showCreate) { setFormName('Contact Form'); switchTemplate('contact'); } }}
+            className="text-sm px-4 py-2 rounded-lg font-medium"
+            style={{ background: showCreate ? 'var(--bg-secondary, #f0f0f0)' : 'var(--accent, #9B7ED8)', color: showCreate ? 'inherit' : '#fff', border: 'none', cursor: 'pointer' }}
+          >
+            {showCreate ? 'Cancel' : 'Create Form'}
+          </button>
+          <button
+            onClick={() => { setShowCreate(false); setShowConnect(!showConnect); }}
+            className="text-sm px-4 py-2 rounded-lg font-medium"
+            style={{ background: showConnect ? 'var(--bg-secondary, #f0f0f0)' : 'var(--bg-secondary, #f0f0f0)', border: showConnect ? '2px solid var(--accent, #9B7ED8)' : '2px solid transparent', cursor: 'pointer' }}
+          >
+            {showConnect ? 'Cancel' : 'Connect Existing Form'}
+          </button>
+        </div>
       </div>
 
       {showCreate && (
@@ -582,6 +592,64 @@ export function FormsContent({ projects }: { projects: Project[] }) {
               {creating ? 'Creating...' : 'Create Form'}
             </button>
           </div>
+        </div>
+      )}
+
+      {showConnect && (
+        <div className="card p-5 mb-6">
+          <h3 className="text-sm font-semibold mb-1">Connect an Existing Form</h3>
+          <p className="text-xs mb-3" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            Point your existing form&apos;s webhook or action URL to one of these endpoints. We auto-detect <code style={{ fontSize: '11px', background: 'var(--bg-secondary, #f5f5f5)', padding: '1px 4px', borderRadius: '3px' }}>name</code>, <code style={{ fontSize: '11px', background: 'var(--bg-secondary, #f5f5f5)', padding: '1px 4px', borderRadius: '3px' }}>email</code>, and <code style={{ fontSize: '11px', background: 'var(--bg-secondary, #f5f5f5)', padding: '1px 4px', borderRadius: '3px' }}>message</code> fields — everything else is captured too.
+          </p>
+
+          {forms.length === 0 ? (
+            <div>
+              <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                Create a form first to get your webhook URL. It only takes a second — just pick a name and project.
+              </p>
+              <button
+                onClick={() => { setShowConnect(false); setShowCreate(true); setFormName('Webhook Form'); switchTemplate('contact'); }}
+                className="text-sm px-4 py-2 rounded-lg font-medium"
+                style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+              >
+                Quick Create for Webhook
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {forms.map((form) => {
+                const webhookUrl = `${appUrl}/api/v1/forms/ingest/${form.slug}`;
+                return (
+                  <div key={form.id} className="p-3 rounded-lg" style={{ background: 'var(--bg-secondary, #f9f9f9)', border: '1px solid var(--border-color, #e8e8e8)' }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">{form.name}</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#6366f120', color: '#6366f1' }}>
+                        {form.type === 'contact' ? 'Contact' : 'Survey'}
+                      </span>
+                    </div>
+                    <div>
+                      <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Webhook URL</label>
+                      <div className="flex gap-2 mt-1">
+                        <input readOnly value={webhookUrl} className="text-xs flex-1 px-2 py-1.5 rounded" style={{ background: '#fff', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }} />
+                        <button onClick={() => navigator.clipboard.writeText(webhookUrl)} className="text-xs px-3 py-1.5 rounded" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="mt-1">
+                <p className="text-xs font-medium mb-1">How to use:</p>
+                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.6 }}>
+{`curl -X POST <webhook-url> \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Jane","email":"jane@co.com","message":"Hello!"}'`}
+                </pre>
+                <p className="text-xs mt-2" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Works with Typeform, Jotform, Webflow, Framer, or any tool that sends webhooks. Submissions appear in your inbox.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
