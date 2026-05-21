@@ -18,13 +18,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 
   const membership = await getSelectedProject(session.userId);
 
-  if (!membership) return (
-    <div className="text-center py-20">
-      <p className="text-lg" style={{ color: 'var(--text-muted)' }}>
-        No project found. Create one to get started.
-      </p>
-    </div>
-  );
+  if (!membership) return <DemoInbox />;
 
   const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
@@ -842,4 +836,142 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
   );
 }
 
+function DemoInbox() {
+  const now = new Date();
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const demoProjectId = 'demo';
+  const demoProjectName = 'My First Project';
 
+  const demoItems = [
+    {
+      id: 'demo-1',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 5,
+      category: 'feature_request',
+      responses: { primary: 'Welcome to Two Cents! This is what feedback looks like when it lands in your inbox. Try clicking on me to see the detail view, leave a comment, or move me to a stage.' },
+      votes: 12,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: null,
+      comments: [
+        { id: 'c1', author: 'Two Cents Bot', body: 'You can leave internal notes here that your team sees, or reply publicly to the person who submitted.', visibleToSubmitter: false, createdAt: ago(30) },
+      ],
+      tags: ['welcome', 'getting-started'],
+      subscriptions: [{ email: 'hello@twocents.app', name: 'Two Cents' }],
+      readAt: null,
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: true,
+      aiReasoning: 'This is a simple onboarding card. No risk involved!',
+      metadata: null,
+      createdAt: ago(5),
+    },
+    {
+      id: 'demo-2',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 4,
+      category: 'ux_issue',
+      responses: { primary: 'The dark mode toggle in the top right is pretty slick. But have you tried clicking the sentiment face in the header? It shows how your users are feeling across all projects.' },
+      votes: 7,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: null,
+      comments: [],
+      tags: ['tips', 'ui'],
+      subscriptions: [{ email: 'tips@twocents.app', name: 'Tips Bot' }],
+      readAt: null,
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'A friendly tip about existing features.',
+      metadata: null,
+      createdAt: ago(15),
+    },
+    {
+      id: 'demo-3',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 3,
+      category: null,
+      responses: { primary: 'Hey! I need help setting up the widget on my site. Where do I find the embed code?' },
+      votes: 0,
+      status: null,
+      owner: null,
+      type: 'support',
+      supportCategory: 'how',
+      replyToken: null,
+      cluster: null,
+      comments: [],
+      tags: ['widget', 'setup'],
+      subscriptions: [{ email: 'new-user@example.com', name: 'New User' }],
+      readAt: null,
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'Support question about widget setup.',
+      metadata: null,
+      createdAt: ago(45),
+    },
+    {
+      id: 'demo-4',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 5,
+      category: 'question',
+      responses: { primary: 'Pro tip: Use the "+ Project" button above to create your first project. Then go to Settings > Widgets to get your embed code. Drop it into your site and feedback starts flowing in!' },
+      votes: 24,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: { count: 3 },
+      comments: [],
+      tags: ['pro-tip', 'onboarding'],
+      subscriptions: [],
+      readAt: null,
+      aiDifficulty: 'medium',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'Helpful onboarding guidance.',
+      metadata: null,
+      createdAt: ago(120),
+    },
+    {
+      id: 'demo-5',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 5,
+      category: 'feature_request',
+      responses: { primary: 'These demo cards disappear as soon as you get your first real piece of feedback. Until then, explore the sidebar — check out Stages, Polls, Forms, and the Client Portal. It\'s all yours to play with!' },
+      votes: 18,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: null,
+      comments: [],
+      tags: ['explore', 'features'],
+      subscriptions: [{ email: 'guide@twocents.app', name: 'Guide' }],
+      readAt: ago(60),
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'Encouragement to explore the platform.',
+      metadata: null,
+      createdAt: ago(180),
+    },
+  ];
+
+  return (
+    <InboxContent
+      projects={[{ id: demoProjectId, name: demoProjectName }]}
+      items={demoItems}
+      members={[]}
+      myItems={[]}
+      hasEmail={false}
+      hasPortal={false}
+    />
+  );
+}
