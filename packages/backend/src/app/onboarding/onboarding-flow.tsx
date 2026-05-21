@@ -401,7 +401,7 @@ export function OnboardingFlow({
             Install your integrations
           </h1>
           <p className="text-sm mb-4" style={{ color: 'var(--text-muted, #9B9690)' }}>
-            Set up Too Cents in your app. You can always do this later from Settings.
+            Set up Two Cents in your app. You can always do this later from Settings.
           </p>
 
           {/* Email to IT guy */}

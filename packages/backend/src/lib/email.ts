@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-const FROM = process.env.RESEND_FROM || 'Too Cents <team@toocents.co>';
+const FROM = process.env.RESEND_FROM || 'Two Cents <team@toocents.co>';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
 
 const CATEGORY_EMOJI: Record<string, string> = {
@@ -28,7 +28,7 @@ export async function sendPasswordReset(recipientEmail: string, token: string) {
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: 'Reset your Too Cents password',
+    subject: 'Reset your Two Cents password',
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
         <div style="margin-bottom: 24px;">
@@ -50,7 +50,7 @@ export async function sendPasswordReset(recipientEmail: string, token: string) {
         </p>
         <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
         <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          Too Cents &middot; Closed-loop feedback for teams that ship
+          Two Cents &middot; Closed-loop feedback for teams that ship
         </p>
       </div>
     `,
@@ -90,7 +90,7 @@ export async function notifySubscribers(
             <p style="margin: 0; font-size: 14px;">${commentBody}</p>
             <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
             <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you subscribed to updates on this feedback. Reply to this thread in your Too Cents dashboard to unsubscribe.
+              You're receiving this because you subscribed to updates on this feedback. Reply to this thread in your Two Cents dashboard to unsubscribe.
             </p>
           </div>
         `,
@@ -132,7 +132,7 @@ export async function notifySupportReply(
         </p>
         <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
         <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because you submitted a support request via Too Cents.
+          You're receiving this because you submitted a support request via Two Cents.
         </p>
       </div>
     `,
@@ -180,7 +180,7 @@ export async function notifyShipped(
             </a>
             <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
             <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you submitted feedback via Too Cents.
+              You're receiving this because you submitted feedback via Two Cents.
             </p>
           </div>
         `,
@@ -266,7 +266,7 @@ export async function sendMemberInvite(
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: `You've been added to ${projectName} on Too Cents`,
+    subject: `You've been added to ${projectName} on Two Cents`,
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
         <div style="margin-bottom: 24px;">
@@ -282,14 +282,14 @@ export async function sendMemberInvite(
           You can now view feedback, triage support requests, and collaborate with the team.
         </p>
         <a href="${APP_URL}?invite=1" style="display: inline-block; padding: 12px 28px; background: #9B7ED8; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
-          Open Too Cents
+          Open Two Cents
         </a>
         <p style="margin: 20px 0 0; font-size: 13px; color: #8A8580; line-height: 1.5;">
           Don't have an account yet? Click the button above and sign up with this email address (<strong>${recipientEmail}</strong>) to get started.
         </p>
         <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
         <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because someone invited you to Too Cents.
+          You're receiving this because someone invited you to Two Cents.
         </p>
       </div>
     `,
@@ -312,7 +312,7 @@ export async function sendOnboardingInvite(
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: `${inviterName} invited you to ${projectName} on Too Cents`,
+    subject: `${inviterName} invited you to ${projectName} on Two Cents`,
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
         <div style="margin-bottom: 24px;">
@@ -324,8 +324,8 @@ export async function sendOnboardingInvite(
           ${greeting} — you've been invited!
         </p>
         <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #6B6560;">
-          <strong>${inviterName}</strong> just set up <strong>${projectName}</strong> on Too Cents and wants you on the team.
-          Too Cents is a closed-loop feedback platform — your users submit feedback, you triage and ship, and they see every step of the journey.
+          <strong>${inviterName}</strong> just set up <strong>${projectName}</strong> on Two Cents and wants you on the team.
+          Two Cents is a closed-loop feedback platform — your users submit feedback, you triage and ship, and they see every step of the journey.
         </p>
         <a href="${APP_URL}?invite=1" style="display: inline-block; padding: 12px 28px; background: #9B7ED8; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
           Join ${projectName}
@@ -335,7 +335,7 @@ export async function sendOnboardingInvite(
         </p>
         <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
         <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because someone invited you to Too Cents.
+          You're receiving this because someone invited you to Two Cents.
         </p>
       </div>
     `,
@@ -360,7 +360,7 @@ export async function sendItSetupEmail(
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: `Widget setup request from ${senderName} — Too Cents`,
+    subject: `Widget setup request from ${senderName} — Two Cents`,
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
         <div style="margin-bottom: 24px;">
@@ -372,7 +372,7 @@ export async function sendItSetupEmail(
           ${greeting} — quick setup request
         </p>
         <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #6B6560;">
-          <strong>${senderName}</strong> is setting up <strong>${projectName}</strong> on Too Cents and needs a small widget snippet added to the site.
+          <strong>${senderName}</strong> is setting up <strong>${projectName}</strong> on Two Cents and needs a small widget snippet added to the site.
           It's a single script tag — takes about 30 seconds.
         </p>
         <div style="margin: 0 0 20px; padding: 14px; background: #FAF8F5; border: 1px solid #EDE9E4; border-radius: 8px; font-family: monospace; font-size: 12px; word-break: break-all; line-height: 1.6;">
@@ -386,7 +386,7 @@ export async function sendItSetupEmail(
         </a>
         <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
         <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because ${senderName} sent you setup instructions from Too Cents.
+          You're receiving this because ${senderName} sent you setup instructions from Two Cents.
         </p>
       </div>
     `,
@@ -426,7 +426,7 @@ export async function notifyTeamOfUserReply(
             <a href="${dashboardUrl}" style="display: inline-block; padding: 10px 20px; background: #2D2A26; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View in Dashboard</a>
             <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
             <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you're a member of this project on Too Cents.
+              You're receiving this because you're a member of this project on Two Cents.
             </p>
           </div>
         `,
