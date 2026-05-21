@@ -109,7 +109,7 @@ export function WidgetsTabContent({
           Install Widgets
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Set up and integrate Too Cents into your projects.
+          Set up and integrate Two Cents into your projects.
         </p>
       </div>
 
@@ -434,7 +434,7 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
           Harness Integration
         </h2>
         <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-          Sync Too Cents with your AI harness to use it as the source of truth for asks, issues, and requests.
+          Sync Two Cents with your AI harness to use it as the source of truth for asks, issues, and requests.
           Pull items assigned to you, push status updates, and add notes — so nothing slips through the cracks
           regardless of where it originated.
         </p>
@@ -571,7 +571,7 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
       <div className="card p-6">
         <div className="flex items-center gap-2 mb-4">
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{ background: '#DBEAFE', color: '#1E40AF' }}>Write</span>
-          <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>Push updates back to Too Cents</h3>
+          <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>Push updates back to Two Cents</h3>
         </div>
 
         {/* Add Notes */}
@@ -659,7 +659,7 @@ x-api-key: YOUR_SECRET_KEY
         <div className="flex flex-col gap-3">
           {[
             { step: '1', title: 'Pull your items', desc: 'On a schedule or at session start, GET feedback items filtered by your userId and stage=working.' },
-            { step: '2', title: 'Work in your harness', desc: 'Process items in your local environment. Too Cents stays the source of truth for the ask.' },
+            { step: '2', title: 'Work in your harness', desc: 'Process items in your local environment. Two Cents stays the source of truth for the ask.' },
             { step: '3', title: 'Push notes', desc: 'As you work, POST notes with git refs, clarifications, or pushback. This keeps the conversation in one place.' },
             { step: '4', title: 'Mark complete', desc: 'When done, POST stage=completed or PATCH status=shipped. Subscribers get notified automatically.' },
           ].map((s) => (
