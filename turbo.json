@@ -1,7 +1,24 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "build": { "outputs": ["dist/**"] },
+    "build": {
+      "outputs": ["dist/**", ".next/**"],
+      "env": [
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "ANTHROPIC_API_KEY",
+        "RESEND_API_KEY",
+        "TC_INTERNAL_KEY",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GMAIL_TOKEN_SECRET",
+        "NEXT_PUBLIC_APP_URL",
+        "MICROSOFT_CLIENT_ID",
+        "MICROSOFT_CLIENT_SECRET",
+        "SPOTIFY_CLIENT_ID",
+        "SPOTIFY_CLIENT_SECRET"
+      ]
+    },
     "test": {},
     "dev": { "persistent": true }
   }

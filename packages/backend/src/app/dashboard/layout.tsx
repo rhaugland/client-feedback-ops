@@ -8,6 +8,10 @@ import { ProfileMenu } from './profile-menu';
 import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
+import { NotificationDropdown } from './notification-dropdown';
+import { Motto } from './motto';
+import { NewsTicker } from './news-ticker';
+import { SpotifyPlayer } from './spotify-player';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -45,19 +49,30 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
   const [
-    feedbackCount, supportCount, fanmailCount,
+    feedbackCount, supportCount, emailCount,
     ponderingCount, workingCount, completedCount,
-    alertCount,
+    fanmailItems, alertItems,
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'email', ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
-    db.costAlertEvent.count({ where: { projectId: { in: projectIds }, readAt: null } }),
+    db.feedback.findMany({
+      where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread },
+      include: { project: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    }),
+    db.costAlertEvent.findMany({
+      where: { projectId: { in: projectIds }, readAt: null },
+      include: { project: { select: { name: true } }, alert: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    }),
     db.feedback.groupBy({
       by: ['projectId'],
       where: { projectId: { in: projectIds }, type: 'feedback', sentiment: { gt: 0 } },
@@ -76,7 +91,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
     `,
   ]);
 
-  const inboxCount = feedbackCount + supportCount + fanmailCount + alertCount;
+  const inboxCount = feedbackCount + supportCount + emailCount;
+
+  const fanmailNotifications = fanmailItems.map((fb) => ({
+    id: fb.id,
+    message: (fb.responses as { primary: string }).primary.slice(0, 120),
+    detail: fb.project.name,
+    createdAt: fb.createdAt.toISOString(),
+  }));
+
+  const alertNotifications = alertItems.map((e) => ({
+    id: `alert-${e.id}`,
+    message: e.message,
+    detail: `${e.alert.name} - ${e.project.name}`,
+    createdAt: e.createdAt.toISOString(),
+  }));
 
   // Compute sentiments (pure JS, no DB)
   const projectSentiments = projects.map((p) => {
@@ -134,9 +163,36 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
           </div>
+          <Motto />
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <DarkModeToggle />
+            <NotificationDropdown
+              title="Fan Mail"
+              items={fanmailNotifications}
+              accentColor="#B07BAC"
+              badgeColor="#B07BAC"
+              emptyMessage="No fan mail right now."
+              icon={
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 14s-5.5-3.5-5.5-7A3 3 0 018 4.5 3 3 0 0113.5 7C13.5 10.5 8 14 8 14z" stroke="currentColor" strokeWidth="1.3" />
+                </svg>
+              }
+            />
+            <NotificationDropdown
+              title="Alerts"
+              items={alertNotifications}
+              accentColor="#D97706"
+              badgeColor="#D97706"
+              emptyMessage="No alerts right now."
+              dismissUrl="/api/v1/alerts/dismiss"
+              icon={
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 1.5a4.5 4.5 0 00-4.5 4.5c0 2.5-1.5 4-1.5 4h12s-1.5-1.5-1.5-4A4.5 4.5 0 008 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                  <path d="M6.5 13a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+              }
+            />
+            <SpotifyPlayer />
             <a
               href="/dashboard/members"
               title="Members"
@@ -151,9 +207,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </svg>
             </a>
             <ProfileMenu />
+            <DarkModeToggle />
           </div>
         </div>
       </header>
+
+      <NewsTicker />
 
       {/* Sidebar + Content */}
       <div className="flex flex-1 overflow-hidden">

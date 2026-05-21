@@ -8,91 +8,97 @@ datasource db {
 }
 
 model User {
-  id                   String          @id @default(cuid())
-  email                String          @unique
-  name                 String?
-  passwordHash         String?
-  onboardedAt          DateTime?
-  resetToken           String?         @unique
-  resetTokenExpiresAt  DateTime?
-  createdAt            DateTime        @default(now())
-  projects             ProjectMember[]
-  tasksCreated         Task[]          @relation("TasksCreated")
-  tasksAssigned        Task[]          @relation("TasksAssigned")
+  id                  String          @id @default(cuid())
+  email               String          @unique
+  name                String?
+  passwordHash        String?
+  onboardedAt         DateTime?
+  resetToken          String?         @unique
+  resetTokenExpiresAt DateTime?
+  createdAt           DateTime        @default(now())
+  projects            ProjectMember[]
+  tasksCreated        Task[]          @relation("TasksCreated")
+  tasksAssigned       Task[]          @relation("TasksAssigned")
+  gmailAccount        GmailAccount?
+  outlookAccount      OutlookAccount?
+  focusQueues         FocusQueue[]
 }
 
 model Project {
-  id           String          @id @default(cuid())
-  name         String
-  apiKeyPublic String          @unique @default(cuid())
-  apiKeySecret String          @unique @default(cuid())
-  webhookUrls  Json            @default("[]")
-  widgetShape  String          @default("pill")    // "pill" | "coin" | "square"
-  widgetColors Json            @default("{\"accent\":\"#9B7ED8\",\"bg\":\"#ffffff\",\"text\":\"#1a1a1a\"}")
-  widgetModes  Json            @default("{\"feedback\":true,\"support\":true,\"onboarding\":false}")
-  slackWebhookUrl String?
-  logoUrl      String?
-  brandColors  Json?           // { primary: string, secondary: string, bg: string }
-  retention    Int             @default(90)
-  createdAt    DateTime        @default(now())
-  members      ProjectMember[]
-  feedback     Feedback[]
-  tags         Tag[]
-  clusters     Cluster[]
-  builds       Build[]
-  onboardingStages OnboardingStage[]
+  id                  String               @id @default(cuid())
+  name                String
+  apiKeyPublic        String               @unique @default(cuid())
+  apiKeySecret        String               @unique @default(cuid())
+  webhookUrls         Json                 @default("[]")
+  widgetShape         String               @default("pill") // "pill" | "coin" | "square"
+  widgetColors        Json                 @default("{\"accent\":\"#9B7ED8\",\"bg\":\"#ffffff\",\"text\":\"#1a1a1a\"}")
+  widgetModes         Json                 @default("{\"feedback\":true,\"support\":true,\"onboarding\":false}")
+  slackWebhookUrl     String?
+  logoUrl             String?
+  brandColors         Json? // { primary: string, secondary: string, bg: string }
+  retention           Int                  @default(90)
+  createdAt           DateTime             @default(now())
+  members             ProjectMember[]
+  feedback            Feedback[]
+  tags                Tag[]
+  clusters            Cluster[]
+  builds              Build[]
+  onboardingStages    OnboardingStage[]
   onboardingResponses OnboardingResponse[]
-  costEntries  CostEntry[]
-  tasks        Task[]
-  costAlerts       CostAlert[]
-  costAlertEvents  CostAlertEvent[]
-  portalViews      PortalView[]
-  activityLogs     ActivityLog[]
+  costEntries         CostEntry[]
+  tasks               Task[]
+  costAlerts          CostAlert[]
+  costAlertEvents     CostAlertEvent[]
+  portalViews         PortalView[]
+  activityLogs        ActivityLog[]
+  polls               Poll[]
+  forms               Form[]
 }
 
 model ProjectMember {
   projectId String
   userId    String
-  role      String   @default("owner")
-  project   Project  @relation(fields: [projectId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
+  role      String  @default("owner")
+  project   Project @relation(fields: [projectId], references: [id])
+  user      User    @relation(fields: [userId], references: [id])
 
   @@id([projectId, userId])
   @@index([userId])
 }
 
 model Feedback {
-  id             String        @id @default(cuid())
-  projectId      String
-  sentiment      Int
-  category       String?
-  responses      Json
-  metadata       Json
-  screenshotUrl  String?
-  idempotencyKey String?
-  clusterId      String?
-  votes          Int           @default(0)
-  status         String?       // "in_dev", "waiting", "delete"
-  owner          String?
-  deletedAt      DateTime?     // set when status becomes "delete", removed after 24h
-  type           String        @default("feedback") // "feedback" | "support"
-  supportCategory String?      // "who" | "what" | "where" | "when" | "why" | "how"
-  replyToken     String?       @unique // UUID for public reply page access
-  stage          String?       // "pondering" | "asking" | "working" | "completed"
-  floatUntil     DateTime?     // legacy, unused
-  completedStageAt DateTime?   // when moved to completed (auto-delete after 72h)
-  readAt         DateTime?     // when a team member first opened this item
-  aiDifficulty   String?       // "easy" | "medium" | "hard"
-  aiRisk         String?       // "low" | "high"
-  aiAgentCodeable Boolean?     // true only if easy + low risk + well-defined cosmetic change
-  aiReasoning    String?       // AI explanation for the classification
-  createdAt      DateTime      @default(now())
-  project        Project       @relation(fields: [projectId], references: [id])
-  cluster        Cluster?      @relation(fields: [clusterId], references: [id])
-  tags           FeedbackTag[]
-  comments       Comment[]
-  subscriptions  Subscription[]
-  builds         Build[]
+  id               String         @id @default(cuid())
+  projectId        String
+  sentiment        Int
+  category         String?
+  responses        Json
+  metadata         Json
+  screenshotUrl    String?
+  idempotencyKey   String?
+  clusterId        String?
+  votes            Int            @default(0)
+  status           String? // "in_dev", "waiting", "delete"
+  owner            String?
+  deletedAt        DateTime? // set when status becomes "delete", removed after 24h
+  type             String         @default("feedback") // "feedback" | "support"
+  supportCategory  String? // "who" | "what" | "where" | "when" | "why" | "how"
+  replyToken       String?        @unique // UUID for public reply page access
+  stage            String? // "pondering" | "asking" | "working" | "completed"
+  floatUntil       DateTime? // legacy, unused
+  completedStageAt DateTime? // when moved to completed (auto-delete after 72h)
+  readAt           DateTime? // when a team member first opened this item
+  aiDifficulty     String? // "easy" | "medium" | "hard"
+  aiRisk           String? // "low" | "high"
+  aiAgentCodeable  Boolean? // true only if easy + low risk + well-defined cosmetic change
+  aiReasoning      String? // AI explanation for the classification
+  createdAt        DateTime       @default(now())
+  project          Project        @relation(fields: [projectId], references: [id])
+  cluster          Cluster?       @relation(fields: [clusterId], references: [id])
+  tags             FeedbackTag[]
+  comments         Comment[]
+  subscriptions    Subscription[]
+  builds           Build[]
+  emailMessages    EmailMessage[]
 
   @@unique([projectId, idempotencyKey])
   @@index([projectId, createdAt])
@@ -103,14 +109,14 @@ model Feedback {
 }
 
 model Comment {
-  id                String   @id @default(cuid())
-  feedbackId        String
-  author            String
-  body              String
-  imageUrl          String?
+  id                 String   @id @default(cuid())
+  feedbackId         String
+  author             String
+  body               String
+  imageUrl           String?
   visibleToSubmitter Boolean  @default(false)
-  createdAt         DateTime @default(now())
-  feedback          Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  feedback           Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
   @@index([feedbackId, createdAt])
 }
@@ -149,28 +155,28 @@ model FeedbackTag {
 }
 
 model OnboardingStage {
-  id        String   @id @default(cuid())
-  projectId String
-  order     Int
-  type      String   // "goal" | "checkin" | "rating"
-  question  String
-  options   Json     @default("[]") // string[] for multi-choice
-  triggerDay Int     @default(0)    // show after N days since first visit
-  createdAt DateTime @default(now())
-  project   Project  @relation(fields: [projectId], references: [id])
-  responses OnboardingResponse[]
+  id         String               @id @default(cuid())
+  projectId  String
+  order      Int
+  type       String // "goal" | "checkin" | "rating"
+  question   String
+  options    Json                 @default("[]") // string[] for multi-choice
+  triggerDay Int                  @default(0) // show after N days since first visit
+  createdAt  DateTime             @default(now())
+  project    Project              @relation(fields: [projectId], references: [id])
+  responses  OnboardingResponse[]
 
   @@index([projectId, order])
 }
 
 model OnboardingResponse {
-  id        String   @id @default(cuid())
+  id        String          @id @default(cuid())
   projectId String
-  sessionId String   // anonymous user identifier (stored in localStorage)
+  sessionId String // anonymous user identifier (stored in localStorage)
   stageId   String
-  answer    Json     // { selected: string } or { rating: number } or { text: string }
-  createdAt DateTime @default(now())
-  project   Project  @relation(fields: [projectId], references: [id])
+  answer    Json // { selected: string } or { rating: number } or { text: string }
+  createdAt DateTime        @default(now())
+  project   Project         @relation(fields: [projectId], references: [id])
   stage     OnboardingStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, stageId])
@@ -179,38 +185,38 @@ model OnboardingResponse {
 }
 
 model Task {
-  id          String   @id @default(cuid())
-  projectId   String
-  title       String
-  description String?
-  status      String   @default("assigned") // "assigned" | "in_progress" | "done"
-  completedAt DateTime?  // set when status becomes "done", auto-delete after 24h
-  stage       String?    // "pondering" | "asking" | "working" | "completed"
-  completedStageAt DateTime?  // when moved to completed (auto-delete after 72h)
-  createdById String   // userId of creator
-  assigneeId  String   // userId of assignee
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  project     Project  @relation(fields: [projectId], references: [id])
-  createdBy   User     @relation("TasksCreated", fields: [createdById], references: [id])
-  assignee    User     @relation("TasksAssigned", fields: [assigneeId], references: [id])
+  id               String    @id @default(cuid())
+  projectId        String
+  title            String
+  description      String?
+  status           String    @default("assigned") // "assigned" | "in_progress" | "done"
+  completedAt      DateTime? // set when status becomes "done", auto-delete after 24h
+  stage            String? // "pondering" | "asking" | "working" | "completed"
+  completedStageAt DateTime? // when moved to completed (auto-delete after 72h)
+  createdById      String // userId of creator
+  assigneeId       String // userId of assignee
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  project          Project   @relation(fields: [projectId], references: [id])
+  createdBy        User      @relation("TasksCreated", fields: [createdById], references: [id])
+  assignee         User      @relation("TasksAssigned", fields: [assigneeId], references: [id])
 
   @@index([assigneeId, status])
   @@index([projectId, createdAt])
 }
 
 model Build {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   projectId  String
   feedbackId String?
   prompt     String
-  plan       String   // AI-generated build plan
-  status     String   @default("draft") // "draft" | "in_progress" | "done"
-  source     String   @default("ai")    // "ai" | "team"
-  assignee   String?                    // team member name (for team builds)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  project    Project  @relation(fields: [projectId], references: [id])
+  plan       String // AI-generated build plan
+  status     String    @default("draft") // "draft" | "in_progress" | "done"
+  source     String    @default("ai") // "ai" | "team"
+  assignee   String? // team member name (for team builds)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  project    Project   @relation(fields: [projectId], references: [id])
   feedback   Feedback? @relation(fields: [feedbackId], references: [id])
 
   @@index([projectId, createdAt])
@@ -218,17 +224,17 @@ model Build {
 }
 
 model CostEntry {
-  id         String   @id @default(cuid())
-  projectId  String
-  type       String   // "ai_inference" | "api" | "hosting"
-  provider   String   // "openai" | "anthropic" | "gemini" | "decodo" | "dub" | "vercel" | "railway" | "aws" etc.
-  endpoint   String?  // specific endpoint or model e.g. "gpt-4o", "claude-haiku", "/api/shorten"
-  cost       Float    // USD amount
-  units      Int?     // tokens, requests, compute-seconds, etc.
-  unitLabel  String?  // "tokens" | "requests" | "gb-hours"
-  metadata   Json?    // any extra context
-  createdAt  DateTime @default(now())
-  project    Project  @relation(fields: [projectId], references: [id])
+  id        String   @id @default(cuid())
+  projectId String
+  type      String // "ai_inference" | "api" | "hosting"
+  provider  String // "openai" | "anthropic" | "gemini" | "decodo" | "dub" | "vercel" | "railway" | "aws" etc.
+  endpoint  String? // specific endpoint or model e.g. "gpt-4o", "claude-haiku", "/api/shorten"
+  cost      Float // USD amount
+  units     Int? // tokens, requests, compute-seconds, etc.
+  unitLabel String? // "tokens" | "requests" | "gb-hours"
+  metadata  Json? // any extra context
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id])
 
   @@index([projectId, createdAt])
   @@index([projectId, type])
@@ -239,8 +245,8 @@ model CostAlert {
   id              String           @id @default(cuid())
   projectId       String
   name            String
-  scope           String           // "provider" | "project" | "entry"
-  provider        String?          // only used when scope = "provider"
+  scope           String // "provider" | "project" | "entry"
+  provider        String? // only used when scope = "provider"
   threshold       Float
   enabled         Boolean          @default(true)
   lastTriggeredAt DateTime?
@@ -272,9 +278,9 @@ model ActivityLog {
   projectId  String
   feedbackId String?
   userId     String
-  userName   String   // denormalized for display
-  action     String   // "claimed" | "stage_changed" | "dismissed"
-  details    Json?    // { fromStage, toStage, itemType, itemPreview, ... }
+  userName   String // denormalized for display
+  action     String // "claimed" | "stage_changed" | "dismissed"
+  details    Json? // { fromStage, toStage, itemType, itemPreview, ... }
   createdAt  DateTime @default(now())
   project    Project  @relation(fields: [projectId], references: [id])
 
@@ -286,8 +292,8 @@ model ActivityLog {
 model PortalView {
   id        String   @id @default(cuid())
   projectId String
-  page      String   // "dashboard" | "roadmap" | "changelog"
-  visitorId String   // anonymous fingerprint from cookie/localStorage
+  page      String // "dashboard" | "roadmap" | "changelog"
+  visitorId String // anonymous fingerprint from cookie/localStorage
   createdAt DateTime @default(now())
   project   Project  @relation(fields: [projectId], references: [id])
 
@@ -305,4 +311,129 @@ model Cluster {
   feedback                 Feedback[]
 
   @@index([projectId, createdAt])
+}
+
+model GmailAccount {
+  id           String         @id @default(cuid())
+  userId       String         @unique
+  email        String
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  historyId    String?
+  lastSyncAt   DateTime?
+  connected    Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  user         User           @relation(fields: [userId], references: [id])
+  messages     EmailMessage[]
+}
+
+model OutlookAccount {
+  id           String         @id @default(cuid())
+  userId       String         @unique
+  email        String
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  lastSyncAt   DateTime?
+  connected    Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  user         User           @relation(fields: [userId], references: [id])
+  messages     EmailMessage[]
+}
+
+model EmailMessage {
+  id               String          @id @default(cuid())
+  gmailAccountId   String?
+  gmailMessageId   String?         @unique
+  gmailThreadId    String?
+  outlookAccountId String?
+  outlookMessageId String?         @unique
+  outlookThreadId  String?
+  feedbackId       String
+  direction        String // "inbound" | "outbound"
+  createdAt        DateTime        @default(now())
+  gmailAccount     GmailAccount?   @relation(fields: [gmailAccountId], references: [id])
+  outlookAccount   OutlookAccount? @relation(fields: [outlookAccountId], references: [id])
+  feedback         Feedback        @relation(fields: [feedbackId], references: [id])
+
+  @@index([gmailThreadId])
+  @@index([outlookThreadId])
+  @@index([feedbackId])
+}
+
+model Poll {
+  id            String       @id @default(cuid())
+  projectId     String
+  question      String
+  slug          String       @unique
+  status        String       @default("active")
+  allowMultiple    Boolean      @default(false)
+  expiresAt        DateTime?
+  notifyAfterDays  Int?
+  notifyAfterVotes Int?
+  notifiedAt       DateTime?
+  logoUrl          String?
+  pollColors       Json?        // { accent: string, bg: string, text: string }
+  createdAt        DateTime     @default(now())
+  project          Project      @relation(fields: [projectId], references: [id])
+  options       PollOption[]
+  votes         PollVote[]
+
+  @@index([projectId, createdAt])
+}
+
+model PollOption {
+  id     String     @id @default(cuid())
+  pollId String
+  text   String
+  order  Int
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes  PollVote[]
+
+  @@index([pollId, order])
+}
+
+model PollVote {
+  id           String     @id @default(cuid())
+  pollId       String
+  pollOptionId String
+  voterName    String?
+  voterEmail   String?
+  voterIp      String
+  createdAt    DateTime   @default(now())
+  poll         Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option       PollOption @relation(fields: [pollOptionId], references: [id], onDelete: Cascade)
+
+  @@index([pollId, voterIp])
+  @@index([pollOptionId])
+}
+
+model Form {
+  id         String   @id @default(cuid())
+  projectId  String
+  name       String
+  type       String          // "contact" | "survey"
+  slug       String   @unique
+  fields     Json            // FormField[]
+  logoUrl    String?
+  formColors Json?           // { accent?: string, bg?: string, text?: string }
+  status     String   @default("active")  // "active" | "disabled"
+  createdAt  DateTime @default(now())
+  project    Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, createdAt])
+}
+
+model FocusQueue {
+  id        String   @id @default(cuid())
+  userId    String
+  mode      String
+  items     Json     @default("[]")
+  cursor    Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, mode])
+  @@index([userId])
 }

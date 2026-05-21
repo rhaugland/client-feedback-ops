@@ -139,6 +139,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
       aiRisk: fb.aiRisk || null,
       aiAgentCodeable: fb.aiAgentCodeable ?? null,
       aiReasoning: fb.aiReasoning || null,
+      metadata: fb.metadata || null,
       createdAt: fb.createdAt.toISOString(),
     }));
 
@@ -219,6 +220,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     aiRisk: fb.aiRisk || null,
     aiAgentCodeable: fb.aiAgentCodeable ?? null,
     aiReasoning: fb.aiReasoning || null,
+    metadata: fb.metadata || null,
     createdAt: fb.createdAt.toISOString(),
   }));
 
@@ -311,8 +313,8 @@ async function InboxTab({ userId }: { userId: string }) {
   const projects = memberships.map((m) => m.project);
   const projectIds = projects.map((p) => p.id);
 
-  // Run all queries in parallel
-  const [allMembers, feedback, alertEvents, myItems] = await Promise.all([
+  // Run all queries in parallel (fan mail and alerts live in header dropdowns, not inbox)
+  const [allMembers, feedback, myItems] = await Promise.all([
     db.projectMember.findMany({
       where: { projectId: { in: projectIds } },
       include: { user: { select: { id: true, email: true, name: true } } },
@@ -320,6 +322,7 @@ async function InboxTab({ userId }: { userId: string }) {
     db.feedback.findMany({
       where: {
         projectId: { in: projectIds },
+        type: { not: 'fanmail' },
         OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
       },
       include: {
@@ -331,18 +334,6 @@ async function InboxTab({ userId }: { userId: string }) {
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
-    }),
-    db.costAlertEvent.findMany({
-      where: {
-        projectId: { in: projectIds },
-        readAt: null,
-      },
-      include: {
-        project: { select: { id: true, name: true } },
-        alert: { select: { name: true, scope: true, provider: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
     }),
     db.feedback.findMany({
       where: {
@@ -395,32 +386,8 @@ async function InboxTab({ userId }: { userId: string }) {
     aiRisk: fb.aiRisk || null,
     aiAgentCodeable: fb.aiAgentCodeable ?? null,
     aiReasoning: fb.aiReasoning || null,
+    metadata: fb.metadata || null,
     createdAt: fb.createdAt.toISOString(),
-  }));
-
-  const serializedAlerts = alertEvents.map((e) => ({
-    id: `alert-${e.id}`,
-    projectId: e.project.id,
-    projectName: e.project.name,
-    sentiment: 0,
-    category: e.alert.scope === 'provider' ? 'Provider Alert' : e.alert.scope === 'project' ? 'Project Alert' : 'Spike Alert',
-    responses: { primary: e.message },
-    votes: 0,
-    status: null,
-    owner: null,
-    type: 'alert',
-    supportCategory: null,
-    replyToken: null,
-    cluster: null,
-    comments: [],
-    tags: [],
-    subscriptions: [],
-    readAt: null,
-    aiDifficulty: null,
-    aiRisk: null,
-    aiAgentCodeable: null,
-    aiReasoning: null,
-    createdAt: e.createdAt.toISOString(),
   }));
 
   // Fetch portal feedback from internal project
@@ -453,7 +420,7 @@ async function InboxTab({ userId }: { userId: string }) {
         .map((fb) => ({
           id: fb.id,
           projectId: fb.project.id,
-          projectName: (fb.metadata as any)?.portalProject || fb.project.name,
+          projectName: String((fb.metadata as any)?.portalProject || fb.project.name),
           sentiment: fb.sentiment,
           category: fb.category,
           responses: fb.responses as { primary: string },
@@ -478,6 +445,7 @@ async function InboxTab({ userId }: { userId: string }) {
           aiRisk: fb.aiRisk || null,
           aiAgentCodeable: fb.aiAgentCodeable ?? null,
           aiReasoning: fb.aiReasoning || null,
+          metadata: fb.metadata || null,
           createdAt: fb.createdAt.toISOString(),
         }));
     }
@@ -516,7 +484,7 @@ async function InboxTab({ userId }: { userId: string }) {
   return (
     <InboxContent
       projects={projects}
-      items={[...serialized, ...serializedAlerts, ...portalItems]}
+      items={[...serialized, ...portalItems]}
       members={membersWithProject}
       myItems={myItemsSerialized}
       userId={userId}
