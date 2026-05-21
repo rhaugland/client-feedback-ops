@@ -1,15 +1,15 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from './client';
 
 const CATEGORIES = ['bug', 'feature_request', 'ux_issue', 'praise', 'general'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export async function categorizeFeedback(text: string): Promise<Category> {
-  if (!process.env.MORPHEUS_API_KEY) return 'general';
-
   try {
-    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+    const ai = await createAiClient();
+    if (!ai) return 'general';
+
+    const response = await ai.client.messages.create({
+      model: ai.model,
       max_tokens: 20,
       messages: [
         {
