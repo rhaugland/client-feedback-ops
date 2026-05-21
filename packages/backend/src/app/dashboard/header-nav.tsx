@@ -180,6 +180,24 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
                 <SpotifyPlayer />
               </div>
             </div>
+            {/* Watch */}
+            <div style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
+              <div className="px-4 py-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Watch</span>
+              </div>
+              <button
+                onClick={() => { window.dispatchEvent(new Event('pip-youtube-toggle')); lockIn.setOpen(false); }}
+                className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium transition-all w-full text-left"
+                style={{ color: 'var(--text)', background: 'none', border: 'none', cursor: 'pointer' }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#FF0000">
+                  <path d="M23.5 6.2c-.3-1-1-1.8-2-2C19.6 3.6 12 3.6 12 3.6s-7.6 0-9.5.5c-1 .3-1.7 1-2 2C0 8.1 0 12 0 12s0 3.9.5 5.8c.3 1 1 1.8 2 2 1.9.5 9.5.5 9.5.5s7.6 0 9.5-.5c1-.3 1.7-1 2-2 .5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.4 3.6-6.4 3.6z"/>
+                </svg>
+                YouTube PiP
+              </button>
+            </div>
             {/* Focus */}
             <div style={{ padding: '8px 0' }}>
               <div className="px-4 py-1">

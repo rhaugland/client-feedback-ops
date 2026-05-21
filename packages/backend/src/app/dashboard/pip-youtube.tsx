@@ -12,6 +12,13 @@ export function PipYoutube() {
   const offset = useRef({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Listen for toggle event from Lock In menu
+  useEffect(() => {
+    function handleToggle() { setOpen((prev) => !prev); }
+    window.addEventListener('pip-youtube-toggle', handleToggle);
+    return () => window.removeEventListener('pip-youtube-toggle', handleToggle);
+  }, []);
+
   function extractVideoId(input: string): string | null {
     const trimmed = input.trim();
     // youtube.com/watch?v=ID
@@ -65,35 +72,7 @@ export function PipYoutube() {
     };
   }, []);
 
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        title="Picture in Picture YouTube"
-        style={{
-          position: 'fixed',
-          bottom: 20,
-          left: 20,
-          zIndex: 9999,
-          width: 40,
-          height: 40,
-          borderRadius: 12,
-          background: '#FF0000',
-          color: '#fff',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-        }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M23.5 6.2c-.3-1-1-1.8-2-2C19.6 3.6 12 3.6 12 3.6s-7.6 0-9.5.5c-1 .3-1.7 1-2 2C0 8.1 0 12 0 12s0 3.9.5 5.8c.3 1 1 1.8 2 2 1.9.5 9.5.5 9.5.5s7.6 0 9.5-.5c1-.3 1.7-1 2-2 .5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.4 3.6-6.4 3.6z"/>
-        </svg>
-      </button>
-    );
-  }
+  if (!open) return null;
 
   return (
     <div
