@@ -29,7 +29,7 @@ async function generateActionItems(
   supportItems: LinkedItem[],
 ): Promise<ActionItem[]> {
   const allItems = [...feedbackItems, ...supportItems];
-  if (!process.env.ANTHROPIC_API_KEY || allItems.length < 2) return buildFallback(feedbackItems, supportItems, allItems);
+  if (!process.env.MORPHEUS_API_KEY || allItems.length < 2) return buildFallback(feedbackItems, supportItems, allItems);
 
   const indexed = allItems.map((item, i) => {
     if (item.type === 'feedback') {
@@ -54,7 +54,7 @@ Priority guide:
 - low = quick win, easy to do, nice quality-of-life boost`;
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1200,

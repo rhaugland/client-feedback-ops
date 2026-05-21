@@ -10,7 +10,7 @@ export async function generateChangelog(
   comments: { author: string; body: string }[],
 ): Promise<ChangelogResult> {
   // Fallback if no API key
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.MORPHEUS_API_KEY) {
     return {
       title: 'Improvement shipped',
       body: `Based on user feedback: "${feedbackText.slice(0, 100)}"`,
@@ -22,7 +22,7 @@ export async function generateChangelog(
     : '';
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 200,
