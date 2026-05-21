@@ -688,7 +688,7 @@ export function InboxContent({
                 <span style={{ color: '#6B6560' }}>Cents</span>
               </span>
               <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                — top items to work on
+                — AI&apos;s opinion on what needs to be done
               </span>
             </div>
             {top3.length > 0 ? (
