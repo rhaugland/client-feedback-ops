@@ -85,7 +85,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   const [stageOpen, setStageOpen] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(true);
   const [connectivityOpen, setConnectivityOpen] = useState(true);
-  const [contentOpen, setContentOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
@@ -494,10 +493,10 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
           )}
         </div>
 
-        {/* Content */}
+        {/* Connectivity */}
         <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Content" open={contentOpen} onToggle={() => setContentOpen(!contentOpen)} />
-          {(collapsed || contentOpen) && (
+          <SectionHeader label="Connectivity" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
+          {(collapsed || connectivityOpen) && (
             <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
               {bottomLink(
                 '/dashboard/polls', pathname === '/dashboard/polls',
@@ -516,15 +515,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 </svg>,
                 'Forms',
               )}
-            </div>
-          )}
-        </div>
-
-        {/* Connectivity */}
-        <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Connectivity" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
-          {(collapsed || connectivityOpen) && (
-            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
               {bottomLink(
                 '/dashboard/widgets', pathname === '/dashboard/widgets',
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
