@@ -144,7 +144,7 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
 
         <div style={{ marginBottom: 32 }}>
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700 }}>
-            <span style={{ color: '#9B7ED8' }}>Too</span>{' '}
+            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
             <span style={{ color: '#6B6560' }}>Cents</span>
           </span>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#6B6560', marginTop: 8 }}>
@@ -283,7 +283,7 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
 
         <div style={{ marginBottom: 32 }}>
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700 }}>
-            <span style={{ color: '#9B7ED8' }}>Too</span>{' '}
+            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
             <span style={{ color: '#6B6560' }}>Cents</span>
           </span>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#6B6560', marginTop: 8 }}>
@@ -372,7 +372,7 @@ function ResetPasswordForm({ token, onBack }: { token: string; onBack: () => voi
       <div style={{ width: '100%', maxWidth: 380 }}>
         <div style={{ marginBottom: 32 }}>
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700 }}>
-            <span style={{ color: '#9B7ED8' }}>Too</span>{' '}
+            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
             <span style={{ color: '#6B6560' }}>Cents</span>
           </span>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#6B6560', marginTop: 8 }}>
