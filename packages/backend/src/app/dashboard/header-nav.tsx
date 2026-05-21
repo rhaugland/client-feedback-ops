@@ -83,7 +83,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         </div>
         {notifications.open && (
           <div
-            className="absolute left-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
             style={{ width: 380, background: 'var(--bg-card, #fff)', border: '1px solid var(--border)', maxHeight: 480, display: 'flex', flexDirection: 'column' }}
           >
             {/* Filter tabs */}
@@ -140,7 +140,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         <NavButton label="Manage" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); lockIn.setOpen(false); }} />
         {manage.open && (
           <div
-            className="absolute left-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
             style={{ width: 180, background: 'var(--bg-card, #fff)', border: '1px solid var(--border)' }}
           >
             <a
@@ -168,7 +168,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         <NavButton label="Lock In" open={lockIn.open} onClick={() => { lockIn.setOpen(!lockIn.open); notifications.setOpen(false); manage.setOpen(false); }} />
         {lockIn.open && (
           <div
-            className="absolute left-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
             style={{ width: 220, background: 'var(--bg-card, #fff)', border: '1px solid var(--border)' }}
           >
             {/* Music */}
