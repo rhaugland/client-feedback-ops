@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 export async function extractTags(text: string): Promise<string[]> {
-  if (!process.env.ANTHROPIC_API_KEY) return ['uncategorized'];
+  if (!process.env.MORPHEUS_API_KEY) return ['uncategorized'];
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 100,

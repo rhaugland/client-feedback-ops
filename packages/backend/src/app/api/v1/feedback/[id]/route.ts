@@ -134,9 +134,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const category = feedback.category || 'update';
     const responses = (feedback.responses as any) || {};
 
-    if (process.env.ANTHROPIC_API_KEY && feedbackText && !responses.roadmap) {
+    if (process.env.MORPHEUS_API_KEY && feedbackText && !responses.roadmap) {
       try {
-        const client = new Anthropic();
+        const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
         const statusLabel = body.status === 'waiting' ? 'planned' : 'in progress';
         const resp = await client.messages.create({
           model: 'claude-haiku-4-5-20251001',
@@ -167,9 +167,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     // Generate AI changelog entry
     let changelogText = feedbackText;
-    if (process.env.ANTHROPIC_API_KEY && feedbackText) {
+    if (process.env.MORPHEUS_API_KEY && feedbackText) {
       try {
-        const client = new Anthropic();
+        const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
         const resp = await client.messages.create({
           model: 'claude-haiku-4-5-20251001',
           max_tokens: 150,

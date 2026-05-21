@@ -6,7 +6,7 @@ export async function findOrCreateCluster(
   feedbackId: string,
   text: string,
 ): Promise<string | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!process.env.MORPHEUS_API_KEY) return null;
 
   try {
     const recentClusters = await db.cluster.findMany({
@@ -27,7 +27,7 @@ export async function findOrCreateCluster(
 
     if (representatives.length === 0) return null;
 
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 50,

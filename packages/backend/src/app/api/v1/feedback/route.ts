@@ -104,8 +104,8 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
     let category: string | undefined;
     let tagNames: string[] = [];
 
-    // AI processing — skipped entirely if ANTHROPIC_API_KEY is not set
-    if (process.env.ANTHROPIC_API_KEY) {
+    // AI processing — skipped entirely if MORPHEUS_API_KEY is not set
+    if (process.env.MORPHEUS_API_KEY) {
       // 1. Categorize
       category = await categorizeFeedback(text);
       await db.feedback.update({ where: { id: feedbackId }, data: { category } });
