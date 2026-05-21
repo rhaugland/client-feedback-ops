@@ -494,21 +494,6 @@ export function FocusContent({ mode, members }: Props) {
         <div style={{ flex: 1, height: 4, background: 'var(--border)', borderRadius: 2, overflow: 'hidden', maxWidth: 200 }}>
           <div style={{ height: '100%', width: `${progress}%`, background: 'var(--accent)', borderRadius: 2, transition: 'width 0.2s' }} />
         </div>
-        <button
-          onClick={() => setAddModalOpen(true)}
-          style={{
-            padding: '4px 12px',
-            borderRadius: 6,
-            border: '1px solid var(--border)',
-            background: 'transparent',
-            color: 'var(--accent)',
-            fontSize: 12,
-            fontWeight: 500,
-            cursor: 'pointer',
-          }}
-        >
-          + Add to Queue (A)
-        </button>
         <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto' }}>
           J next &middot; K prev &middot; S skip &middot; Esc exit
         </span>
@@ -527,9 +512,37 @@ export function FocusContent({ mode, members }: Props) {
           width: 280,
           flexShrink: 0,
           borderRight: '1px solid var(--border)',
-          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
           background: 'var(--bg)',
         }}>
+          <button
+            onClick={() => setAddModalOpen(true)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '10px 14px',
+              borderBottom: '1px solid var(--border)',
+              background: 'transparent',
+              border: 'none',
+              borderBottomWidth: 1,
+              borderBottomStyle: 'solid',
+              borderBottomColor: 'var(--border)',
+              color: 'var(--accent)',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: 'pointer',
+              flexShrink: 0,
+              transition: 'background 0.1s',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+          >
+            + Add to Queue
+          </button>
+          <div style={{ flex: 1, overflowY: 'auto' }}>
           {queue.map((item, idx) => {
             const isActive = idx === cursor;
             const isProcessed = processedIds.has(item.id);
@@ -623,6 +636,7 @@ export function FocusContent({ mode, members }: Props) {
               </div>
             );
           })}
+          </div>
         </div>
 
         {/* Right panel — item detail */}
