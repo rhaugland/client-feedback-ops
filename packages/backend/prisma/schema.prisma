@@ -50,6 +50,7 @@ model Project {
   costAlertEvents     CostAlertEvent[]
   portalViews         PortalView[]
   activityLogs        ActivityLog[]
+  polls               Poll[]
 }
 
 model ProjectMember {
@@ -357,4 +358,46 @@ model EmailMessage {
   @@index([gmailThreadId])
   @@index([outlookThreadId])
   @@index([feedbackId])
+}
+
+model Poll {
+  id            String       @id @default(cuid())
+  projectId     String
+  question      String
+  slug          String       @unique
+  status        String       @default("active")
+  allowMultiple Boolean      @default(false)
+  expiresAt     DateTime?
+  createdAt     DateTime     @default(now())
+  project       Project      @relation(fields: [projectId], references: [id])
+  options       PollOption[]
+  votes         PollVote[]
+
+  @@index([projectId, createdAt])
+}
+
+model PollOption {
+  id     String     @id @default(cuid())
+  pollId String
+  text   String
+  order  Int
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes  PollVote[]
+
+  @@index([pollId, order])
+}
+
+model PollVote {
+  id           String     @id @default(cuid())
+  pollId       String
+  pollOptionId String
+  voterName    String?
+  voterEmail   String?
+  voterIp      String
+  createdAt    DateTime   @default(now())
+  poll         Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option       PollOption @relation(fields: [pollOptionId], references: [id], onDelete: Cascade)
+
+  @@index([pollId, voterIp])
+  @@index([pollOptionId])
 }
