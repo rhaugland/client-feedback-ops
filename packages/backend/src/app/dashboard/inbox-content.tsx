@@ -669,7 +669,6 @@ export function InboxContent({
         });
         scored.sort((a, b) => b.score - a.score);
         const top3 = scored.slice(0, 3);
-        if (top3.length === 0) return null;
 
         const difficultyColors: Record<string, { bg: string; text: string }> = {
           easy: { bg: '#ECFDF5', text: '#059669' },
@@ -692,61 +691,87 @@ export function InboxContent({
                 — top items to work on
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-              {top3.map(({ item }, idx) => {
-                const dc = difficultyColors[item.aiDifficulty || ''] || difficultyColors.medium;
-                const rc = riskColors[item.aiRisk || ''] || riskColors.high;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => { setSelectedId(item.id); setViewMode('all'); }}
-                    className="text-left rounded-xl transition-all"
-                    style={{
-                      padding: '14px 16px',
-                      background: 'var(--card-bg, #fff)',
-                      border: '1px solid var(--border)',
-                      borderTop: `3px solid ${idx === 0 ? '#9B7ED8' : idx === 1 ? '#D4956B' : '#6B9E7D'}`,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5 mb-1.5">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                        style={{ background: '#9B7ED812', color: '#9B7ED8' }}>
-                        #{idx + 1}
-                      </span>
-                      {item.aiDifficulty && (
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                          style={{ background: dc.bg, color: dc.text }}>
-                          {item.aiDifficulty}
+            {top3.length > 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                {top3.map(({ item }, idx) => {
+                  const dc = difficultyColors[item.aiDifficulty || ''] || difficultyColors.medium;
+                  const rc = riskColors[item.aiRisk || ''] || riskColors.high;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => { setSelectedId(item.id); setViewMode('all'); }}
+                      className="text-left rounded-xl transition-all"
+                      style={{
+                        padding: '14px 16px',
+                        background: 'var(--card-bg, #fff)',
+                        border: '1px solid var(--border)',
+                        borderTop: `3px solid ${idx === 0 ? '#9B7ED8' : idx === 1 ? '#D4956B' : '#6B9E7D'}`,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                          style={{ background: '#9B7ED812', color: '#9B7ED8' }}>
+                          #{idx + 1}
                         </span>
-                      )}
-                      {item.aiRisk && (
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                          style={{ background: rc.bg, color: rc.text }}>
-                          {item.aiRisk} risk
-                        </span>
-                      )}
-                      {item.votes > 0 && (
-                        <span className="text-[10px]" style={{ color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                          {'\u25B2'} {item.votes}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs" style={{ color: 'var(--text-primary, #2D2A26)', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {item.responses.primary}
-                    </p>
-                    {item.aiReasoning && (
-                      <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-muted)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {item.aiReasoning}
+                        {item.aiDifficulty && (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                            style={{ background: dc.bg, color: dc.text }}>
+                            {item.aiDifficulty}
+                          </span>
+                        )}
+                        {item.aiRisk && (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                            style={{ background: rc.bg, color: rc.text }}>
+                            {item.aiRisk} risk
+                          </span>
+                        )}
+                        {item.votes > 0 && (
+                          <span className="text-[10px]" style={{ color: 'var(--text-muted)', marginLeft: 'auto' }}>
+                            {'\u25B2'} {item.votes}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs" style={{ color: 'var(--text-primary, #2D2A26)', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {item.responses.primary}
                       </p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      {item.aiReasoning && (
+                        <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-muted)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          {item.aiReasoning}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl text-center py-4" style={{
+                background: 'var(--card-bg, #fff)',
+                border: '1px dashed var(--border)',
+              }}>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Suggestions will appear here as feedback comes in
+                </p>
+              </div>
+            )}
           </div>
         );
       })()}
+
+      {/* Inbox divider */}
+      {!isMineView && (
+        <div className="flex items-center gap-2 mb-2">
+          <span style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-heading)', color: 'var(--text-primary, #2D2A26)' }}>
+            Inbox
+          </span>
+          {items.filter((i) => !i.readAt).length > 0 && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+              style={{ background: 'var(--accent-light, #9B7ED812)', color: 'var(--accent, #9B7ED8)' }}>
+              {items.filter((i) => !i.readAt).length}
+            </span>
+          )}
+        </div>
+      )}
 
       {isMineView ? (
     <div>
