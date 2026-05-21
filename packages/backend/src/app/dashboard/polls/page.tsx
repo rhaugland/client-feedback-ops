@@ -50,6 +50,13 @@ export default function PollsPage() {
   const [options, setOptions] = useState(['', '']);
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [expiresAt, setExpiresAt] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [pickerYear, setPickerYear] = useState(new Date().getFullYear());
+  const [pickerMonth, setPickerMonth] = useState(new Date().getMonth());
+  const [pickerDay, setPickerDay] = useState<number | null>(null);
+  const [pickerHour, setPickerHour] = useState(12);
+  const [pickerMinute, setPickerMinute] = useState(0);
+  const [pickerAmPm, setPickerAmPm] = useState<'AM' | 'PM'>('PM');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -351,15 +358,136 @@ export default function PollsPage() {
               <label htmlFor="allowMultiple" className="text-sm">Allow multiple selections</label>
             </div>
 
-            <div>
+            <div style={{ position: 'relative' }}>
               <label className="text-sm font-medium">Expires on (optional)</label>
-              <input
-                type="datetime-local"
-                value={expiresAt}
-                onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg text-sm"
-                style={{ border: '1px solid var(--border-color, #e0e0e0)', outline: 'none' }}
-              />
+              <button
+                type="button"
+                onClick={() => setShowDatePicker(!showDatePicker)}
+                className="w-full mt-1 px-3 py-2 rounded-lg text-sm text-left"
+                style={{ border: '1px solid var(--border-color, #e0e0e0)', background: 'var(--bg, #fff)', cursor: 'pointer', color: expiresAt ? 'inherit' : 'var(--text-muted, #999)' }}
+              >
+                {expiresAt ? new Date(expiresAt).toLocaleString() : 'Select date and time...'}
+              </button>
+              {expiresAt && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setExpiresAt(''); setPickerDay(null); setShowDatePicker(false); }}
+                  className="text-xs"
+                  style={{ position: 'absolute', right: '10px', top: '32px', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
+                >
+                  Clear
+                </button>
+              )}
+              {showDatePicker && (() => {
+                const daysInMonth = new Date(pickerYear, pickerMonth + 1, 0).getDate();
+                const firstDay = new Date(pickerYear, pickerMonth, 1).getDay();
+                const today = new Date();
+                const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+                const days: (number | null)[] = [];
+                for (let i = 0; i < firstDay; i++) days.push(null);
+                for (let i = 1; i <= daysInMonth; i++) days.push(i);
+                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+                const applyDateTime = (day: number, hour: number, minute: number, ampm: 'AM' | 'PM') => {
+                  let h = hour;
+                  if (ampm === 'PM' && h !== 12) h += 12;
+                  if (ampm === 'AM' && h === 12) h = 0;
+                  const d = new Date(pickerYear, pickerMonth, day, h, minute);
+                  setExpiresAt(d.toISOString());
+                };
+
+                return (
+                  <div style={{
+                    position: 'absolute', top: '100%', left: 0, zIndex: 50, marginTop: '4px',
+                    background: 'var(--bg, #fff)', borderRadius: '12px', padding: '16px',
+                    border: '1px solid var(--border-color, #e0e0e0)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', width: '320px',
+                  }}>
+                    {/* Month nav */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                      <button type="button" onClick={() => { if (pickerMonth === 0) { setPickerMonth(11); setPickerYear(pickerYear - 1); } else setPickerMonth(pickerMonth - 1); }} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-muted)' }}>
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      </button>
+                      <span className="text-sm font-semibold">{monthNames[pickerMonth]} {pickerYear}</span>
+                      <button type="button" onClick={() => { if (pickerMonth === 11) { setPickerMonth(0); setPickerYear(pickerYear + 1); } else setPickerMonth(pickerMonth + 1); }} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-muted)' }}>
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      </button>
+                    </div>
+                    {/* Week day headers */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '4px' }}>
+                      {weekDays.map((d, i) => (
+                        <div key={i} style={{ textAlign: 'center', fontSize: '11px', color: 'var(--text-muted)', padding: '4px 0', fontWeight: 600 }}>{d}</div>
+                      ))}
+                    </div>
+                    {/* Days grid */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '14px' }}>
+                      {days.map((day, i) => {
+                        if (day === null) return <div key={i} />;
+                        const isToday = todayKey === `${pickerYear}-${pickerMonth}-${day}`;
+                        const isSelected = pickerDay === day;
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => { setPickerDay(day); applyDateTime(day, pickerHour, pickerMinute, pickerAmPm); }}
+                            style={{
+                              width: '36px', height: '36px', borderRadius: '50%', border: isToday && !isSelected ? '1px solid var(--accent, #9B7ED8)' : 'none',
+                              background: isSelected ? 'var(--accent, #9B7ED8)' : 'transparent',
+                              color: isSelected ? '#fff' : 'inherit',
+                              cursor: 'pointer', fontSize: '13px', fontWeight: isToday ? 600 : 400,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto',
+                            }}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {/* Time picker */}
+                    <div style={{ borderTop: '1px solid var(--border-color, #eee)', paddingTop: '12px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                      <select
+                        value={pickerHour}
+                        onChange={(e) => { const h = parseInt(e.target.value); setPickerHour(h); if (pickerDay) applyDateTime(pickerDay, h, pickerMinute, pickerAmPm); }}
+                        style={{ padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-color, #e0e0e0)', fontSize: '13px', background: 'var(--bg, #fff)', cursor: 'pointer' }}
+                      >
+                        {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+                          <option key={h} value={h}>{h}</option>
+                        ))}
+                      </select>
+                      <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}>:</span>
+                      <select
+                        value={pickerMinute}
+                        onChange={(e) => { const m = parseInt(e.target.value); setPickerMinute(m); if (pickerDay) applyDateTime(pickerDay, pickerHour, m, pickerAmPm); }}
+                        style={{ padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--border-color, #e0e0e0)', fontSize: '13px', background: 'var(--bg, #fff)', cursor: 'pointer' }}
+                      >
+                        {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => (
+                          <option key={m} value={m}>{m.toString().padStart(2, '0')}</option>
+                        ))}
+                      </select>
+                      <div style={{ display: 'flex', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-color, #e0e0e0)' }}>
+                        <button type="button" onClick={() => { setPickerAmPm('AM'); if (pickerDay) applyDateTime(pickerDay, pickerHour, pickerMinute, 'AM'); }}
+                          style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 600, border: 'none', cursor: 'pointer', background: pickerAmPm === 'AM' ? 'var(--accent, #9B7ED8)' : 'var(--bg, #fff)', color: pickerAmPm === 'AM' ? '#fff' : 'inherit' }}>
+                          AM
+                        </button>
+                        <button type="button" onClick={() => { setPickerAmPm('PM'); if (pickerDay) applyDateTime(pickerDay, pickerHour, pickerMinute, 'PM'); }}
+                          style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 600, border: 'none', cursor: 'pointer', background: pickerAmPm === 'PM' ? 'var(--accent, #9B7ED8)' : 'var(--bg, #fff)', color: pickerAmPm === 'PM' ? '#fff' : 'inherit' }}>
+                          PM
+                        </button>
+                      </div>
+                    </div>
+                    {/* Done button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowDatePicker(false)}
+                      className="w-full mt-3 text-sm py-2 rounded-lg font-medium"
+                      style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                    >
+                      Done
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
 
             {createError && <div className="text-sm" style={{ color: '#dc2626' }}>{createError}</div>}
