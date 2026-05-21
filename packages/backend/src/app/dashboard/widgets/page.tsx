@@ -27,7 +27,7 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
             No projects yet
           </h2>
           <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Create a project to start adding the Too Cents widget to your apps.
+            Create a project to start adding the Two Cents widget to your apps.
           </p>
         </div>
       </div>

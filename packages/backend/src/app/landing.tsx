@@ -36,7 +36,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       {/* Nav */}
       <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 0' }}>
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
-          <span style={{ color: '#9B7ED8' }}>Too</span>{' '}
+          <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
           <span style={{ color: '#6B6560' }}>Cents</span>
         </span>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -57,9 +57,6 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
 
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: '80px 0 60px' }}>
-        <div style={{ display: 'inline-block', background: '#F0EBFF', borderRadius: 20, padding: '4px 14px', marginBottom: 20 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#9B7ED8', letterSpacing: '0.04em' }}>CLOSED-LOOP FEEDBACK</span>
-        </div>
         <h1 style={{
           fontFamily: 'var(--font-heading)',
           fontSize: 'clamp(36px, 5vw, 56px)',
@@ -68,16 +65,13 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
           letterSpacing: '-0.03em',
           marginBottom: 20,
         }}>
-          <span style={{ color: '#6B6560' }}>Bye bye black box.</span>
-          <br />
-          <span style={{ color: '#9B7ED8' }}>Hello transparency.</span>
+          <span style={{ color: '#6B6560' }}>Built for </span>
+          <span style={{ color: '#9B7ED8' }}>one.</span>
         </h1>
-        <p style={{ fontSize: 18, color: '#8A8580', maxWidth: 520, margin: '0 auto 40px', lineHeight: 1.6 }}>
-          Your users deserve to know what happens after they hit submit.
-          Too Cents closes the loop between feedback and action.
-        </p>
-        <p style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 600, color: '#6B6560', marginBottom: 24 }}>
-          Your customers deserve to know, <span style={{ color: '#9B7ED8' }}>too</span>.
+        <p style={{ fontSize: 18, color: '#8A8580', maxWidth: 580, margin: '0 auto 40px', lineHeight: 1.7 }}>
+          For solopreneurs and small agencies who are the entire customer team — sales, support, and follow-up — and
+          can&#39;t afford to miss a message, Two Cents is the only inbox that works as one person instead of pretending
+          to be a team, so they feel clarity and control over every customer conversation.
         </p>
         <button
           onClick={onSignup}
@@ -157,7 +151,7 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h2>
           <p style={{ fontSize: 14, color: '#8A8580', marginTop: 4 }}>
-            {mode === 'login' ? 'Log in to your Too Cents dashboard.' : 'Start collecting feedback in minutes.'}
+            {mode === 'login' ? 'Log in to your Two Cents dashboard.' : 'Start collecting feedback in minutes.'}
           </p>
         </div>
 
