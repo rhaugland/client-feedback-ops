@@ -28,6 +28,14 @@ interface FocusItem {
   createdAt: string;
 }
 
+interface SearchResult {
+  id: string;
+  projectName: string | null;
+  preview: string;
+  from: string;
+  createdAt: string;
+}
+
 interface Props {
   mode: 'email' | 'feedback' | 'support';
   members: { id: string; email: string; name: string | null }[];
@@ -83,7 +91,28 @@ export function FocusContent({ mode, members }: Props) {
   const [assignOpen, setAssignOpen] = useState(false);
   const assignRef = useRef<HTMLDivElement>(null);
 
+  // Drag state
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
+  // Add-to-queue modal state
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const currentItem = queue[cursor] ?? null;
+
+  // Persist queue to server
+  const persistQueue = useCallback(async (items: FocusItem[], newCursor: number) => {
+    await fetch(`/api/v1/focus/${mode}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: items.map((i) => i.id), cursor: newCursor }),
+    });
+  }, [mode]);
 
   // Load initial batch on mount
   useEffect(() => {
@@ -117,10 +146,112 @@ export function FocusContent({ mode, members }: Props) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // Focus search input when modal opens
+  useEffect(() => {
+    if (addModalOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 50);
+      // Load initial results
+      fetchSearchResults('');
+    } else {
+      setSearchQuery('');
+      setSearchResults([]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addModalOpen]);
+
+  async function fetchSearchResults(q: string) {
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/v1/focus/${mode}/search?q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSearchResults(data.items ?? []);
+      }
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function handleSearchInput(value: string) {
+    setSearchQuery(value);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => fetchSearchResults(value), 300);
+  }
+
+  async function handleAddToQueue(feedbackId: string) {
+    const res = await fetch(`/api/v1/focus/${mode}/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedbackId }),
+    });
+    if (res.ok) {
+      // Refetch full queue to get hydrated item
+      const batchRes = await fetch(`/api/v1/focus/${mode}`);
+      if (batchRes.ok) {
+        const data = await batchRes.json();
+        setQueue(data.feedbacks ?? []);
+        setCursor(data.queue?.cursor ?? cursor);
+      }
+      // Remove from search results
+      setSearchResults((prev) => prev.filter((r) => r.id !== feedbackId));
+    }
+  }
+
+  async function handleRemoveFromQueue(idx: number) {
+    const item = queue[idx];
+    if (!item) return;
+    const newQueue = queue.filter((_, i) => i !== idx);
+    let newCursor = cursor;
+    if (idx < cursor) {
+      newCursor = cursor - 1;
+    } else if (idx === cursor && newCursor >= newQueue.length) {
+      newCursor = Math.max(0, newQueue.length - 1);
+    }
+    setQueue(newQueue);
+    setCursor(newCursor);
+    if (newQueue.length === 0) {
+      setDone(true);
+    }
+    await persistQueue(newQueue, newCursor);
+  }
+
+  function handleDragStart(idx: number) {
+    setDragIdx(idx);
+  }
+
+  function handleDragOver(e: React.DragEvent, idx: number) {
+    e.preventDefault();
+    setDragOverIdx(idx);
+  }
+
+  async function handleDrop(targetIdx: number) {
+    if (dragIdx === null || dragIdx === targetIdx) {
+      setDragIdx(null);
+      setDragOverIdx(null);
+      return;
+    }
+    const newQueue = [...queue];
+    const [moved] = newQueue.splice(dragIdx, 1);
+    newQueue.splice(targetIdx, 0, moved);
+
+    // Adjust cursor to follow the current item
+    const currentId = currentItem?.id;
+    let newCursor = cursor;
+    if (currentId) {
+      newCursor = newQueue.findIndex((i) => i.id === currentId);
+      if (newCursor === -1) newCursor = cursor;
+    }
+
+    setQueue(newQueue);
+    setCursor(newCursor);
+    setDragIdx(null);
+    setDragOverIdx(null);
+    await persistQueue(newQueue, newCursor);
+  }
+
   const advance = useCallback(async () => {
     const nextCursor = cursor + 1;
     if (nextCursor >= queue.length) {
-      // Try to fetch more
       try {
         const res = await fetch(`/api/v1/focus/${mode}/next-batch`, { method: 'POST' });
         if (res.ok) {
@@ -130,12 +261,7 @@ export function FocusContent({ mode, members }: Props) {
             setQueue(newQueue);
             setCursor(nextCursor);
             setProcessedCount(nextCursor);
-            // Persist cursor
-            await fetch(`/api/v1/focus/${mode}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ items: newQueue.map((i) => i.id), cursor: nextCursor }),
-            });
+            await persistQueue(newQueue, nextCursor);
             setReplyText('');
             setAssignOpen(false);
             return;
@@ -149,14 +275,10 @@ export function FocusContent({ mode, members }: Props) {
     }
     setCursor(nextCursor);
     setProcessedCount(nextCursor);
-    await fetch(`/api/v1/focus/${mode}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: queue.map((i) => i.id), cursor: nextCursor }),
-    });
+    await persistQueue(queue, nextCursor);
     setReplyText('');
     setAssignOpen(false);
-  }, [cursor, queue, mode]);
+  }, [cursor, queue, mode, persistQueue]);
 
   const markProcessed = useCallback((id: string) => {
     setProcessedIds((prev) => new Set([...prev, id]));
@@ -174,13 +296,19 @@ export function FocusContent({ mode, members }: Props) {
       } else if (e.key === 's' || e.key === 'S') {
         await handleSkip();
       } else if (e.key === 'Escape') {
-        router.push('/dashboard');
+        if (addModalOpen) {
+          setAddModalOpen(false);
+        } else {
+          router.push('/dashboard');
+        }
+      } else if (e.key === 'a' || e.key === 'A') {
+        setAddModalOpen(true);
       }
     }
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursor, queue.length, router]);
+  }, [cursor, queue.length, router, addModalOpen]);
 
   async function handleSkip() {
     if (!currentItem || acting) return;
@@ -365,6 +493,21 @@ export function FocusContent({ mode, members }: Props) {
         <div style={{ flex: 1, height: 4, background: 'var(--border)', borderRadius: 2, overflow: 'hidden', maxWidth: 200 }}>
           <div style={{ height: '100%', width: `${progress}%`, background: 'var(--accent)', borderRadius: 2, transition: 'width 0.2s' }} />
         </div>
+        <button
+          onClick={() => setAddModalOpen(true)}
+          style={{
+            padding: '4px 12px',
+            borderRadius: 6,
+            border: '1px solid var(--border)',
+            background: 'transparent',
+            color: 'var(--accent)',
+            fontSize: 12,
+            fontWeight: 500,
+            cursor: 'pointer',
+          }}
+        >
+          + Add to Queue (A)
+        </button>
         <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto' }}>
           J next &middot; K prev &middot; S skip &middot; Esc exit
         </span>
@@ -391,36 +534,92 @@ export function FocusContent({ mode, members }: Props) {
             const isProcessed = processedIds.has(item.id);
             const displayName = getDisplayName(item);
             const preview = item.responses.primary.slice(0, 80);
+            const isDragOver = dragOverIdx === idx && dragIdx !== idx;
             return (
-              <button
+              <div
                 key={item.id}
-                onClick={() => { setCursor(idx); setReplyText(''); setAssignOpen(false); }}
+                draggable
+                onDragStart={() => handleDragStart(idx)}
+                onDragOver={(e) => handleDragOver(e, idx)}
+                onDragEnd={() => { setDragIdx(null); setDragOverIdx(null); }}
+                onDrop={() => handleDrop(idx)}
                 style={{
-                  display: 'block',
-                  width: '100%',
-                  textAlign: 'left',
-                  padding: '10px 14px',
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'stretch',
                   borderBottom: '1px solid var(--border)',
                   background: isActive ? 'var(--accent-light, #F0EBFF)' : 'transparent',
-                  border: 'none',
-                  borderBottomWidth: 1,
-                  borderBottomStyle: 'solid',
-                  borderBottomColor: 'var(--border)',
-                  cursor: 'pointer',
-                  opacity: isProcessed ? 0.5 : 1,
-                  transition: 'background 0.1s',
+                  opacity: isProcessed ? 0.5 : dragIdx === idx ? 0.4 : 1,
+                  transition: 'background 0.1s, opacity 0.1s',
+                  borderTop: isDragOver ? '2px solid var(--accent)' : '2px solid transparent',
                 }}
               >
-                <div style={{ fontSize: 12, fontWeight: isActive ? 600 : 500, color: isActive ? 'var(--accent)' : undefined, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {displayName}
+                {/* Drag handle */}
+                <div
+                  style={{
+                    width: 20,
+                    flexShrink: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'grab',
+                    color: 'var(--text-muted)',
+                    fontSize: 10,
+                    opacity: 0.5,
+                    userSelect: 'none',
+                  }}
+                  title="Drag to reorder"
+                >
+                  &#8942;&#8942;
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 2 }}>
-                  {preview}{item.responses.primary.length > 80 ? '...' : ''}
-                </div>
-                <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                  {timeAgo(item.createdAt)}
-                </div>
-              </button>
+                {/* Item content */}
+                <button
+                  onClick={() => { setCursor(idx); setReplyText(''); setAssignOpen(false); }}
+                  style={{
+                    display: 'block',
+                    flex: 1,
+                    textAlign: 'left',
+                    padding: '10px 6px 10px 0',
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    minWidth: 0,
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: isActive ? 600 : 500, color: isActive ? 'var(--accent)' : undefined, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {displayName}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 2 }}>
+                    {preview}{item.responses.primary.length > 80 ? '...' : ''}
+                  </div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                    {timeAgo(item.createdAt)}
+                  </div>
+                </button>
+                {/* Remove button */}
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleRemoveFromQueue(idx); }}
+                  title="Remove from queue"
+                  style={{
+                    width: 28,
+                    flexShrink: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: 'var(--text-muted)',
+                    fontSize: 14,
+                    opacity: 0.4,
+                    transition: 'opacity 0.1s',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                  onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.4')}
+                >
+                  &times;
+                </button>
+              </div>
             );
           })}
         </div>
@@ -664,6 +863,115 @@ export function FocusContent({ mode, members }: Props) {
           )}
         </div>
       </div>
+
+      {/* Add to Queue Modal */}
+      {addModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.4)',
+            zIndex: 100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onClick={(e) => { if (e.target === e.currentTarget) setAddModalOpen(false); }}
+        >
+          <div style={{
+            background: 'var(--bg)',
+            borderRadius: 12,
+            border: '1px solid var(--border)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
+            width: 520,
+            maxHeight: '70vh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}>
+            {/* Modal header */}
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 15 }}>
+                Add to {MODE_LABELS[mode]} Queue
+              </span>
+              <button
+                onClick={() => setAddModalOpen(false)}
+                style={{ marginLeft: 'auto', background: 'transparent', border: 'none', fontSize: 18, cursor: 'pointer', color: 'var(--text-muted)', padding: '0 4px' }}
+              >
+                &times;
+              </button>
+            </div>
+            {/* Search input */}
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                placeholder="Search items..."
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg)',
+                  fontSize: 13,
+                  fontFamily: 'inherit',
+                  boxSizing: 'border-box',
+                  color: 'inherit',
+                }}
+              />
+            </div>
+            {/* Results list */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
+              {searching && searchResults.length === 0 && (
+                <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+                  Searching...
+                </div>
+              )}
+              {!searching && searchResults.length === 0 && (
+                <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+                  {searchQuery ? 'No matching items found' : 'No items available to add'}
+                </div>
+              )}
+              {searchResults.map((result) => (
+                <button
+                  key={result.id}
+                  onClick={() => handleAddToQueue(result.id)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '10px 20px',
+                    border: 'none',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                    color: 'inherit',
+                    transition: 'background 0.1s',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f0f0f0)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                    <span style={{ fontSize: 12, fontWeight: 500 }}>{result.from}</span>
+                    {result.projectName && (
+                      <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 8, background: 'var(--accent-light, #F0EBFF)', color: 'var(--accent)' }}>
+                        {result.projectName}
+                      </span>
+                    )}
+                    <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 'auto' }}>
+                      {timeAgo(result.createdAt)}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {result.preview}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
