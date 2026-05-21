@@ -10,6 +10,7 @@ import { DarkModeToggle } from './dark-mode-toggle';
 import { Motto } from './motto';
 import { NewsTicker } from './news-ticker';
 import { HeaderNav } from './header-nav';
+import { PipYoutube } from './pip-youtube';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -198,6 +199,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </main>
       </div>
+
+      <PipYoutube />
 
       {process.env.TC_INTERNAL_KEY && (
         <Script
