@@ -51,31 +51,73 @@ pnpm install
 
 ### Environment Variables
 
-Create `packages/backend/.env`:
+Create `packages/backend/.env` (copy `.env.example` to start).
 
-```env
-# Required
-DATABASE_URL="postgresql://..."
-JWT_SECRET="your-random-secret"
+#### Required
 
-# AI features (optional — gracefully disabled if missing)
-ANTHROPIC_API_KEY="sk-ant-..."
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `prisma/schema.prisma`, `src/lib/db.ts` | PostgreSQL connection string |
+| `JWT_SECRET` | `src/lib/auth.ts` | Signs auth tokens (cookie-based sessions) |
 
-# Email notifications (optional)
-RESEND_API_KEY="re_..."
-RESEND_FROM="Your App <notifications@yourdomain.com>"
+#### App URL
 
-# File uploads (optional)
-S3_ACCESS_KEY="..."
-S3_SECRET_KEY="..."
-S3_BUCKET="twocents-screenshots"
-S3_ENDPOINT="https://..."
-S3_REGION="auto"
-S3_PUBLIC_URL="https://..."
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | Widget embed URLs, OAuth redirects, email links, client portal | Base URL of the deployed app. Fallback is `https://two-cents-xi.vercel.app`. **Must be set when deploying to a new host.** Referenced in: `src/lib/email.ts`, `src/app/dashboard/widgets/page.tsx`, `src/app/dashboard/page.tsx`, `src/app/onboarding/page.tsx`, `src/app/my/[key]/page.tsx`, and all OAuth callback routes. |
 
-# App URL (used in emails and portal links)
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
+#### AI Features
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | `src/lib/ai/categorize.ts`, `src/lib/ai/tag.ts`, `src/lib/ai/triage.ts`, `src/lib/ai/dedup.ts`, `src/lib/ai/changelog.ts`, `src/app/api/v1/builds/route.ts` | AI categorization, tagging, triage, dedup, changelog generation, action items. All AI features gracefully degrade if unset. |
+
+#### Email
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `RESEND_API_KEY` | `src/lib/email.ts` | Sends notification emails. Skipped if unset. |
+| `RESEND_FROM` | `src/lib/email.ts` | Sender address. Defaults to `Too Cents <team@toocents.co>`. |
+
+#### Gmail Integration
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | `src/app/api/v1/gmail/auth/route.ts`, `src/app/api/v1/gmail/callback/route.ts`, `src/app/api/cron/gmail-sync/route.ts` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | `src/app/api/v1/gmail/callback/route.ts`, `src/app/api/cron/gmail-sync/route.ts`, `src/app/api/v1/gmail/send/route.ts` | Google OAuth client secret |
+| `GMAIL_TOKEN_SECRET` | `src/lib/gmail/crypto.ts` | Encrypts stored Gmail refresh tokens |
+
+#### Outlook Integration
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `MICROSOFT_CLIENT_ID` | `src/app/api/v1/outlook/auth/route.ts`, `src/app/api/v1/outlook/callback/route.ts`, `src/app/api/v1/outlook/send/route.ts`, `src/app/api/cron/gmail-sync/route.ts` | Microsoft OAuth client ID |
+| `MICROSOFT_CLIENT_SECRET` | `src/app/api/v1/outlook/callback/route.ts`, `src/app/api/v1/outlook/send/route.ts`, `src/app/api/cron/gmail-sync/route.ts` | Microsoft OAuth client secret |
+
+#### Spotify Integration
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `SPOTIFY_CLIENT_ID` | `src/app/api/v1/spotify/auth/route.ts`, `src/app/api/v1/spotify/callback/route.ts`, `src/app/api/v1/spotify/token/route.ts` | Spotify OAuth client ID |
+| `SPOTIFY_CLIENT_SECRET` | `src/app/api/v1/spotify/callback/route.ts`, `src/app/api/v1/spotify/token/route.ts` | Spotify OAuth client secret |
+
+#### File Uploads (S3-compatible)
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `S3_ENDPOINT` | `src/lib/storage.ts` | S3-compatible endpoint (e.g. Cloudflare R2, MinIO) |
+| `S3_REGION` | `src/lib/storage.ts` | S3 region. Defaults to `auto`. |
+| `S3_ACCESS_KEY` | `src/lib/storage.ts` | S3 access key. Upload disabled if unset. |
+| `S3_SECRET_KEY` | `src/lib/storage.ts` | S3 secret key |
+| `S3_BUCKET` | `src/lib/storage.ts` | Bucket name. Defaults to `twocents-screenshots`. |
+| `S3_PUBLIC_URL` | `src/lib/storage.ts` | Public base URL for uploaded files |
+
+#### Internal / Cron
+
+| Variable | Where It's Used | Purpose |
+|---|---|---|
+| `TC_INTERNAL_KEY` | `src/app/dashboard/layout.tsx`, `src/app/dashboard/page.tsx`, `src/app/my/[key]/page.tsx` | Enables the dogfood feedback widget on the dashboard |
+| `CRON_SECRET` | `src/app/api/cron/gmail-sync/route.ts` | Auth token for the Gmail/Outlook sync cron job |
 
 ### Database Setup
 
@@ -161,14 +203,40 @@ const tc = new TwoCents('key', { batch: true });
 
 ## Deploying
 
-Deployed on Vercel from `packages/backend`:
+### Vercel
 
 ```bash
 cd packages/backend
 npx vercel --prod
 ```
 
-Set all environment variables in Vercel project settings. The widget is served as a static file from `public/v1/widget.js` — rebuild it with:
+Set all environment variables in Vercel project settings. Cron jobs are configured in `vercel.json`.
+
+### Railway / Non-Vercel
+
+1. Set **all env vars** from the tables above in the Railway dashboard
+2. Set `NEXT_PUBLIC_APP_URL` to your production URL
+3. Build & start commands:
+   ```
+   Build:  cd packages/backend && pnpm install && pnpm build
+   Start:  cd packages/backend && pnpm start
+   ```
+4. Set up an external cron (cron-job.org, Upstash QStash, or Railway cron service) to hit `/api/cron/gmail-sync` every 5 minutes with header `Authorization: Bearer <CRON_SECRET>`
+5. Update OAuth redirect URIs (Google, Microsoft, Spotify) if your domain changes
+
+### Cron Jobs
+
+Defined in `vercel.json` — only auto-scheduled on Vercel:
+
+| Schedule | Endpoint | Purpose |
+|---|---|---|
+| `*/5 * * * *` | `/api/cron/gmail-sync` | Syncs Gmail and Outlook inboxes |
+
+Outside Vercel, you must trigger this endpoint externally. It checks `CRON_SECRET` for auth.
+
+### Widget
+
+The widget is served as a static file from `public/v1/widget.js`. Rebuild it with:
 
 ```bash
 cd packages/widget
