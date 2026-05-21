@@ -1,5 +1,11 @@
 {
   "framework": "nextjs",
   "installCommand": "yarn install --no-lockfile",
-  "regions": ["pdx1"]
+  "regions": ["pdx1"],
+  "crons": [
+    {
+      "path": "/api/cron/gmail-sync",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }
