@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
 import { db } from '@/lib/db';
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from '@/lib/ai/client';
 import { logAnthropicCost } from '@/lib/cost-logger';
 
 export async function POST(req: NextRequest) {
@@ -32,13 +32,13 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (!process.env.MORPHEUS_API_KEY) {
+  const ai = await createAiClient();
+  if (!ai) {
     return NextResponse.json({ error: 'AI not configured' }, { status: 500 });
   }
 
-  const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-  const resp = await client.messages.create({
-    model: 'claude-haiku-4-5-20251001',
+  const resp = await ai.client.messages.create({
+    model: ai.model,
     max_tokens: 1500,
     messages: [{
       role: 'user',

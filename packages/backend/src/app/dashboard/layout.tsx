@@ -29,6 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   const projects = memberships.map((m) => m.project);
+  const isAdmin = memberships.some((m) => m.role === 'owner' || m.role === 'admin');
   const selectedProjectId = cookieStore.get('tc_project')?.value || projects[0]?.id || '';
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
@@ -181,6 +182,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             workingCount={workingCount}
             completedCount={completedCount}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}
+            isAdmin={isAdmin}
           />
         </Suspense>
         <main className="flex-1 overflow-y-auto p-6">

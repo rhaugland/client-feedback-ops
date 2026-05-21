@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from '@/lib/ai/client';
 import { getSession, getSessionOrApiKey } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { notifySubscribers, notifySupportReply, notifyShipped } from '@/lib/email';
@@ -134,12 +134,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const category = feedback.category || 'update';
     const responses = (feedback.responses as any) || {};
 
-    if (process.env.MORPHEUS_API_KEY && feedbackText && !responses.roadmap) {
+    const aiRoadmap = await createAiClient();
+    if (aiRoadmap && feedbackText && !responses.roadmap) {
       try {
-        const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
         const statusLabel = body.status === 'waiting' ? 'planned' : 'in progress';
-        const resp = await client.messages.create({
-          model: 'claude-haiku-4-5-20251001',
+        const resp = await aiRoadmap.client.messages.create({
+          model: aiRoadmap.model,
           max_tokens: 100,
           messages: [{
             role: 'user',
@@ -167,11 +167,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     // Generate AI changelog entry
     let changelogText = feedbackText;
-    if (process.env.MORPHEUS_API_KEY && feedbackText) {
+    const aiChangelog = await createAiClient();
+    if (aiChangelog && feedbackText) {
       try {
-        const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-        const resp = await client.messages.create({
-          model: 'claude-haiku-4-5-20251001',
+        const resp = await aiChangelog.client.messages.create({
+          model: aiChangelog.model,
           max_tokens: 150,
           messages: [{
             role: 'user',
