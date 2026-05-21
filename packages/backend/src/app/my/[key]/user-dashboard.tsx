@@ -53,7 +53,7 @@ function timeAgo(dateStr: string): string {
 
 export function UserDashboard({
   project,
-  accent,
+  accent: _accent,
   apiKey,
   email: initialEmail,
   userItems,
@@ -68,6 +68,7 @@ export function UserDashboard({
   boardItems: BoardItem[];
   watchedIds: string[];
 }) {
+  const accent = '#9B7ED8';
   const [email, setEmail] = useState(initialEmail);
   const [inputEmail, setInputEmail] = useState('');
   const [tab, setTab] = useState<'board' | 'mine'>('board');
@@ -96,6 +97,13 @@ export function UserDashboard({
     window.location.href = `/my/${apiKey}?email=${encodeURIComponent(inputEmail.trim())}`;
   }
 
+  const tabs: { key: string; label: string; count?: number }[] = [
+    { key: 'board', label: 'Project Board' },
+  ];
+  if (email) {
+    tabs.push({ key: 'mine', label: 'My Submissions', count: userItems.length });
+  }
+
   return (
     <>
       <style>{`
@@ -106,169 +114,153 @@ export function UserDashboard({
           color: #2D2A26;
           min-height: 100vh;
         }
-        .ud-container { max-width: 960px; margin: 0 auto; padding: 48px 24px; }
-        .ud-header { text-align: center; margin-bottom: 32px; }
-        .ud-header-logo { height: 36px; margin-bottom: 12px; }
-        .ud-header h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
-        .ud-header p { font-size: 14px; color: #8A8580; }
-        .ud-email-form {
-          display: flex; gap: 8px; max-width: 400px; margin: 0 auto;
-        }
-        .ud-email-input {
-          flex: 1; padding: 10px 14px; border: 1.5px solid #EDE9E4;
-          border-radius: 8px; font-size: 14px; font-family: inherit;
-          background: #fff; outline: none;
-        }
-        .ud-email-input:focus { border-color: ${accent}; }
-        .ud-email-btn {
-          padding: 10px 20px; background: ${accent}; color: #fff;
-          border: none; border-radius: 8px; font-size: 14px;
-          font-weight: 600; cursor: pointer; font-family: inherit;
-        }
-        .ud-email-btn:hover { opacity: 0.9; }
-        .ud-tabs {
-          display: flex; gap: 0; border-bottom: 2px solid #EDE9E4;
-          margin-bottom: 24px;
-        }
-        .ud-tab {
-          padding: 10px 20px; font-size: 14px; font-weight: 600;
-          cursor: pointer; border: none; background: none;
-          font-family: inherit; color: #8A8580;
-          border-bottom: 2px solid transparent;
-          margin-bottom: -2px; transition: all 0.15s;
-        }
-        .ud-tab.active { color: ${accent}; border-bottom-color: ${accent}; }
-        .ud-board {
-          display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
-        }
-        @media (max-width: 768px) {
-          .ud-board { grid-template-columns: 1fr; }
-        }
-        @media (min-width: 769px) and (max-width: 1024px) {
-          .ud-board { grid-template-columns: repeat(2, 1fr); }
-        }
-        .ud-col-header {
-          display: flex; align-items: center; gap: 8px;
-          padding: 8px 12px; border-radius: 8px; margin-bottom: 10px;
-        }
-        .ud-col-dot {
-          width: 9px; height: 9px; border-radius: 50%;
-        }
-        .ud-col-label { font-size: 13px; font-weight: 600; }
-        .ud-col-count {
-          margin-left: auto; font-size: 11px; font-weight: 700;
-          padding: 1px 7px; border-radius: 10px; color: #fff;
-        }
-        .ud-card {
-          background: #fff; border-radius: 10px; padding: 14px;
-          margin-bottom: 8px; border: 1px solid #EDE9E4;
-        }
-        .ud-card-text { font-size: 13px; line-height: 1.5; color: #3D3A36; margin-bottom: 8px; }
-        .ud-card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-        .ud-badge {
-          display: inline-flex; align-items: center; gap: 3px;
-          font-size: 10px; font-weight: 600; padding: 2px 7px;
-          border-radius: 10px;
-        }
-        .ud-time { font-size: 10px; color: #B0ACA7; }
-        .ud-votes { font-size: 10px; color: #8A8580; }
-        .ud-empty {
-          text-align: center; padding: 32px 16px;
-          background: #fff; border-radius: 10px; border: 1px solid #EDE9E4;
-        }
-        .ud-empty-icon { font-size: 28px; margin-bottom: 8px; }
-        .ud-empty h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-        .ud-empty p { font-size: 12px; color: #8A8580; }
-        .ud-footer {
-          text-align: center; margin-top: 40px; font-size: 12px; color: #B0ACA7;
-        }
-        .ud-footer a { color: ${accent}; text-decoration: none; }
-        .ud-mine-card {
-          background: #fff; border-radius: 10px; padding: 16px;
-          margin-bottom: 10px; border: 1px solid #EDE9E4;
-        }
-        .ud-stage-badge {
-          display: inline-flex; align-items: center; gap: 4px;
-          font-size: 10px; font-weight: 600; padding: 2px 8px;
-          border-radius: 10px;
-        }
-        .ud-watch-btn {
-          background: none; border: none; cursor: pointer; padding: 4px;
-          border-radius: 4px; display: flex; align-items: center; justify-content: center;
-          transition: all 0.15s;
-        }
-        .ud-watch-btn:hover { background: #F0F0F0; }
-        .ud-watch-btn.active svg { fill: ${accent}; stroke: ${accent}; }
+        a { color: ${accent}; text-decoration: none; }
+        a:hover { text-decoration: underline; }
       `}</style>
 
-      <div className="ud-container">
-        <div className="ud-header">
+      {/* Header bar */}
+      <header style={{
+        borderBottom: '1px solid #EDE9E4',
+        background: 'rgba(250, 248, 245, 0.85)',
+        backdropFilter: 'blur(8px)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+      }}>
+        <div style={{ maxWidth: 1000, margin: '0 auto', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 12 }}>
           {project.logoUrl && (
-            <img src={project.logoUrl} alt="" className="ud-header-logo" />
+            <img src={project.logoUrl} alt="" style={{ height: 28, borderRadius: 4 }} />
           )}
-          <h1>{project.name}</h1>
-          {!email ? (
-            <>
-              <p style={{ marginBottom: 16 }}>Enter your email to see your submissions</p>
-              <form className="ud-email-form" onSubmit={handleLookup}>
-                <input
-                  type="email"
-                  className="ud-email-input"
-                  placeholder="your@email.com"
-                  value={inputEmail}
-                  onChange={(e) => setInputEmail(e.target.value)}
-                  required
-                />
-                <button type="submit" className="ud-email-btn">
-                  Look up
-                </button>
-              </form>
-            </>
-          ) : (
-            <p>Your feedback dashboard</p>
+          <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em' }}>
+            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+            <span style={{ color: '#6B6560' }}>Cents</span>
+          </span>
+          <span style={{ fontSize: 12, color: '#B0ACA7', marginLeft: 4 }}>/</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: '#6B6560' }}>{project.name}</span>
+          {email && (
+            <span style={{ marginLeft: 'auto', fontSize: 12, color: '#8A8580' }}>
+              {email}
+            </span>
           )}
         </div>
+      </header>
 
-        {/* Tabs: Board + My Submissions (only if logged in) */}
-        <div className="ud-tabs">
-          <button
-            className={`ud-tab ${tab === 'board' ? 'active' : ''}`}
-            onClick={() => setTab('board')}
-          >
-            Project Board
-          </button>
-          {email && (
+      <div style={{ maxWidth: 1000, margin: '0 auto', padding: '32px 24px' }}>
+        {/* Email lookup (if not logged in) */}
+        {!email && (
+          <div style={{
+            background: '#fff',
+            borderRadius: 12,
+            border: '1px solid #EDE9E4',
+            padding: 32,
+            textAlign: 'center',
+            marginBottom: 32,
+          }}>
+            <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Track your feedback</h2>
+            <p style={{ fontSize: 13, color: '#8A8580', marginBottom: 20 }}>
+              Enter your email to see the status of your submissions
+            </p>
+            <form onSubmit={handleLookup} style={{ display: 'flex', gap: 8, maxWidth: 400, margin: '0 auto' }}>
+              <input
+                type="email"
+                placeholder="your@email.com"
+                value={inputEmail}
+                onChange={(e) => setInputEmail(e.target.value)}
+                required
+                style={{
+                  flex: 1, padding: '10px 14px', border: '1.5px solid #EDE9E4',
+                  borderRadius: 8, fontSize: 14, fontFamily: 'inherit',
+                  background: '#FAF8F5', outline: 'none',
+                }}
+                onFocus={(e) => e.currentTarget.style.borderColor = accent}
+                onBlur={(e) => e.currentTarget.style.borderColor = '#EDE9E4'}
+              />
+              <button type="submit" style={{
+                padding: '10px 20px', background: accent, color: '#fff',
+                border: 'none', borderRadius: 8, fontSize: 14,
+                fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+              }}>
+                Look up
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Tab bar */}
+        <div style={{
+          display: 'flex', gap: 0, borderBottom: '2px solid #EDE9E4', marginBottom: 24,
+        }}>
+          {tabs.map((t) => (
             <button
-              className={`ud-tab ${tab === 'mine' ? 'active' : ''}`}
-              onClick={() => setTab('mine')}
+              key={t.key}
+              onClick={() => setTab(t.key as typeof tab)}
+              style={{
+                padding: '10px 20px', fontSize: 13, fontWeight: 600,
+                cursor: 'pointer', border: 'none', background: 'none',
+                fontFamily: 'inherit',
+                color: tab === t.key ? accent : '#8A8580',
+                borderBottom: `2px solid ${tab === t.key ? accent : 'transparent'}`,
+                marginBottom: -2, transition: 'all 0.15s',
+              }}
             >
-              My Submissions ({userItems.length})
+              {t.label}
+              {t.count !== undefined && (
+                <span style={{
+                  marginLeft: 6, fontSize: 11, fontWeight: 700,
+                  padding: '1px 6px', borderRadius: 10,
+                  background: tab === t.key ? `${accent}18` : '#F0F0F0',
+                  color: tab === t.key ? accent : '#8A8580',
+                }}>
+                  {t.count}
+                </span>
+              )}
             </button>
-          )}
+          ))}
         </div>
 
         {/* Board tab */}
         {tab === 'board' && (
           <>
             {boardItems.length === 0 ? (
-              <div className="ud-empty">
-                <div className="ud-empty-icon">{'\u{1F4CB}'}</div>
-                <h3>Nothing on the board yet</h3>
-                <p>Items will appear here as the team reviews feedback.</p>
+              <div style={{
+                textAlign: 'center', padding: '48px 24px',
+                background: '#fff', borderRadius: 12, border: '1px solid #EDE9E4',
+              }}>
+                <div style={{ fontSize: 32, marginBottom: 12, opacity: 0.4 }}>{'\u{1F4CB}'}</div>
+                <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Nothing on the board yet</h3>
+                <p style={{ fontSize: 13, color: '#8A8580', maxWidth: 300, margin: '0 auto' }}>
+                  Items will appear here as the team reviews feedback.
+                </p>
               </div>
             ) : (
-              <div className="ud-board">
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: 16,
+              }}>
                 {STAGES.map((stage) => {
                   const items = boardItems.filter((i) => i.stage === stage.key);
                   return (
                     <div key={stage.key}>
-                      <div className="ud-col-header" style={{ background: stage.bg }}>
-                        <div className="ud-col-dot" style={{ background: stage.color }} />
-                        <span className="ud-col-label" style={{ color: stage.color }}>{stage.label}</span>
-                        <span className="ud-col-count" style={{ background: stage.color }}>{items.length}</span>
+                      {/* Column header */}
+                      <div style={{
+                        display: 'flex', alignItems: 'center', gap: 8,
+                        padding: '8px 12px', borderRadius: 8, marginBottom: 10,
+                        background: stage.bg,
+                      }}>
+                        <div style={{ width: 9, height: 9, borderRadius: '50%', background: stage.color }} />
+                        <span style={{ fontSize: 13, fontWeight: 600, color: stage.color }}>{stage.label}</span>
+                        <span style={{
+                          marginLeft: 'auto', fontSize: 11, fontWeight: 700,
+                          padding: '1px 7px', borderRadius: 10, background: stage.color, color: '#fff',
+                        }}>
+                          {items.length}
+                        </span>
                       </div>
+
+                      {/* Items */}
                       {items.length === 0 && (
-                        <p style={{ fontSize: 11, textAlign: 'center', color: '#B0ACA7', padding: '20px 0' }}>
+                        <p style={{ fontSize: 12, textAlign: 'center', color: '#B0ACA7', padding: '20px 0' }}>
                           No items
                         </p>
                       )}
@@ -276,25 +268,38 @@ export function UserDashboard({
                         const cat = categoryLabels[item.category || ''];
                         const isWatching = watchedIds.has(item.id);
                         return (
-                          <div key={item.id} className="ud-card" style={{ borderLeft: `3px solid ${stage.color}` }}>
-                            <div className="ud-card-text">
-                              {item.text.slice(0, 100)}{item.text.length > 100 ? '...' : ''}
-                            </div>
-                            <div className="ud-card-meta">
+                          <div key={item.id} style={{
+                            background: '#fff', borderRadius: 10, padding: 14,
+                            marginBottom: 8, border: '1px solid #EDE9E4',
+                            borderLeft: `3px solid ${stage.color}`,
+                          }}>
+                            <p style={{ fontSize: 13, lineHeight: 1.5, color: '#3D3A36', marginBottom: 8 }}>
+                              {item.text.slice(0, 120)}{item.text.length > 120 ? '...' : ''}
+                            </p>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                               {cat && (
-                                <span className="ud-badge" style={{ background: '#F0F0F0', color: '#666' }}>
+                                <span style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: 3,
+                                  fontSize: 10, fontWeight: 600, padding: '2px 7px',
+                                  borderRadius: 10, background: '#F0EBFF', color: '#7C3AED',
+                                }}>
                                   {cat.emoji} {cat.label}
                                 </span>
                               )}
                               {item.votes > 0 && (
-                                <span className="ud-votes">{'\u25B2'} {item.votes}</span>
+                                <span style={{ fontSize: 10, color: '#8A8580' }}>{'\u25B2'} {item.votes}</span>
                               )}
-                              <span className="ud-time" style={{ marginLeft: 'auto' }}>{timeAgo(item.createdAt)}</span>
+                              <span style={{ marginLeft: 'auto', fontSize: 10, color: '#B0ACA7' }}>
+                                {timeAgo(item.createdAt)}
+                              </span>
                               {email && (
                                 <button
-                                  className={`ud-watch-btn${isWatching ? ' active' : ''}`}
                                   onClick={() => toggleWatch(item.id)}
                                   title={isWatching ? 'Stop watching' : 'Watch for updates'}
+                                  style={{
+                                    background: 'none', border: 'none', cursor: 'pointer', padding: 4,
+                                    borderRadius: 4, display: 'flex', alignItems: 'center',
+                                  }}
                                 >
                                   <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
                                     <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
@@ -318,69 +323,104 @@ export function UserDashboard({
         {tab === 'mine' && email && (
           <>
             {userItems.length === 0 ? (
-              <div className="ud-empty">
-                <div className="ud-empty-icon">{'\u{1F4ED}'}</div>
-                <h3>No submissions found</h3>
-                <p>We didn&apos;t find any feedback linked to this email.</p>
+              <div style={{
+                textAlign: 'center', padding: '48px 24px',
+                background: '#fff', borderRadius: 12, border: '1px solid #EDE9E4',
+              }}>
+                <div style={{ fontSize: 32, marginBottom: 12, opacity: 0.4 }}>{'\u{1F4ED}'}</div>
+                <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>No submissions found</h3>
+                <p style={{ fontSize: 13, color: '#8A8580' }}>
+                  We didn&apos;t find any feedback linked to this email.
+                </p>
               </div>
             ) : (
-              userItems.map((item) => {
-                const cat = categoryLabels[item.category || ''];
-                const stageInfo = STAGES.find((s) => s.key === item.stage);
-                const isWatching = watchedIds.has(item.id);
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {userItems.map((item) => {
+                  const cat = categoryLabels[item.category || ''];
+                  const stageInfo = STAGES.find((s) => s.key === item.stage);
+                  const isWatching = watchedIds.has(item.id);
 
-                return (
-                  <div key={item.id} className="ud-mine-card">
-                    <div className="ud-card-text">{item.text}</div>
-                    {item.status === 'shipped' && item.changelogText && (
-                      <div style={{
-                        fontSize: 13, color: accent, padding: '8px 12px',
-                        background: `${accent}08`, borderRadius: 6, marginBottom: 8,
-                      }}>
-                        {'\u{1F680}'} {item.changelogText}
+                  return (
+                    <div key={item.id} style={{
+                      background: '#fff', borderRadius: 10, padding: 16,
+                      border: '1px solid #EDE9E4',
+                      borderLeft: stageInfo ? `3px solid ${stageInfo.color}` : '3px solid #EDE9E4',
+                    }}>
+                      <p style={{ fontSize: 13, lineHeight: 1.5, color: '#3D3A36', marginBottom: 8 }}>
+                        {item.text}
+                      </p>
+                      {item.status === 'shipped' && item.changelogText && (
+                        <div style={{
+                          fontSize: 13, color: accent, padding: '8px 12px',
+                          background: `${accent}08`, borderRadius: 6, marginBottom: 8,
+                        }}>
+                          {'\u{1F680}'} {item.changelogText}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        {stageInfo && (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 4,
+                            fontSize: 10, fontWeight: 600, padding: '2px 8px',
+                            borderRadius: 10, background: stageInfo.bg, color: stageInfo.color,
+                          }}>
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: stageInfo.color, display: 'inline-block' }} />
+                            {stageInfo.label}
+                          </span>
+                        )}
+                        {item.status === 'shipped' && (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3,
+                            fontSize: 10, fontWeight: 600, padding: '2px 7px',
+                            borderRadius: 10, background: '#DBEAFE', color: '#1D4ED8',
+                          }}>
+                            {'\u{1F680}'} Shipped
+                          </span>
+                        )}
+                        {cat && (
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 3,
+                            fontSize: 10, fontWeight: 600, padding: '2px 7px',
+                            borderRadius: 10, background: '#F0EBFF', color: '#7C3AED',
+                          }}>
+                            {cat.emoji} {cat.label}
+                          </span>
+                        )}
+                        {item.votes > 0 && (
+                          <span style={{ fontSize: 10, color: '#8A8580' }}>{'\u25B2'} {item.votes}</span>
+                        )}
+                        <span style={{ marginLeft: 'auto', fontSize: 10, color: '#B0ACA7' }}>
+                          {timeAgo(item.createdAt)}
+                        </span>
+                        <button
+                          onClick={() => toggleWatch(item.id)}
+                          title={isWatching ? 'Stop watching' : 'Watch for updates'}
+                          style={{
+                            background: 'none', border: 'none', cursor: 'pointer', padding: 4,
+                            borderRadius: 4, display: 'flex', alignItems: 'center',
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
+                            <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M6.5 13a1.5 1.5 0 003 0" strokeLinecap="round" />
+                          </svg>
+                        </button>
                       </div>
-                    )}
-                    <div className="ud-card-meta">
-                      {stageInfo && (
-                        <span className="ud-stage-badge" style={{ background: stageInfo.bg, color: stageInfo.color }}>
-                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: stageInfo.color, display: 'inline-block' }} />
-                          {stageInfo.label}
-                        </span>
-                      )}
-                      {item.status === 'shipped' && (
-                        <span className="ud-badge" style={{ background: '#DBEAFE', color: '#1D4ED8' }}>
-                          {'\u{1F680}'} Shipped
-                        </span>
-                      )}
-                      {cat && (
-                        <span className="ud-badge" style={{ background: '#F0F0F0', color: '#666' }}>
-                          {cat.emoji} {cat.label}
-                        </span>
-                      )}
-                      {item.votes > 0 && (
-                        <span className="ud-votes">{'\u25B2'} {item.votes}</span>
-                      )}
-                      <span className="ud-time" style={{ marginLeft: 'auto' }}>{timeAgo(item.createdAt)}</span>
-                      <button
-                        className={`ud-watch-btn${isWatching ? ' active' : ''}`}
-                        onClick={() => toggleWatch(item.id)}
-                        title={isWatching ? 'Stop watching' : 'Watch for updates'}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill={isWatching ? accent : 'none'} stroke={isWatching ? accent : '#8A8580'} strokeWidth="1.3">
-                          <path d="M8 1.5c-1.5 0-2.5 1-2.5 2.5v2.5c0 1.5-1 3-2.5 3.5h10c-1.5-.5-2.5-2-2.5-3.5V4c0-1.5-1-2.5-2.5-2.5z" strokeLinecap="round" strokeLinejoin="round" />
-                          <path d="M6.5 13a1.5 1.5 0 003 0" strokeLinecap="round" />
-                        </svg>
-                      </button>
                     </div>
-                  </div>
-                );
-              })
+                  );
+                })}
+              </div>
             )}
           </>
         )}
 
-        <div className="ud-footer">
-          Powered by <a href="https://two-cents-xi.vercel.app">Two Cents</a>
+        {/* Footer */}
+        <div style={{ textAlign: 'center', marginTop: 40, fontSize: 12, color: '#B0ACA7' }}>
+          Powered by{' '}
+          <a href="/" style={{ color: accent, textDecoration: 'none', fontWeight: 600 }}>
+            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+            <span style={{ color: '#6B6560' }}>Cents</span>
+          </a>
         </div>
       </div>
     </>
