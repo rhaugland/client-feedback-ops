@@ -77,8 +77,16 @@ export default function PollsPage() {
 
     setCreating(true);
     try {
-      const projectId = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('tc_project='))?.split('=')[1];
-      if (!projectId) { setCreateError('No project selected'); setCreating(false); return; }
+      let projectId = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('tc_project='))?.split('=')[1];
+      if (!projectId) {
+        // Fallback: fetch user's projects via members endpoint
+        const membersRes = await fetch('/api/v1/members');
+        const data = await membersRes.json();
+        if (data?.projects?.length > 0) {
+          projectId = data.projects[0].id;
+        }
+      }
+      if (!projectId) { setCreateError('No project found'); setCreating(false); return; }
 
       const res = await fetch('/api/v1/polls', {
         method: 'POST',
