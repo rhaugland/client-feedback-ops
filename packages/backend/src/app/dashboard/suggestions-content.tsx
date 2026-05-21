@@ -49,7 +49,7 @@ async function generateAISuggestions(
   type: 'feedback' | 'support',
   items: LinkedItem[],
 ): Promise<Suggestion[]> {
-  if (!process.env.ANTHROPIC_API_KEY || items.length < 2) return [];
+  if (!process.env.MORPHEUS_API_KEY || items.length < 2) return [];
 
   const indexed = items.map((fb, i) => {
     if (type === 'feedback') {
@@ -73,7 +73,7 @@ Reply in this exact JSON (no other text):
 [{"priority":"high","title":"8 words max","action":"specific next step, 20 words max","itemIndices":[0,2]}]`;
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1000,

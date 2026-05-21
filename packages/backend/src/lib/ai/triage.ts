@@ -14,10 +14,10 @@ const VALID_RISKS = ['low', 'high'] as const;
 export async function triageFeedback(text: string, type: string, projectId: string): Promise<TriageResult> {
   const defaults: TriageResult = { difficulty: 'medium', risk: 'high', agentCodeable: false, reasoning: 'AI classification unavailable' };
 
-  if (!process.env.ANTHROPIC_API_KEY) return defaults;
+  if (!process.env.MORPHEUS_API_KEY) return defaults;
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 300,

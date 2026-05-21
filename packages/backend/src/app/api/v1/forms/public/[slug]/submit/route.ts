@@ -132,7 +132,7 @@ async function processFormSubmissionAsync(
     let aiCategory: string | undefined;
     let tagNames: string[] = [];
 
-    if (process.env.ANTHROPIC_API_KEY) {
+    if (process.env.MORPHEUS_API_KEY) {
       aiCategory = await categorizeFeedback(text);
       await db.feedback.update({ where: { id: feedbackId }, data: { category: aiCategory || category } });
 

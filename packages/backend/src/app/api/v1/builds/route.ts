@@ -32,11 +32,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.MORPHEUS_API_KEY) {
     return NextResponse.json({ error: 'AI not configured' }, { status: 500 });
   }
 
-  const client = new Anthropic();
+  const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
   const resp = await client.messages.create({
     model: 'claude-haiku-4-5-20251001',
     max_tokens: 1500,

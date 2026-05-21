@@ -6,7 +6,7 @@
       "env": [
         "DATABASE_URL",
         "JWT_SECRET",
-        "ANTHROPIC_API_KEY",
+        "MORPHEUS_API_KEY",
         "RESEND_API_KEY",
         "TC_INTERNAL_KEY",
         "GOOGLE_CLIENT_ID",
