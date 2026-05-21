@@ -51,6 +51,7 @@ model Project {
   portalViews         PortalView[]
   activityLogs        ActivityLog[]
   polls               Poll[]
+  forms               Form[]
 }
 
 model ProjectMember {
@@ -371,6 +372,8 @@ model Poll {
   notifyAfterDays  Int?
   notifyAfterVotes Int?
   notifiedAt       DateTime?
+  logoUrl          String?
+  pollColors       Json?        // { accent: string, bg: string, text: string }
   createdAt        DateTime     @default(now())
   project          Project      @relation(fields: [projectId], references: [id])
   options       PollOption[]
@@ -403,4 +406,20 @@ model PollVote {
 
   @@index([pollId, voterIp])
   @@index([pollOptionId])
+}
+
+model Form {
+  id         String   @id @default(cuid())
+  projectId  String
+  name       String
+  type       String          // "contact" | "survey"
+  slug       String   @unique
+  fields     Json            // FormField[]
+  logoUrl    String?
+  formColors Json?           // { accent?: string, bg?: string, text?: string }
+  status     String   @default("active")  // "active" | "disabled"
+  createdAt  DateTime @default(now())
+  project    Project  @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, createdAt])
 }
