@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from '@/lib/ai/client';
 import { ActionItemsClient } from './action-items-client';
 
 interface LinkedItem {
@@ -54,9 +54,10 @@ Priority guide:
 - low = quick win, easy to do, nice quality-of-life boost`;
 
   try {
-    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+    const ai = await createAiClient();
+    if (!ai) return [];
+    const response = await ai.client.messages.create({
+      model: ai.model,
       max_tokens: 1200,
       messages: [{ role: 'user', content: prompt }],
     });

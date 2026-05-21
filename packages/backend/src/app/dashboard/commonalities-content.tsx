@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from '@/lib/ai/client';
 
 interface ProjectSummary {
   id: string;
@@ -75,9 +75,10 @@ Reply in this exact JSON (no other text):
 [{"type":"weakness","title":"8 words max","action":"specific next step the team should take, 20 words max","itemIndices":[0,3,5]}]`;
 
   try {
-    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+    const ai = await createAiClient();
+    if (!ai) return [];
+    const response = await ai.client.messages.create({
+      model: ai.model,
       max_tokens: 1500,
       messages: [{ role: 'user', content: prompt }],
     });

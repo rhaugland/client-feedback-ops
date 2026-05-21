@@ -14,6 +14,7 @@ interface SidebarProps {
   workingCount: number;
   completedCount: number;
   projects: SidebarProject[];
+  isAdmin?: boolean;
 }
 
 interface NavLink {
@@ -58,7 +59,7 @@ const insightsItems: NavLink[] = [
 ];
 
 
-export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, projects }: SidebarProps) {
+export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, projects, isAdmin }: SidebarProps) {
 
   const [counts, setCounts] = useState({
     inbox: initialInbox,
@@ -489,6 +490,14 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
           {(collapsed || insightsOpen) && (
             <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
               {insightsItems.map(renderLink)}
+              {isAdmin && bottomLink(
+                '/dashboard/ai-model', pathname === '/dashboard/ai-model',
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 2L3 5v6l5 3 5-3V5L8 2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
+                </svg>,
+                'AI Model',
+              )}
             </div>
           )}
         </div>
