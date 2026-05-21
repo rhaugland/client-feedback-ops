@@ -863,7 +863,7 @@ export function InboxContent({
             </div>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ...(hasEmail ? [['email', 'Email']] : []), ...(hasPortal ? [['portal', 'Portal']] : [])] as [string, string][]).map(([key, label]) => (
+            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ...(hasEmail ? [['email', 'Email']] : []), ...(hasPortal ? [['portal', 'Portal']] : [])] as [typeof filterType, string][]).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
