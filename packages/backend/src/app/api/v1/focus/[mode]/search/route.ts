@@ -15,7 +15,7 @@ function isValidMode(mode: string): mode is FocusMode {
   return VALID_MODES.includes(mode as FocusMode);
 }
 
-// GET — search feedback items matching mode type, optionally filtered by query
+// GET — list feedback items matching mode type, with inQueue flag
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ mode: string }> }
@@ -42,11 +42,11 @@ export async function GET(
   });
   const projectIds = memberships.map((m) => m.projectId);
 
-  // Get current queue items to exclude
+  // Get current queue items to mark which are already queued
   const focusQueue = await db.focusQueue.findUnique({
     where: { userId_mode: { userId, mode } },
   });
-  const currentItems = focusQueue ? (focusQueue.items as string[]) : [];
+  const queuedIds = new Set<string>(focusQueue ? (focusQueue.items as string[]) : []);
 
   const feedbackType = MODE_TO_TYPE[mode];
 
@@ -54,26 +54,29 @@ export async function GET(
     where: {
       projectId: { in: projectIds },
       type: feedbackType,
-      id: { notIn: currentItems },
       OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
-      ...(q
-        ? {
-            responses: {
-              path: ['primary'],
-              string_contains: q,
-            },
-          }
-        : {}),
     },
     orderBy: { createdAt: 'desc' },
-    take: 20,
+    take: 50,
     include: {
       project: { select: { name: true } },
       subscriptions: { select: { email: true, name: true }, take: 1 },
     },
   });
 
-  const items = results.map((fb) => ({
+  // Filter by search query in application code (more reliable than JSON path filtering)
+  const filtered = q
+    ? results.filter((fb) => {
+        const primary = typeof fb.responses === 'object' && fb.responses !== null
+          ? ((fb.responses as any).primary ?? '')
+          : '';
+        const from = fb.subscriptions[0]?.name || fb.subscriptions[0]?.email || '';
+        const searchable = `${primary} ${from} ${fb.project?.name ?? ''}`.toLowerCase();
+        return searchable.includes(q.toLowerCase());
+      })
+    : results;
+
+  const items = filtered.map((fb) => ({
     id: fb.id,
     projectName: fb.project?.name ?? null,
     preview: typeof fb.responses === 'object' && fb.responses !== null
@@ -81,6 +84,7 @@ export async function GET(
       : '',
     from: fb.subscriptions[0]?.name || fb.subscriptions[0]?.email || fb.project?.name || '',
     createdAt: fb.createdAt instanceof Date ? fb.createdAt.toISOString() : fb.createdAt,
+    inQueue: queuedIds.has(fb.id),
   }));
 
   return NextResponse.json({ items });

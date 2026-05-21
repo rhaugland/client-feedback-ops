@@ -34,6 +34,7 @@ interface SearchResult {
   preview: string;
   from: string;
   createdAt: string;
+  inQueue: boolean;
 }
 
 interface Props {
@@ -192,8 +193,8 @@ export function FocusContent({ mode, members }: Props) {
         setQueue(data.feedbacks ?? []);
         setCursor(data.queue?.cursor ?? cursor);
       }
-      // Remove from search results
-      setSearchResults((prev) => prev.filter((r) => r.id !== feedbackId));
+      // Mark as in queue in search results
+      setSearchResults((prev) => prev.map((r) => r.id === feedbackId ? { ...r, inQueue: true } : r));
     }
   }
 
@@ -935,38 +936,66 @@ export function FocusContent({ mode, members }: Props) {
                 </div>
               )}
               {searchResults.map((result) => (
-                <button
+                <div
                   key={result.id}
-                  onClick={() => handleAddToQueue(result.id)}
                   style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
                     padding: '10px 20px',
-                    border: 'none',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    color: 'inherit',
+                    gap: 12,
                     transition: 'background 0.1s',
+                    borderBottom: '1px solid var(--border)',
                   }}
                   onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f0f0f0)')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, fontWeight: 500 }}>{result.from}</span>
-                    {result.projectName && (
-                      <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 8, background: 'var(--accent-light, #F0EBFF)', color: 'var(--accent)' }}>
-                        {result.projectName}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                      <span style={{ fontSize: 12, fontWeight: 500 }}>{result.from}</span>
+                      {result.projectName && (
+                        <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 8, background: 'var(--accent-light, #F0EBFF)', color: 'var(--accent)' }}>
+                          {result.projectName}
+                        </span>
+                      )}
+                      <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 'auto' }}>
+                        {timeAgo(result.createdAt)}
                       </span>
-                    )}
-                    <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                      {timeAgo(result.createdAt)}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {result.preview}
+                    </div>
+                  </div>
+                  {result.inQueue ? (
+                    <span style={{ flexShrink: 0, fontSize: 16, color: 'var(--accent)', width: 32, textAlign: 'center' }} title="Already in queue">
+                      &#10003;
                     </span>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {result.preview}
-                  </div>
-                </button>
+                  ) : (
+                    <button
+                      onClick={() => handleAddToQueue(result.id)}
+                      title="Add to queue"
+                      style={{
+                        flexShrink: 0,
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        border: '1px solid var(--border)',
+                        background: 'transparent',
+                        cursor: 'pointer',
+                        fontSize: 18,
+                        lineHeight: 1,
+                        color: 'var(--accent)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'background 0.1s',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           </div>
