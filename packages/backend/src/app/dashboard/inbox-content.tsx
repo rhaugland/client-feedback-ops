@@ -84,12 +84,16 @@ export function InboxContent({
   members,
   myItems = [],
   userId,
+  hasEmail = false,
+  hasPortal = false,
 }: {
   projects: Project[];
   items: InboxItem[];
   members: MemberOption[];
   myItems?: MyItem[];
   userId?: string;
+  hasEmail?: boolean;
+  hasPortal?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<'all' | 'mine'>('all');
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
@@ -859,7 +863,7 @@ export function InboxContent({
             </div>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['email', 'Email'], ['portal', 'Portal']] as const).map(([key, label]) => (
+            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ...(hasEmail ? [['email', 'Email']] : []), ...(hasPortal ? [['portal', 'Portal']] : [])] as [string, string][]).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
