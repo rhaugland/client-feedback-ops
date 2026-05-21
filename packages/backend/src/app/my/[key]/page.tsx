@@ -111,6 +111,39 @@ export default async function MyDashboardPage({
     createdAt: item.createdAt.toISOString(),
   }));
 
+  // Fetch polls for this project
+  const polls = await db.poll.findMany({
+    where: { projectId: project.id },
+    include: {
+      options: {
+        orderBy: { order: 'asc' },
+        include: { _count: { select: { votes: true } } },
+      },
+      _count: { select: { votes: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const pollItems = polls.map((poll) => {
+    const isExpired = poll.expiresAt && new Date(poll.expiresAt) < new Date();
+    return {
+      id: poll.id,
+      question: poll.question,
+      slug: poll.slug,
+      status: (poll.status === 'closed' || isExpired) ? 'closed' as const : 'active' as const,
+      allowMultiple: poll.allowMultiple,
+      expiresAt: poll.expiresAt?.toISOString() || null,
+      totalVotes: poll._count.votes,
+      options: poll.options.map((o) => ({
+        id: o.id,
+        text: o.text,
+        order: o.order,
+        voteCount: o._count.votes,
+      })),
+      createdAt: poll.createdAt.toISOString(),
+    };
+  });
+
   const internalKey = process.env.TC_INTERNAL_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
 
@@ -132,6 +165,7 @@ export default async function MyDashboardPage({
           userItems={userItems}
           boardItems={boardItems}
           watchedIds={watchedIds}
+          polls={pollItems}
         />
         {internalKey && (
           <script
