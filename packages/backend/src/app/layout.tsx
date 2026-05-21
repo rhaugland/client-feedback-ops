@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: "Too Cents",
-  description: "Too Cents feedback platform",
+  title: "Two Cents",
+  description: "Two Cents feedback platform",
 };
 
 export default function RootLayout({

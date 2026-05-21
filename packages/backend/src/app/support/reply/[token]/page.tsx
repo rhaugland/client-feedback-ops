@@ -90,7 +90,7 @@ export default async function SupportReplyPage({
               className="text-xs font-medium px-2.5 py-1 rounded-full"
               style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
             >
-              Too Cents
+              Two Cents
             </span>
           </div>
         </div>
@@ -193,7 +193,7 @@ export default async function SupportReplyPage({
 
         {/* Footer */}
         <p className="text-xs text-center mt-8" style={{ color: 'var(--text-muted)' }}>
-          Powered by Too Cents &mdash; closed-loop feedback
+          Powered by Two Cents &mdash; closed-loop feedback
         </p>
       </div>
     </div>
