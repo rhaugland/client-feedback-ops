@@ -438,7 +438,7 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
           Pull items assigned to you, push status updates, and add notes — so nothing slips through the cracks
           regardless of where it originated.
         </p>
-        <div className="flex items-center gap-2 p-3 rounded-lg" style={{ background: '#F0EBFF' }}>
+        <div className="flex items-center gap-2 p-3 rounded-lg" style={{ background: 'var(--tag-bg)' }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <circle cx="8" cy="8" r="6.5" stroke="#9B7ED8" strokeWidth="1.3" />
             <path d="M8 5v3.5M8 10.5v.5" stroke="#9B7ED8" strokeWidth="1.3" strokeLinecap="round" />
@@ -666,7 +666,7 @@ x-api-key: YOUR_SECRET_KEY
             <div key={s.step} className="flex gap-3">
               <div
                 className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0"
-                style={{ background: '#F0EBFF', color: '#9B7ED8' }}
+                style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}
               >
                 {s.step}
               </div>

@@ -157,7 +157,7 @@ export function SentimentIndicator({
       {open && (
         <div
           className="absolute right-0 top-full mt-2 z-50 rounded-lg shadow-lg py-2 min-w-[280px]"
-          style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
         >
           {/* Overall trend */}
           <div className="px-3 pb-2 mb-2" style={{ borderBottom: '1px solid var(--border)' }}>

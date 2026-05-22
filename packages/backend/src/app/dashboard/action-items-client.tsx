@@ -30,7 +30,7 @@ interface ProjectData {
 
 const priorityStyles: Record<string, { bg: string; color: string; border: string; label: string }> = {
   high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High Impact' },
-  medium: { bg: '#FEF3E2', color: '#B8860B', border: '#B8860B', label: 'Medium Impact' },
+  medium: { bg: 'var(--badge-bg)', color: 'var(--badge-text)', border: '#B8860B', label: 'Medium Impact' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Quick Win' },
 };
 

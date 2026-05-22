@@ -23,19 +23,19 @@ interface Suggestion {
 
 const priorityStyles = {
   high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High' },
-  medium: { bg: '#FEF3E2', color: '#B8860B', border: '#B8860B', label: 'Medium' },
+  medium: { bg: 'var(--badge-bg)', color: 'var(--badge-text)', border: '#B8860B', label: 'Medium' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Low' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
   bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
-  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
+  ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
-  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+  question: { label: 'Question', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },
 };
 
 const statusLabels: Record<string, { label: string; bg: string; color: string }> = {
-  waiting: { label: 'Waiting', bg: '#FEF3E2', color: '#B8860B' },
+  waiting: { label: 'Waiting', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   in_dev: { label: 'In Dev', bg: '#E8F5F2', color: '#1A7F6D' },
   in_progress: { label: 'In Progress', bg: '#E0E7FF', color: '#4338CA' },
   resolved: { label: 'Resolved', bg: '#E8F5F2', color: '#1A7F6D' },

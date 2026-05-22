@@ -41,7 +41,7 @@ interface AlertConfig {
 }
 
 const typeLabels: Record<string, { label: string; color: string; bg: string }> = {
-  ai_inference: { label: 'AI Inference', color: '#7C3AED', bg: '#EDE9FE' },
+  ai_inference: { label: 'AI Inference', color: 'var(--tag-text)', bg: '#EDE9FE' },
   api: { label: '3rd Party API', color: '#0369A1', bg: '#E0F2FE' },
   hosting: { label: 'Hosting', color: '#6B8FBF', bg: '#F0F4F9' },
 };
@@ -240,7 +240,7 @@ export function CostsContent({
                 value={formProject}
                 onChange={(e) => setFormProject(e.target.value)}
                 className="w-full text-sm rounded-lg px-3 py-2"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -253,7 +253,7 @@ export function CostsContent({
                 value={formType}
                 onChange={(e) => setFormType(e.target.value)}
                 className="w-full text-sm rounded-lg px-3 py-2"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
               >
                 <option value="ai_inference">AI Inference</option>
                 <option value="api">3rd Party API</option>
@@ -267,7 +267,7 @@ export function CostsContent({
                 onChange={(e) => setFormProvider(e.target.value)}
                 placeholder="e.g. OpenAI, Vercel, Decodo"
                 className="w-full text-sm rounded-lg px-3 py-2"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
               />
             </div>
             <div>
@@ -277,7 +277,7 @@ export function CostsContent({
                 onChange={(e) => setFormEndpoint(e.target.value)}
                 placeholder="e.g. gpt-4o, /api/shorten"
                 className="w-full text-sm rounded-lg px-3 py-2"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
               />
             </div>
             <div>
@@ -289,7 +289,7 @@ export function CostsContent({
                 type="number"
                 step="0.0001"
                 className="w-full text-sm rounded-lg px-3 py-2"
-                style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
               />
             </div>
             <div>
@@ -301,14 +301,14 @@ export function CostsContent({
                   placeholder="1500"
                   type="number"
                   className="flex-1 text-sm rounded-lg px-3 py-2"
-                  style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                  style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
                 />
                 <input
                   value={formUnitLabel}
                   onChange={(e) => setFormUnitLabel(e.target.value)}
                   placeholder="tokens"
                   className="w-20 text-sm rounded-lg px-2 py-2"
-                  style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                  style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
                 />
               </div>
             </div>
@@ -406,7 +406,7 @@ export function CostsContent({
                       onChange={(e) => setAlertName(e.target.value)}
                       placeholder="e.g. OpenAI monthly limit"
                       className="w-full text-sm rounded-lg px-3 py-2"
-                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                      style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
                     />
                   </div>
                   <div>
@@ -415,7 +415,7 @@ export function CostsContent({
                       value={alertProject}
                       onChange={(e) => setAlertProject(e.target.value)}
                       className="w-full text-sm rounded-lg px-3 py-2"
-                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                      style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
                     >
                       {projects.map((p) => (
                         <option key={p.id} value={p.id}>{p.name}</option>
@@ -428,7 +428,7 @@ export function CostsContent({
                       value={alertScope}
                       onChange={(e) => setAlertScope(e.target.value as 'provider' | 'project' | 'entry')}
                       className="w-full text-sm rounded-lg px-3 py-2"
-                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                      style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
                     >
                       <option value="provider">Per Provider (30-day rolling)</option>
                       <option value="project">Per Project (30-day rolling)</option>
@@ -442,7 +442,7 @@ export function CostsContent({
                         value={alertProvider}
                         onChange={(e) => setAlertProvider(e.target.value)}
                         className="w-full text-sm rounded-lg px-3 py-2"
-                        style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+                        style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
                       >
                         <option value="">Select provider...</option>
                         {uniqueProviders.map((p) => (
@@ -460,7 +460,7 @@ export function CostsContent({
                       type="number"
                       step="0.01"
                       className="w-full text-sm rounded-lg px-3 py-2"
-                      style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', outline: 'none' }}
+                      style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', outline: 'none' }}
                     />
                   </div>
                 </div>
@@ -609,7 +609,7 @@ export function CostsContent({
           value={filterProject}
           onChange={(e) => setFilterProject(e.target.value)}
           className="text-[12px] rounded-lg px-2.5 py-1.5"
-          style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+          style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
         >
           <option value="all">All clients</option>
           {projects.map((p) => (
@@ -620,7 +620,7 @@ export function CostsContent({
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
           className="text-[12px] rounded-lg px-2.5 py-1.5"
-          style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+          style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
         >
           <option value="all">All types</option>
           <option value="ai_inference">AI Inference</option>
@@ -631,7 +631,7 @@ export function CostsContent({
           value={filterProvider}
           onChange={(e) => setFilterProvider(e.target.value)}
           className="text-[12px] rounded-lg px-2.5 py-1.5"
-          style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+          style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
         >
           <option value="all">All providers</option>
           {uniqueProviders.map((p) => (
@@ -867,7 +867,7 @@ function ReceiptSection({
             value={receiptProject}
             onChange={(e) => setReceiptProject(e.target.value)}
             className="text-[12px] rounded-lg px-2.5 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+            style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
@@ -880,7 +880,7 @@ function ReceiptSection({
             value={receiptMonth}
             onChange={(e) => setReceiptMonth(e.target.value)}
             className="text-[12px] rounded-lg px-2.5 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+            style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
           >
             {availableMonths.map((m) => {
               const [y, mo] = m.split('-').map(Number);
@@ -984,8 +984,8 @@ function ReceiptSection({
             <span className="text-[12px] font-medium">${markup.toFixed(2)}</span>
           </div>
           <div className="flex justify-between px-3 py-2.5 mt-1.5 rounded-lg" style={{ background: '#F3F0FA' }}>
-            <span className="text-[14px] font-bold" style={{ color: '#7C3AED' }}>Total Due</span>
-            <span className="text-[14px] font-bold" style={{ color: '#7C3AED' }}>${total.toFixed(2)}</span>
+            <span className="text-[14px] font-bold" style={{ color: 'var(--tag-text)' }}>Total Due</span>
+            <span className="text-[14px] font-bold" style={{ color: 'var(--tag-text)' }}>${total.toFixed(2)}</span>
           </div>
         </div>
       </div>

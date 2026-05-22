@@ -323,27 +323,27 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 <div>
                   <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Direct Link</label>
                   <div className="flex gap-2 mt-1">
-                    <input readOnly value={formUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                    <input readOnly value={formUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                     <button onClick={() => navigator.clipboard.writeText(formUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                   </div>
                 </div>
                 <div>
                   <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Embed Code</label>
                   <div className="flex gap-2 mt-1">
-                    <input readOnly value={`<iframe src="${formUrl}" width="100%" height="500" frameborder="0"></iframe>`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                    <input readOnly value={`<iframe src="${formUrl}" width="100%" height="500" frameborder="0"></iframe>`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                     <button onClick={() => navigator.clipboard.writeText(`<iframe src="${formUrl}" width="100%" height="500" frameborder="0"></iframe>`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                   </div>
                 </div>
                 <div>
                   <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Webhook URL (for existing forms)</label>
                   <div className="flex gap-2 mt-1">
-                    <input readOnly value={webhookUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                    <input readOnly value={webhookUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                     <button onClick={() => navigator.clipboard.writeText(webhookUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                   </div>
                   <p className="text-xs mt-2" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
                     POST any JSON to this URL. Auto-detects <code>name</code>, <code>email</code>, <code>message</code> fields. Example:
                   </p>
-                  <pre className="text-xs mt-1 px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.6 }}>
+                  <pre className="text-xs mt-1 px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.6 }}>
 {`curl -X POST ${webhookUrl} \\
   -H "Content-Type: application/json" \\
   -d '{"name":"Jane","email":"jane@co.com","message":"Hello!"}'`}
@@ -617,7 +617,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 <label className="text-xs font-semibold">Webhook URL</label>
                 <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Use this in Typeform, Jotform, Webflow, Framer, or any tool with webhook support.</p>
                 <div className="flex gap-2 mt-1">
-                  <input readOnly value={`${appUrl}/api/v1/forms/ingest/${connectResult.slug}`} className="text-xs flex-1 px-2 py-1.5 rounded" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }} />
+                  <input readOnly value={`${appUrl}/api/v1/forms/ingest/${connectResult.slug}`} className="text-xs flex-1 px-2 py-1.5 rounded" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }} />
                   <button onClick={() => navigator.clipboard.writeText(`${appUrl}/api/v1/forms/ingest/${connectResult.slug}`)} className="text-xs px-3 py-1.5 rounded" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                 </div>
               </div>
@@ -625,7 +625,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
               <div>
                 <label className="text-xs font-semibold">HTML Form Action</label>
                 <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Point your form&apos;s action attribute to this URL.</p>
-                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.8 }}>
+                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.8 }}>
 {`<form action="${appUrl}/api/v1/forms/ingest/${connectResult.slug}"
       method="POST">
   <input name="name" placeholder="Name" />
@@ -639,7 +639,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
               <div>
                 <label className="text-xs font-semibold">JavaScript / Fetch</label>
                 <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Add this to your existing form&apos;s submit handler.</p>
-                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.8 }}>
+                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.8 }}>
 {`fetch("${appUrl}/api/v1/forms/ingest/${connectResult.slug}", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -654,7 +654,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
 
               <div>
                 <label className="text-xs font-semibold">cURL</label>
-                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.8 }}>
+                <pre className="text-xs px-3 py-2 rounded-lg overflow-x-auto" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)', lineHeight: 1.8 }}>
 {`curl -X POST ${appUrl}/api/v1/forms/ingest/${connectResult.slug} \\
   -H "Content-Type: application/json" \\
   -d '{"name":"Jane","email":"jane@co.com","message":"Hello!"}'`}
@@ -662,7 +662,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
               </div>
 
               <p className="text-xs" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                We auto-detect <code style={{ fontSize: '11px', background: 'var(--bg-secondary, #f5f5f5)', padding: '1px 4px', borderRadius: '3px' }}>name</code>, <code style={{ fontSize: '11px', background: 'var(--bg-secondary, #f5f5f5)', padding: '1px 4px', borderRadius: '3px' }}>email</code>, and <code style={{ fontSize: '11px', background: 'var(--bg-secondary, #f5f5f5)', padding: '1px 4px', borderRadius: '3px' }}>message</code> fields. Any other fields in your payload are captured too.
+                We auto-detect <code style={{ fontSize: '11px', background: 'var(--bg-secondary)', padding: '1px 4px', borderRadius: '3px' }}>name</code>, <code style={{ fontSize: '11px', background: 'var(--bg-secondary)', padding: '1px 4px', borderRadius: '3px' }}>email</code>, and <code style={{ fontSize: '11px', background: 'var(--bg-secondary)', padding: '1px 4px', borderRadius: '3px' }}>message</code> fields. Any other fields in your payload are captured too.
               </p>
 
               <button

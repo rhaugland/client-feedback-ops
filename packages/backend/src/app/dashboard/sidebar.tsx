@@ -185,9 +185,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? item.label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? '#7C3AED' : 'var(--text-muted)',
-          background: isActive ? '#F0EBFF' : 'transparent',
-          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
+          background: isActive ? 'var(--tag-bg)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -206,9 +206,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? '#7C3AED' : 'var(--text-muted)',
-          background: isActive ? '#F0EBFF' : 'transparent',
-          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
+          background: isActive ? 'var(--tag-bg)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -255,9 +255,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? '#7C3AED' : 'var(--text-muted)',
-          background: isActive ? '#F0EBFF' : 'transparent',
-          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
+          background: isActive ? 'var(--tag-bg)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -305,7 +305,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
             className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
             style={{
               color: currentTab === 'inbox' ? '#7C3AED' : 'var(--text-muted)',
-              background: currentTab === 'inbox' ? '#F0EBFF' : 'transparent',
+              background: currentTab === 'inbox' ? 'var(--tag-bg)' : 'transparent',
               borderLeft: currentTab === 'inbox' ? '3px solid #7C3AED' : '3px solid transparent',
               justifyContent: collapsed ? 'center' : undefined,
             }}
@@ -347,7 +347,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               </button>
               {projectsDropdownOpen && (
                 <div className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[160px]"
-                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}>
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
                   {localProjects.map((p) => {
                     const isOn = selectedProjectIds.has(p.id);
                     return (
@@ -366,7 +366,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                             <button
                               onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null); }}
                               className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-                              style={{ background: '#f3f3f3', border: '1px solid #d0d0d0', cursor: 'pointer' }}
+                              style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', cursor: 'pointer' }}
                             >
                               No
                             </button>

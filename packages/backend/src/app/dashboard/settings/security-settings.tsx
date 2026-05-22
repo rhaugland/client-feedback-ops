@@ -89,7 +89,7 @@ export function SecretKeySection({ projectId, hasSecret }: { projectId: string; 
       {revealed && (
         <div
           className="flex items-center gap-2 mt-2 px-3 py-2 rounded-lg text-xs"
-          style={{ background: '#FEF3E2', color: '#B8860B' }}
+          style={{ background: 'var(--badge-bg)', color: 'var(--badge-text)' }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
             <path d="M8 1.5L1 14h14L8 1.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -229,7 +229,7 @@ export function AllowedOriginsSection({
       {origins.length === 0 && (
         <div
           className="flex items-center gap-2 mt-3 px-3 py-2 rounded-lg text-xs"
-          style={{ background: '#FEF3E2', color: '#B8860B' }}
+          style={{ background: 'var(--badge-bg)', color: 'var(--badge-text)' }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
             <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.5" />

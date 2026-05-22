@@ -234,7 +234,7 @@ export function ActivityContent({
             value={filterUser}
             onChange={(e) => setFilterUser(e.target.value)}
             className="text-[12px] rounded-lg px-2.5 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}
+            style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
           >
             <option value="all">All members</option>
             {users.map((u) => (
@@ -409,7 +409,7 @@ export function ActivityContent({
                             </span>
                           )}
                           {item.owner && (
-                            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full flex items-center gap-1" style={{ background: '#EDE9FE', color: '#7C3AED' }}>
+                            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full flex items-center gap-1" style={{ background: '#EDE9FE', color: 'var(--tag-text)' }}>
                               <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
                                 <circle cx="4" cy="3" r="1.5" stroke="currentColor" strokeWidth="0.8" />
                                 <path d="M1.5 7.5c0-1.4 1.1-2.5 2.5-2.5s2.5 1.1 2.5 2.5" stroke="currentColor" strokeWidth="0.8" strokeLinecap="round" />

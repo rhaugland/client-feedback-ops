@@ -320,7 +320,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
                 {data.resolvedSupport} resolved
               </span>
               {data.avgResponseHours > 0 && (
-                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#FEF3E2', color: '#B8860B' }}>
+                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--badge-bg)', color: 'var(--badge-text)' }}>
                   ~{data.avgResponseHours < 1 ? '<1' : data.avgResponseHours}h avg reply
                 </span>
               )}

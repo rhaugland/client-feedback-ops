@@ -141,7 +141,7 @@ export function ClientPortalContent({
                       <span
                         className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
                         style={{
-                          background: item.type === 'feedback' ? '#F0EBFF' : '#F0F4F9',
+                          background: item.type === 'feedback' ? 'var(--tag-bg)' : '#F0F4F9',
                           color: item.type === 'feedback' ? '#7C3AED' : '#92400E',
                         }}
                       >
@@ -150,7 +150,7 @@ export function ClientPortalContent({
                       {item.category && (
                         <span
                           className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                          style={{ background: '#F0EBFF', color: '#7C3AED' }}
+                          style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}
                         >
                           {item.category}
                         </span>
