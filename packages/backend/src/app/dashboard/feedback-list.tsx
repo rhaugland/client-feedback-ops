@@ -65,7 +65,7 @@ const feedbackStatusOptions = [
 ];
 
 const feedbackStatusColors: Record<string, { bg: string; color: string }> = {
-  waiting: { bg: '#FEF3E2', color: '#B8860B' },
+  waiting: { bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   in_dev: { bg: '#E8F5F2', color: '#1A7F6D' },
   shipped: { bg: '#DBEAFE', color: '#1D4ED8' },
   delete: { bg: '#FAEDEB', color: '#C07A6E' },
@@ -85,8 +85,8 @@ const supportStatusColors: Record<string, { bg: string; color: string }> = {
 
 const categoryStyles: Record<string, { label: string; bg: string; color: string }> = {
   bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
-  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
-  feature_request: { label: 'Feature Request', bg: '#F0EBFF', color: '#7C3AED' },
+  ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
+  feature_request: { label: 'Feature Request', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },
   question: { label: 'Question', bg: '#EDE9FE', color: '#6D28D9' },
 };
 
@@ -468,7 +468,7 @@ export function FeedbackList({ initialFeedback, type = 'feedback', members = [] 
                           <div key={c.id} className="flex gap-2.5">
                             <div
                               className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0"
-                              style={{ background: '#FEF3E2', color: '#B8860B' }}
+                              style={{ background: 'var(--badge-bg)', color: 'var(--badge-text)' }}
                             >
                               {c.author.charAt(0).toUpperCase()}
                             </div>
@@ -580,7 +580,7 @@ function OwnerPill({ id, owner, onChange, members }: { id: string; owner: string
               zIndex: 50,
               marginTop: 4,
               minWidth: 160,
-              background: 'var(--card-bg, #fff)',
+              background: 'var(--bg-card)',
               border: '1px solid var(--border)',
               borderRadius: 8,
               boxShadow: '0 4px 16px rgba(0,0,0,0.08)',

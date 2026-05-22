@@ -827,14 +827,14 @@ export function InboxContent({
                 {/* Card content */}
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                       {item.projectName}
                     </span>
                     <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#F0F4F9' : item.type === 'fanmail' ? '#F5F0FA' : item.type === 'email' ? '#EBF3FB' : '#F3F4F6', color: item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : '#6B7280' }}>
                       {item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : item.type === 'email' ? 'Email' : 'Feedback'}
                     </span>
                     {item.category && item.type === 'feedback' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                         {item.category}
                       </span>
                     )}
@@ -1070,7 +1070,7 @@ export function InboxContent({
       )}
     </div>
       ) : (
-    <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}>
+    <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
       {/* Left: message list */}
       <div style={{ width: 380, flexShrink: 0, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
         {/* Filters bar */}
@@ -1222,7 +1222,7 @@ export function InboxContent({
                           style={{
                             width: 14,
                             height: 14,
-                            background: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--bg-card, #fff)',
+                            background: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--bg-card)',
                             borderColor: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--border)',
                           }}
                         >
@@ -1239,7 +1239,7 @@ export function InboxContent({
                             style={{
                               width: 14,
                               height: 14,
-                              background: 'var(--bg-card, #fff)',
+                              background: 'var(--bg-card)',
                               borderColor: 'var(--border)',
                             }}
                           />
@@ -1273,7 +1273,7 @@ export function InboxContent({
                       {item.type === 'feedback' && item.category && (
                         <span
                           className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: '#F0EBFF', color: '#7C3AED' }}
+                          style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}
                         >
                           {item.category}
                         </span>
@@ -1348,7 +1348,7 @@ export function InboxContent({
                           {item.aiAgentCodeable && (
                             <span
                               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
-                              style={{ background: '#F0EBFF', color: '#9B7ED8' }}
+                              style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}
                             >
                               AGENT OK
                             </span>
@@ -1367,7 +1367,7 @@ export function InboxContent({
                       ) : stageMenuId === item.id ? (
                         <div
                           className="flex flex-col gap-1 p-2 rounded-lg shadow-lg"
-                          style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
+                          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {([
@@ -1529,7 +1529,7 @@ export function InboxContent({
                     </span>
                   )}
                   {selected.aiAgentCodeable && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#9B7ED8' }}>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}>
                       AGENT OK
                     </span>
                   )}
@@ -1575,7 +1575,7 @@ export function InboxContent({
                 )}
                 <div
                   className="text-sm leading-relaxed rounded-xl px-4 py-3"
-                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap' }}
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap' }}
                 >
                   {selected.responses.primary}
                 </div>
@@ -1693,7 +1693,7 @@ export function InboxContent({
                       style={{
                         padding: '10px 12px',
                         border: '1px solid var(--border)',
-                        background: 'var(--bg-card, #fff)',
+                        background: 'var(--bg-card)',
                         outline: 'none',
                         fontFamily: 'inherit',
                       }}
@@ -1773,7 +1773,7 @@ export function InboxContent({
                       style={{
                         border: '1px solid var(--border)',
                         padding: '6px 8px',
-                        background: 'var(--bg-card, #fff)',
+                        background: 'var(--bg-card)',
                         color: 'var(--text)',
                         cursor: 'pointer',
                         opacity: assigningId === selected.id ? 0.5 : 1,

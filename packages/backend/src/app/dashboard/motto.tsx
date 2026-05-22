@@ -125,7 +125,7 @@ export function Motto() {
           <div
             className="absolute left-0 top-full mt-1 z-[100] rounded-lg shadow-lg py-1 overflow-y-auto"
             style={{
-              background: 'var(--bg-card, #fff)',
+              background: 'var(--bg-card)',
               border: '1px solid var(--border)',
               width: 280,
               maxHeight: 240,
@@ -143,7 +143,7 @@ export function Motto() {
                   color: 'var(--text)',
                   fontStyle: 'italic',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
               >
                 &ldquo;{s}&rdquo;

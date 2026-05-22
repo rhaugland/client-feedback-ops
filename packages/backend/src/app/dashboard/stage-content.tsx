@@ -182,14 +182,14 @@ export function StageContent({
                 {/* Card content */}
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                       {item.projectName}
                     </span>
                     <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'alert' ? '#FAEDEB' : item.type === 'support' ? '#F0F4F9' : '#F3F4F6', color: item.type === 'alert' ? '#C07A6E' : item.type === 'support' ? '#6B8FBF' : '#6B7280' }}>
                       {item.type === 'alert' ? 'Cost Alert' : item.type === 'support' ? 'Support' : 'Feedback'}
                     </span>
                     {item.category && item.type === 'feedback' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                         {item.category}
                       </span>
                     )}

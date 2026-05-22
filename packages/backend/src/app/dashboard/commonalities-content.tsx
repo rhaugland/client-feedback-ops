@@ -37,9 +37,9 @@ const insightStyles = {
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
   bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
-  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
+  ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   feature_request: { label: 'Feature', bg: '#E0E7FF', color: '#4338CA' },
-  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+  question: { label: 'Question', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },
 };
 
 async function generateCrossProjectInsights(
@@ -440,7 +440,7 @@ function LinkedItemCard({ item }: { item: FeedbackItem }) {
             </span>
           )}
           {item.supportCategory && (
-            <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED', fontSize: 10 }}>
+            <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)', fontSize: 10 }}>
               {item.supportCategory}
             </span>
           )}

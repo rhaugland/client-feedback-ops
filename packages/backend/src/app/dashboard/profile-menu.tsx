@@ -92,7 +92,7 @@ export function ProfileMenu() {
         className="flex items-center justify-center rounded-lg transition-all"
         style={{
           color: open ? '#9B7ED8' : 'var(--text-muted)',
-          background: open ? '#F0EBFF' : 'none',
+          background: open ? 'var(--tag-bg)' : 'none',
           border: 'none',
           cursor: 'pointer',
           padding: 6,
@@ -115,7 +115,7 @@ export function ProfileMenu() {
             right: 0,
             marginTop: 8,
             width: 320,
-            background: 'var(--bg-card, #fff)',
+            background: 'var(--bg-card)',
             borderRadius: 12,
             border: '1px solid var(--border)',
             boxShadow: 'var(--shadow-lg)',

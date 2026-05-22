@@ -16,7 +16,7 @@ interface Project {
 }
 
 const BRAND_PURPLE = '#9B7ED8';
-const BRAND_PURPLE_LIGHT = '#F0EBFF';
+const BRAND_PURPLE_LIGHT = 'var(--tag-bg)';
 const BRAND_PURPLE_DARK = '#7C5CBF';
 
 const roleBadges: Record<string, { label: string; bg: string; color: string }> = {

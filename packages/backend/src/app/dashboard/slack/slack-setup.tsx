@@ -69,19 +69,19 @@ export function SlackSetup({ projects }: { projects: SlackProject[] }) {
         <h3 className="text-sm font-semibold mb-3" style={{ fontFamily: 'var(--font-heading)' }}>How to set up</h3>
         <ol className="flex flex-col gap-2.5 text-[13px]" style={{ color: 'var(--text-muted)' }}>
           <li className="flex gap-2.5">
-            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: '#F0EBFF', color: '#7C3AED' }}>1</span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>1</span>
             <span>Go to your Slack workspace &rarr; <strong>Apps</strong> &rarr; search <strong>Incoming Webhooks</strong> and add it</span>
           </li>
           <li className="flex gap-2.5">
-            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: '#F0EBFF', color: '#7C3AED' }}>2</span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>2</span>
             <span>Choose the channel where you want Two Cents notifications</span>
           </li>
           <li className="flex gap-2.5">
-            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: '#F0EBFF', color: '#7C3AED' }}>3</span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>3</span>
             <span>Copy the webhook URL (starts with <code style={{ background: 'var(--bg)', padding: '1px 4px', borderRadius: 4, fontSize: 11 }}>https://hooks.slack.com/...</code>)</span>
           </li>
           <li className="flex gap-2.5">
-            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: '#F0EBFF', color: '#7C3AED' }}>4</span>
+            <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>4</span>
             <span>Paste it below for your project and hit <strong>Save</strong></span>
           </li>
         </ol>

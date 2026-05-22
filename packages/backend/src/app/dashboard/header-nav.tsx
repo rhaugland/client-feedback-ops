@@ -38,8 +38,8 @@ function NavButton({ label, open, onClick }: { label: string; open: boolean; onC
       onClick={onClick}
       className="flex items-center gap-1 rounded-lg text-[13px] font-medium transition-all"
       style={{
-        background: open ? '#F0EBFF' : 'transparent',
-        color: open ? '#7C3AED' : 'var(--text-muted)',
+        background: open ? 'var(--tag-bg)' : 'transparent',
+        color: open ? 'var(--tag-text)' : 'var(--text-muted)',
         border: 'none',
         cursor: 'pointer',
         padding: '6px 12px',
@@ -84,7 +84,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         {notifications.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 380, background: 'var(--bg-card, #fff)', border: '1px solid var(--border)', maxHeight: 480, display: 'flex', flexDirection: 'column' }}
+            style={{ width: 380, background: 'var(--bg-card)', border: '1px solid var(--border)', maxHeight: 480, display: 'flex', flexDirection: 'column' }}
           >
             {/* Filter tabs */}
             <div className="flex items-center gap-1 px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -94,8 +94,8 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
                   onClick={() => setNotifFilter(f)}
                   className="text-[12px] font-medium px-3 py-1.5 rounded-full transition-all"
                   style={{
-                    background: notifFilter === f ? '#F0EBFF' : 'transparent',
-                    color: notifFilter === f ? '#7C3AED' : 'var(--text-muted)',
+                    background: notifFilter === f ? 'var(--tag-bg)' : 'transparent',
+                    color: notifFilter === f ? 'var(--tag-text)' : 'var(--text-muted)',
                     border: 'none',
                     cursor: 'pointer',
                   }}
@@ -141,13 +141,13 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         {manage.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 180, background: 'var(--bg-card, #fff)', border: '1px solid var(--border)' }}
+            style={{ width: 180, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
           >
             <a
               href="/dashboard/members"
               className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
               style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -169,7 +169,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         {lockIn.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 220, background: 'var(--bg-card, #fff)', border: '1px solid var(--border)' }}
+            style={{ width: 220, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
           >
             {/* Music */}
             <div style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
@@ -204,21 +204,21 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
                 <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Focus</span>
               </div>
               <a href="/dashboard/focus/email" className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium no-underline transition-all" style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" /></svg>
                 Email Triage
               </a>
               <a href="/dashboard/focus/feedback" className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium no-underline transition-all" style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v8H5l-3 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>
                 Feedback
               </a>
               <a href="/dashboard/focus/support" className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium no-underline transition-all" style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M6 6.5c0-1 .7-1.5 2-1.5s2 .5 2 1.5-.7 1.2-2 1.5v1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /><circle cx="8" cy="11.5" r="0.6" fill="currentColor" /></svg>
@@ -295,7 +295,7 @@ function ProfileMenuItem({ onClose }: { onClose: () => void }) {
       href="/dashboard?tab=profile"
       className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
       style={{ color: 'var(--text)' }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
+      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
       onClick={onClose}
     >
