@@ -116,8 +116,8 @@ export function SlackSetup({ projects }: { projects: SlackProject[] }) {
               <span
                 className="text-[10px] font-medium px-2 py-0.5 rounded-full"
                 style={{
-                  background: isConnected ? '#DCFCE7' : '#F3F4F6',
-                  color: isConnected ? '#166534' : '#6B7280',
+                  background: isConnected ? '#DCFCE7' : 'var(--pill-gray-bg)',
+                  color: isConnected ? '#166534' : 'var(--pill-gray-text)',
                 }}
               >
                 {isConnected ? 'Connected' : 'Not connected'}

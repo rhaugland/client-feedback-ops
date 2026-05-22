@@ -27,7 +27,7 @@ export default async function SlackPage() {
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          <span style={{ color: '#9B7ED8' }}>Slack</span>{' '}
+          <span style={{ color: 'var(--accent)' }}>Slack</span>{' '}
           <span style={{ color: '#6B6560' }}>Integration</span>
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>

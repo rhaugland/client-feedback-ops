@@ -692,7 +692,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                     <div className="flex items-center gap-2 mt-1">
                       <input
                         type="color"
-                        value={pollAccent || '#9B7ED8'}
+                        value={pollAccent || 'var(--accent)'}
                         onChange={(e) => setPollAccent(e.target.value)}
                         style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }}
                       />
@@ -747,7 +747,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
               {!logoPreview && !pollAccent && (
                 <button
                   type="button"
-                  onClick={() => { setPollAccent('#9B7ED8'); setPollBg('#faf9f6'); setPollText('#1a1a1a'); }}
+                  onClick={() => { setPollAccent('var(--accent)'); setPollBg('#faf9f6'); setPollText('#1a1a1a'); }}
                   className="text-xs mt-2"
                   style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >

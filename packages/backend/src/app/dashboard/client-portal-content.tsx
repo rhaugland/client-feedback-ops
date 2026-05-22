@@ -24,9 +24,9 @@ interface StagedItem {
 }
 
 const STAGES = [
-  { key: 'working', label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+  { key: 'working', label: 'Working', color: 'var(--accent)', bg: '#F3F0FA' },
   { key: 'pondering', label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
-  { key: 'completed', label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
+  { key: 'completed', label: 'Completed', color: 'var(--pill-green-text)', bg: 'var(--pill-green-bg)' },
 ] as const;
 
 function timeAgo(dateStr: string): string {
@@ -141,8 +141,8 @@ export function ClientPortalContent({
                       <span
                         className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
                         style={{
-                          background: item.type === 'feedback' ? 'var(--tag-bg)' : '#F0F4F9',
-                          color: item.type === 'feedback' ? '#7C3AED' : '#92400E',
+                          background: item.type === 'feedback' ? 'var(--tag-bg)' : 'var(--pill-blue-bg)',
+                          color: item.type === 'feedback' ? 'var(--tag-text)' : '#92400E',
                         }}
                       >
                         {item.type}

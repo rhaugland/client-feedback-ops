@@ -31,12 +31,12 @@ const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}',
 
 const insightStyles = {
   strength: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', icon: '\u{1F4AA}', label: 'Strength' },
-  weakness: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', icon: '\u26A0\uFE0F', label: 'Weakness' },
+  weakness: { bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)', border: 'var(--pill-red-text)', icon: '\u26A0\uFE0F', label: 'Weakness' },
   opportunity: { bg: '#E0E7FF', color: '#4338CA', border: '#4338CA', icon: '\u{1F4A1}', label: 'Opportunity' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
+  bug: { label: 'Bug', bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' },
   ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   feature_request: { label: 'Feature', bg: '#E0E7FF', color: '#4338CA' },
   question: { label: 'Question', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },

@@ -442,9 +442,9 @@ export function InboxContent({
     : [];
 
   const STAGES = [
-    { key: 'working' as const, label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+    { key: 'working' as const, label: 'Working', color: 'var(--accent)', bg: '#F3F0FA' },
     { key: 'pondering' as const, label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
-    { key: 'completed' as const, label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
+    { key: 'completed' as const, label: 'Completed', color: 'var(--pill-green-text)', bg: 'var(--pill-green-bg)' },
   ] as const;
 
   // Track local stage changes for mine items
@@ -684,7 +684,7 @@ export function InboxContent({
           <div className="mb-4">
             <div className="flex items-center gap-2 mb-2">
               <span style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-heading)' }}>
-                <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+                <span style={{ color: 'var(--accent)' }}>Two</span>{' '}
                 <span style={{ color: '#6B6560' }}>Cents</span>
               </span>
               <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -703,15 +703,15 @@ export function InboxContent({
                       className="text-left rounded-xl transition-all"
                       style={{
                         padding: '14px 16px',
-                        background: 'var(--card-bg, #fff)',
+                        background: 'var(--bg-card)',
                         border: '1px solid var(--border)',
-                        borderTop: `3px solid ${idx === 0 ? '#9B7ED8' : idx === 1 ? '#D4956B' : '#6B9E7D'}`,
+                        borderTop: `3px solid ${idx === 0 ? 'var(--accent)' : idx === 1 ? '#D4956B' : 'var(--pill-green-text)'}`,
                         cursor: 'pointer',
                       }}
                     >
                       <div className="flex items-center gap-1.5 mb-1.5">
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                          style={{ background: '#9B7ED812', color: '#9B7ED8' }}>
+                          style={{ background: '#9B7ED812', color: 'var(--accent)' }}>
                           #{idx + 1}
                         </span>
                         {item.aiDifficulty && (
@@ -746,7 +746,7 @@ export function InboxContent({
               </div>
             ) : (
               <div className="rounded-xl text-center py-4" style={{
-                background: 'var(--card-bg, #fff)',
+                background: 'var(--bg-card)',
                 border: '1px dashed var(--border)',
               }}>
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -814,7 +814,7 @@ export function InboxContent({
             const comments = myLocalComments[item.id] || item.comments;
             const internalComments = comments.filter((c) => !c.visibleToSubmitter);
             const commentCount = internalComments.length;
-            const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : 'var(--accent)';
+            const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
             const effectiveStage = myLocalStages[item.id] || item.stage || 'working';
             const stageOptions = STAGES.filter((s) => s.key !== effectiveStage);
 
@@ -830,7 +830,7 @@ export function InboxContent({
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                       {item.projectName}
                     </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#F0F4F9' : item.type === 'fanmail' ? '#F5F0FA' : item.type === 'email' ? '#EBF3FB' : '#F3F4F6', color: item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : '#6B7280' }}>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? 'var(--pill-blue-bg)' : item.type === 'fanmail' ? 'var(--pill-pink-bg)' : item.type === 'email' ? 'var(--pill-email-bg)' : 'var(--pill-gray-bg)', color: item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--pill-gray-text)' }}>
                       {item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : item.type === 'email' ? 'Email' : 'Feedback'}
                     </span>
                     {item.category && item.type === 'feedback' && (
@@ -839,7 +839,7 @@ export function InboxContent({
                       </span>
                     )}
                     {item.supportCategory && item.type === 'support' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0F4F9', color: '#6B8FBF' }}>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
                         {item.supportCategory}
                       </span>
                     )}
@@ -951,7 +951,7 @@ export function InboxContent({
                               <button
                                 onClick={() => setMyPendingImageUrl(null)}
                                 className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
-                                style={{ background: '#C07A6E', border: 'none', cursor: 'pointer', lineHeight: 1 }}
+                                style={{ background: 'var(--pill-red-text)', border: 'none', cursor: 'pointer', lineHeight: 1 }}
                               >
                                 &times;
                               </button>
@@ -1192,7 +1192,7 @@ export function InboxContent({
               const isSelected = selectedId === item.id;
               const preview = item.responses.primary.slice(0, 80) + (item.responses.primary.length > 80 ? '...' : '');
 
-              const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'alert' ? '#C07A6E' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : 'var(--accent)';
+              const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'alert' ? 'var(--pill-red-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
 
               return (
                 <button
@@ -1281,7 +1281,7 @@ export function InboxContent({
                       {item.type === 'support' && item.supportCategory && (
                         <span
                           className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: '#F0F4F9', color: '#6B8FBF' }}
+                          style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}
                         >
                           {item.supportCategory}
                         </span>
@@ -1289,7 +1289,7 @@ export function InboxContent({
                       {item.type === 'alert' && item.category && (
                         <span
                           className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: '#FAEDEB', color: '#C07A6E' }}
+                          style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}
                         >
                           {item.category}
                         </span>
@@ -1328,8 +1328,8 @@ export function InboxContent({
                             className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
                             title={item.aiReasoning || undefined}
                             style={{
-                              background: item.aiDifficulty === 'easy' ? '#F0F5F2' : item.aiDifficulty === 'hard' ? '#FAEDEB' : '#F0F4F9',
-                              color: item.aiDifficulty === 'easy' ? '#6B9E7D' : item.aiDifficulty === 'hard' ? '#C07A6E' : '#6B8FBF',
+                              background: item.aiDifficulty === 'easy' ? 'var(--pill-green-bg)' : item.aiDifficulty === 'hard' ? 'var(--pill-red-bg)' : 'var(--pill-blue-bg)',
+                              color: item.aiDifficulty === 'easy' ? 'var(--pill-green-text)' : item.aiDifficulty === 'hard' ? 'var(--pill-red-text)' : 'var(--pill-blue-text)',
                             }}
                           >
                             {item.aiDifficulty.toUpperCase()}
@@ -1338,8 +1338,8 @@ export function InboxContent({
                             <span
                               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
                               style={{
-                                background: item.aiRisk === 'high' ? '#FAEDEB' : '#F0F5F2',
-                                color: item.aiRisk === 'high' ? '#C07A6E' : '#6B9E7D',
+                                background: item.aiRisk === 'high' ? 'var(--pill-red-bg)' : 'var(--pill-green-bg)',
+                                color: item.aiRisk === 'high' ? 'var(--pill-red-text)' : 'var(--pill-green-text)',
                               }}
                             >
                               {item.aiRisk === 'high' ? 'HIGH RISK' : 'LOW RISK'}
@@ -1500,7 +1500,7 @@ export function InboxContent({
               {/* Category tag — for feedback */}
               {selected.type === 'feedback' && selected.category && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: '#F3F4F6', color: '#6B7280' }}>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' }}>
                     {selected.category}
                   </span>
                 </div>
@@ -1511,8 +1511,8 @@ export function InboxContent({
                   <span
                     className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                     style={{
-                      background: selected.aiDifficulty === 'easy' ? '#F0F5F2' : selected.aiDifficulty === 'hard' ? '#FAEDEB' : '#F0F4F9',
-                      color: selected.aiDifficulty === 'easy' ? '#6B9E7D' : selected.aiDifficulty === 'hard' ? '#C07A6E' : '#6B8FBF',
+                      background: selected.aiDifficulty === 'easy' ? 'var(--pill-green-bg)' : selected.aiDifficulty === 'hard' ? 'var(--pill-red-bg)' : 'var(--pill-blue-bg)',
+                      color: selected.aiDifficulty === 'easy' ? 'var(--pill-green-text)' : selected.aiDifficulty === 'hard' ? 'var(--pill-red-text)' : 'var(--pill-blue-text)',
                     }}
                   >
                     {selected.aiDifficulty.toUpperCase()}
@@ -1521,8 +1521,8 @@ export function InboxContent({
                     <span
                       className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                       style={{
-                        background: selected.aiRisk === 'high' ? '#FAEDEB' : '#F0F5F2',
-                        color: selected.aiRisk === 'high' ? '#C07A6E' : '#6B9E7D',
+                        background: selected.aiRisk === 'high' ? 'var(--pill-red-bg)' : 'var(--pill-green-bg)',
+                        color: selected.aiRisk === 'high' ? 'var(--pill-red-text)' : 'var(--pill-green-text)',
                       }}
                     >
                       {selected.aiRisk === 'high' ? 'HIGH RISK' : 'LOW RISK'}
@@ -1604,7 +1604,7 @@ export function InboxContent({
                               {timeAgo(c.createdAt)}
                             </span>
                             {c.visibleToSubmitter && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#F0F4F9', color: '#6B8FBF' }}>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
                                 visible to user
                               </span>
                             )}
@@ -1628,8 +1628,8 @@ export function InboxContent({
                     onClick={() => dismissAlert(selected.id)}
                     className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
                     style={{
-                      background: '#FAEDEB',
-                      color: '#C07A6E',
+                      background: 'var(--pill-red-bg)',
+                      color: 'var(--pill-red-text)',
                       border: 'none',
                       cursor: 'pointer',
                     }}
@@ -1672,7 +1672,7 @@ export function InboxContent({
                       Replying to <span className="font-medium" style={{ color: 'var(--text)' }}>{(selected.metadata as any)?.from || 'unknown'}</span>
                     </span>
                     {emailSent && (
-                      <span className="text-[11px] font-medium ml-auto" style={{ color: '#6B9E7D' }}>
+                      <span className="text-[11px] font-medium ml-auto" style={{ color: 'var(--pill-green-text)' }}>
                         Sent &amp; completed
                       </span>
                     )}
@@ -1723,8 +1723,8 @@ export function InboxContent({
                       onClick={() => dismissItem(selected.id)}
                       className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
                       style={{
-                        background: '#FAEDEB',
-                        color: '#C07A6E',
+                        background: 'var(--pill-red-bg)',
+                        color: 'var(--pill-red-text)',
                         border: 'none',
                         cursor: 'pointer',
                       }}

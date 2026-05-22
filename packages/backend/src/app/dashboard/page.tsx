@@ -516,7 +516,7 @@ async function BuildsTab({ userId, source }: { userId: string; source: 'all' | '
   });
 
   const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
-    draft: { label: 'Draft', bg: '#F3F4F6', color: '#6B7280' },
+    draft: { label: 'Draft', bg: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' },
     in_progress: { label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
     done: { label: 'Done', bg: '#DCFCE7', color: '#166534' },
   };
@@ -575,7 +575,7 @@ async function BuildsTab({ userId, source }: { userId: string; source: 'all' | '
                     {style.label}
                   </span>
                   {source === 'all' && (
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: buildSource === 'ai' ? '#EDE9FE' : '#DBEAFE', color: buildSource === 'ai' ? '#7C3AED' : '#1E40AF' }}>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: buildSource === 'ai' ? '#EDE9FE' : '#DBEAFE', color: buildSource === 'ai' ? 'var(--tag-text)' : '#1E40AF' }}>
                       {buildSource === 'ai' ? 'AI' : 'Team'}
                     </span>
                   )}

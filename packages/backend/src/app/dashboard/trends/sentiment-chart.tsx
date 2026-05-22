@@ -14,11 +14,11 @@ const sentimentEmojis: Record<number, string> = {
 };
 
 const sentimentColors: Record<number, string> = {
-  1: '#C07A6E',
+  1: 'var(--pill-red-text)',
   2: '#D4956B',
   3: '#8A8580',
   4: '#1A7F6D',
-  5: '#6B9E7D',
+  5: 'var(--pill-green-text)',
 };
 
 export function SentimentChart({ data }: { data: DataPoint[] }) {

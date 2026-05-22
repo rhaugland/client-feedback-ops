@@ -87,7 +87,7 @@ export function AiModelContent({ currentProvider }: { currentProvider: string })
               className="text-left rounded-xl p-5 transition-all"
               style={{
                 border: `2px solid ${isActive ? 'var(--accent)' : 'var(--border)'}`,
-                background: isActive ? 'var(--accent-light)' : 'var(--bg-card, #fff)',
+                background: isActive ? 'var(--accent-light)' : 'var(--bg-card)',
                 cursor: 'pointer',
               }}
             >

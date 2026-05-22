@@ -40,7 +40,7 @@ function Sparkline({ data, width = 40, height = 14 }: { data: number[]; width?: 
   const secondHalf = data.slice(Math.floor(data.length / 2));
   const firstAvg = firstHalf.reduce((s, v) => s + v, 0) / firstHalf.length;
   const secondAvg = secondHalf.reduce((s, v) => s + v, 0) / secondHalf.length;
-  const color = secondAvg > firstAvg + 0.1 ? '#6B9E7D' : secondAvg < firstAvg - 0.1 ? '#C07A6E' : '#9CA3AF';
+  const color = secondAvg > firstAvg + 0.1 ? 'var(--pill-green-text)' : secondAvg < firstAvg - 0.1 ? 'var(--pill-red-text)' : '#9CA3AF';
 
   // Arrow at end pointing in the direction of the last segment
   const last = coords[coords.length - 1];
@@ -88,7 +88,7 @@ function TrendBadge({ data }: { data: number[] }) {
 
   if (Math.abs(diff) < 0.1) {
     return (
-      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: '#F3F4F6', color: '#6B7280' }}>
+      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' }}>
         Steady
       </span>
     );
@@ -99,8 +99,8 @@ function TrendBadge({ data }: { data: number[] }) {
     <span
       className="text-[10px] font-medium px-1.5 py-0.5 rounded-full flex items-center gap-0.5"
       style={{
-        background: up ? '#F0F5F2' : '#FAEDEB',
-        color: up ? '#6B9E7D' : '#C07A6E',
+        background: up ? 'var(--pill-green-bg)' : 'var(--pill-red-bg)',
+        color: up ? 'var(--pill-green-text)' : 'var(--pill-red-text)',
       }}
     >
       <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
