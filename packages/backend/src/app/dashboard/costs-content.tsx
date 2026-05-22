@@ -43,7 +43,7 @@ interface AlertConfig {
 const typeLabels: Record<string, { label: string; color: string; bg: string }> = {
   ai_inference: { label: 'AI Inference', color: 'var(--tag-text)', bg: '#EDE9FE' },
   api: { label: '3rd Party API', color: '#0369A1', bg: '#E0F2FE' },
-  hosting: { label: 'Hosting', color: '#6B8FBF', bg: '#F0F4F9' },
+  hosting: { label: 'Hosting', color: 'var(--pill-blue-text)', bg: 'var(--pill-blue-bg)' },
 };
 
 function formatCost(cost: number): string {
@@ -338,7 +338,7 @@ export function CostsContent({
         <button
           onClick={() => setShowAlerts(!showAlerts)}
           className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
-          style={{ background: showAlerts ? '#C07A6E' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
+          style={{ background: showAlerts ? 'var(--pill-red-text)' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
         >
           <span style={{ fontSize: '10px', transform: showAlerts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
           Alerts ({alerts.length})
@@ -368,14 +368,14 @@ export function CostsContent({
                     <div className="flex-1 min-w-0">
                       <span className="text-[13px] font-medium">{a.name}</span>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: '#FAEDEB', color: '#C07A6E' }}>
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}>
                           {a.scope === 'provider' ? `Provider: ${a.provider}` : a.scope === 'project' ? 'Project total' : 'Per entry'}
                         </span>
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                           Threshold: ${a.threshold.toFixed(2)}
                         </span>
                         {a.lastTriggeredAt && (
-                          <span className="text-[10px]" style={{ color: '#C07A6E' }}>
+                          <span className="text-[10px]" style={{ color: 'var(--pill-red-text)' }}>
                             Last triggered: {new Date(a.lastTriggeredAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                           </span>
                         )}
@@ -500,7 +500,7 @@ export function CostsContent({
         <button
           onClick={() => setShowReceipts(!showReceipts)}
           className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
-          style={{ background: showReceipts ? '#7C3AED' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showReceipts ? '#fff' : 'var(--foreground)' }}
+          style={{ background: showReceipts ? 'var(--tag-text)' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showReceipts ? '#fff' : 'var(--foreground)' }}
         >
           <span style={{ fontSize: '10px', transform: showReceipts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
           Receipts
@@ -592,7 +592,7 @@ export function CostsContent({
                         <span className="text-[12px] font-semibold">{formatCost(p.cost)}</span>
                       </div>
                       <div className="w-full h-1.5 rounded-full" style={{ background: 'var(--border)' }}>
-                        <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: '#7C3AED' }} />
+                        <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: 'var(--tag-text)' }} />
                       </div>
                     </div>
                   );
@@ -893,7 +893,7 @@ function ReceiptSection({
           <button
             onClick={printPDF}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
-            style={{ background: '#7C3AED', color: '#fff', border: 'none', cursor: 'pointer' }}
+            style={{ background: 'var(--tag-text)', color: '#fff', border: 'none', cursor: 'pointer' }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M3 1h6v3H3zM1 4h10v5H9v2H3v-2H1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" />

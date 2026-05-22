@@ -75,7 +75,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
           {totalNotifCount > 0 && (
             <span
               className="absolute text-[9px] font-bold px-1 rounded-full"
-              style={{ background: '#9B7ED8', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px', top: 2, right: 2 }}
+              style={{ background: 'var(--accent)', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px', top: 2, right: 2 }}
             >
               {totalNotifCount}
             </span>
@@ -109,7 +109,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
               <div>
                 {notifFilter === 'all' && fanmailItems.length > 0 && (
                   <div className="px-4 pt-3 pb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#B07BAC' }}>Fan Mail</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--pill-pink-text)' }}>Fan Mail</span>
                   </div>
                 )}
                 <NotificationList items={fanmailItems} accentColor="#B07BAC" />

@@ -22,13 +22,13 @@ interface Suggestion {
 }
 
 const priorityStyles = {
-  high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High' },
+  high: { bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)', border: 'var(--pill-red-text)', label: 'High' },
   medium: { bg: 'var(--badge-bg)', color: 'var(--badge-text)', border: '#B8860B', label: 'Medium' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Low' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
+  bug: { label: 'Bug', bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' },
   ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
   question: { label: 'Question', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },
@@ -256,7 +256,7 @@ function ItemCard({ item }: { item: LinkedItem }) {
           <span
             className="w-5 h-5 rounded-full flex items-center justify-center"
             style={{
-              background: item.hasReply ? '#E8F5F2' : '#FAEDEB',
+              background: item.hasReply ? '#E8F5F2' : 'var(--pill-red-bg)',
               fontSize: 10,
             }}
           >

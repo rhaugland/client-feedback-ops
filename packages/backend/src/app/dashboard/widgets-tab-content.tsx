@@ -56,7 +56,7 @@ export function WidgetsTabContent({
           apiKeyPublic: created.apiKeyPublic,
           apiKeySecret: created.apiKeySecret || null,
           widgetShape: 'pill',
-          widgetColors: { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+          widgetColors: { accent: 'var(--accent)', bg: '#ffffff', text: '#1a1a1a' },
           widgetModes: { feedback: true, support: true, fanmail: true, client: false },
           feedbackCount: 0,
         }]);
@@ -253,8 +253,8 @@ export function WidgetsTabContent({
                       <span
                         className="text-xs font-medium px-2.5 py-1 rounded-full"
                         style={{
-                          background: isActive ? '#DCFCE7' : '#F0F4F9',
-                          color: isActive ? '#166534' : '#6B8FBF',
+                          background: isActive ? '#DCFCE7' : 'var(--pill-blue-bg)',
+                          color: isActive ? '#166534' : 'var(--pill-blue-text)',
                         }}
                       >
                         {isActive ? 'Active' : 'Not installed'}
@@ -443,7 +443,7 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
             <circle cx="8" cy="8" r="6.5" stroke="#9B7ED8" strokeWidth="1.3" />
             <path d="M8 5v3.5M8 10.5v.5" stroke="#9B7ED8" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
-          <span className="text-[12px] font-medium" style={{ color: '#9B7ED8' }}>
+          <span className="text-[12px] font-medium" style={{ color: 'var(--accent)' }}>
             All API requests require the <code style={{ background: '#E8E0F5', padding: '1px 4px', borderRadius: 4 }}>x-api-key</code> header with your project&apos;s secret key.
           </span>
         </div>

@@ -15,7 +15,7 @@ interface Project {
   name: string;
 }
 
-const BRAND_PURPLE = '#9B7ED8';
+const BRAND_PURPLE = 'var(--accent)';
 const BRAND_PURPLE_LIGHT = 'var(--tag-bg)';
 const BRAND_PURPLE_DARK = '#7C5CBF';
 
@@ -310,7 +310,7 @@ export function MembersContent({
                     <button
                       onClick={() => handleRemove(member.id)}
                       className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
-                      style={{ background: '#FAEDEB', border: 'none', cursor: 'pointer' }}
+                      style={{ background: 'var(--pill-red-bg)', border: 'none', cursor: 'pointer' }}
                       title="Remove member"
                     >
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">

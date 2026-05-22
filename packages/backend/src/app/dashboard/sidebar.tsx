@@ -304,7 +304,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
             title={collapsed ? 'Inbox' : undefined}
             className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
             style={{
-              color: currentTab === 'inbox' ? '#7C3AED' : 'var(--text-muted)',
+              color: currentTab === 'inbox' ? 'var(--tag-text)' : 'var(--text-muted)',
               background: currentTab === 'inbox' ? 'var(--tag-bg)' : 'transparent',
               borderLeft: currentTab === 'inbox' ? '3px solid #7C3AED' : '3px solid transparent',
               justifyContent: collapsed ? 'center' : undefined,

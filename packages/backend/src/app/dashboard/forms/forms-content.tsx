@@ -559,7 +559,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                   <div style={{ flex: 1 }}>
                     <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Accent</label>
                     <div className="flex items-center gap-2 mt-1">
-                      <input type="color" value={formAccent || '#9B7ED8'} onChange={(e) => setFormAccent(e.target.value)} style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }} />
+                      <input type="color" value={formAccent || 'var(--accent)'} onChange={(e) => setFormAccent(e.target.value)} style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }} />
                       <input type="text" value={formAccent} onChange={(e) => setFormAccent(e.target.value)} className="text-xs px-2 py-1 rounded" style={{ width: '80px', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }} />
                     </div>
                   </div>
@@ -580,7 +580,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 </div>
               )}
               {!logoPreview && !formAccent && (
-                <button type="button" onClick={() => { setFormAccent('#9B7ED8'); setFormBg('#faf9f6'); setFormText('#1a1a1a'); }} className="text-xs mt-2" style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                <button type="button" onClick={() => { setFormAccent('var(--accent)'); setFormBg('#faf9f6'); setFormText('#1a1a1a'); }} className="text-xs mt-2" style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
                   Set custom colors manually
                 </button>
               )}

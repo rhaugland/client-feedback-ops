@@ -91,7 +91,7 @@ export function ProfileMenu() {
         onClick={() => setOpen(!open)}
         className="flex items-center justify-center rounded-lg transition-all"
         style={{
-          color: open ? '#9B7ED8' : 'var(--text-muted)',
+          color: open ? 'var(--accent)' : 'var(--text-muted)',
           background: open ? 'var(--tag-bg)' : 'none',
           border: 'none',
           cursor: 'pointer',
@@ -193,14 +193,14 @@ export function ProfileMenu() {
               </div>
 
               {error && (
-                <p className="text-xs" style={{ color: '#C07A6E' }}>{error}</p>
+                <p className="text-xs" style={{ color: 'var(--pill-red-text)' }}>{error}</p>
               )}
 
               <button
                 onClick={handleSave}
                 disabled={saving}
                 className="w-full py-2 rounded-lg text-sm font-medium text-white"
-                style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
+                style={{ background: 'var(--accent)', border: 'none', cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
               >
                 {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
               </button>
@@ -212,8 +212,8 @@ export function ProfileMenu() {
               onClick={handleLogout}
               className="w-full text-sm font-medium flex items-center justify-center gap-1.5 py-2 rounded-lg"
               style={{
-                color: '#C07A6E',
-                background: '#FAEDEB',
+                color: 'var(--pill-red-text)',
+                background: 'var(--pill-red-bg)',
                 border: 'none',
                 cursor: 'pointer',
               }}

@@ -659,7 +659,7 @@ export function FocusContent({ mode, members }: Props) {
                     </span>
                   )}
                   {currentItem.supportCategory && (
-                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 12, background: '#F0F4F9', color: '#6B8FBF' }}>
+                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 12, background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
                       {currentItem.supportCategory}
                     </span>
                   )}

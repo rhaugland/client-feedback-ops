@@ -29,7 +29,7 @@ interface ProjectData {
 }
 
 const priorityStyles: Record<string, { bg: string; color: string; border: string; label: string }> = {
-  high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High Impact' },
+  high: { bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)', border: 'var(--pill-red-text)', label: 'High Impact' },
   medium: { bg: 'var(--badge-bg)', color: 'var(--badge-text)', border: '#B8860B', label: 'Medium Impact' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Quick Win' },
 };
@@ -251,7 +251,7 @@ function ActionCard({ action, showProject, onDone, onAIBuild, building }: Action
                 {item.type === 'feedback' ? (
                   <span className="text-sm leading-none flex-shrink-0">{sentimentEmojis[item.sentiment] || ''}</span>
                 ) : (
-                  <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 text-[8px] font-bold" style={{ background: item.hasReply ? '#E8F5F2' : '#FAEDEB', color: item.hasReply ? '#1A7F6D' : '#C07A6E' }}>
+                  <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 text-[8px] font-bold" style={{ background: item.hasReply ? '#E8F5F2' : 'var(--pill-red-bg)', color: item.hasReply ? '#1A7F6D' : 'var(--pill-red-text)' }}>
                     {item.hasReply ? '\u2713' : '!'}
                   </span>
                 )}
