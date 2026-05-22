@@ -88,7 +88,8 @@ export function ConnectivityPortal({
         setSlackWebhook(data.slack.webhookUrl);
         setWidgetShape(data.widget.widgetShape || 'pill');
         setWidgetColors(data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' });
-        setWidgetModes(data.widget.widgetModes || { feedback: true, support: true, onboarding: false, client: false });
+        const m = data.widget.widgetModes;
+        setWidgetModes({ feedback: m.feedback, support: m.support, onboarding: m.onboarding ?? false, client: m.client ?? false });
       }
     } catch {
       setStatus(null);
