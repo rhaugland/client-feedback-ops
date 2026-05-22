@@ -525,24 +525,12 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 'Forms',
               )}
               {bottomLink(
-                '/dashboard/widgets', pathname === '/dashboard/widgets',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
-                'Install Widgets',
-              )}
-              {bottomLink(
-                '/dashboard/slack', pathname === '/dashboard/slack',
+                '/dashboard/connectivity', pathname === '/dashboard/connectivity',
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                 </svg>,
-                'Slack',
-              )}
-              {bottomLink(
-                '/dashboard/settings/gmail', pathname === '/dashboard/settings/gmail',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>,
-                'Email',
+                'Connectivity Portal',
               )}
             </div>
           )}
