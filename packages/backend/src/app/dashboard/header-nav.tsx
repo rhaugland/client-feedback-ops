@@ -135,34 +135,6 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         )}
       </div>
 
-      {/* Manage */}
-      <div ref={manage.ref} style={{ position: 'relative' }}>
-        <NavButton label="Manage" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); lockIn.setOpen(false); }} />
-        {manage.open && (
-          <div
-            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 180, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-          >
-            <a
-              href="/dashboard/members"
-              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
-              style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M1.5 14.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                <circle cx="11" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-              Members
-            </a>
-            <ProfileMenuItem onClose={() => manage.setOpen(false)} />
-          </div>
-        )}
-      </div>
-
       {/* Lock In */}
       <div ref={lockIn.ref} style={{ position: 'relative' }}>
         <NavButton label="Lock In" open={lockIn.open} onClick={() => { lockIn.setOpen(!lockIn.open); notifications.setOpen(false); manage.setOpen(false); }} />
@@ -225,6 +197,34 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
                 Support
               </a>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* People */}
+      <div ref={manage.ref} style={{ position: 'relative' }}>
+        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); lockIn.setOpen(false); }} />
+        {manage.open && (
+          <div
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            style={{ width: 180, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          >
+            <a
+              href="/dashboard/members"
+              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+              style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M1.5 14.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                <circle cx="11" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              Members
+            </a>
+            <ProfileMenuItem onClose={() => manage.setOpen(false)} />
           </div>
         )}
       </div>
@@ -303,7 +303,7 @@ function ProfileMenuItem({ onClose }: { onClose: () => void }) {
         <circle cx="8" cy="5" r="3" stroke="currentColor" strokeWidth="1.3" />
         <path d="M2.5 14.5c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       </svg>
-      Profile
+      Myself
     </a>
   );
 }
