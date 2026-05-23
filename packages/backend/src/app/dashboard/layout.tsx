@@ -166,7 +166,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Motto />
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <HeaderNav fanmailItems={fanmailNotifications} alertItems={alertNotifications} />
+            <HeaderNav fanmailItems={fanmailNotifications} alertItems={alertNotifications} isAdmin={isAdmin} />
             <DarkModeToggle />
           </div>
         </div>
@@ -183,7 +183,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
             workingCount={workingCount}
             completedCount={completedCount}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}
-            isAdmin={isAdmin}
           />
         </Suspense>
         <main className="flex-1 overflow-y-auto p-6">

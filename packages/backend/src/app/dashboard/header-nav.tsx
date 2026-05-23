@@ -15,6 +15,7 @@ interface NotificationItem {
 interface HeaderNavProps {
   fanmailItems: NotificationItem[];
   alertItems: NotificationItem[];
+  isAdmin?: boolean;
 }
 
 function useDropdown() {
@@ -57,8 +58,9 @@ function NavButton({ label, open, onClick }: { label: string; open: boolean; onC
   );
 }
 
-export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
+export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps) {
   const notifications = useDropdown();
+  const insights = useDropdown();
   const manage = useDropdown();
   const lockIn = useDropdown();
 
@@ -71,7 +73,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
       {/* Notifications */}
       <div ref={notifications.ref} style={{ position: 'relative' }}>
         <div style={{ position: 'relative' }}>
-          <NavButton label="Notifications" open={notifications.open} onClick={() => { notifications.setOpen(!notifications.open); manage.setOpen(false); lockIn.setOpen(false); }} />
+          <NavButton label="Notifications" open={notifications.open} onClick={() => { notifications.setOpen(!notifications.open); insights.setOpen(false); manage.setOpen(false); lockIn.setOpen(false); }} />
           {totalNotifCount > 0 && (
             <span
               className="absolute text-[9px] font-bold px-1 rounded-full"
@@ -135,9 +137,64 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
         )}
       </div>
 
+      {/* Insights */}
+      <div ref={insights.ref} style={{ position: 'relative' }}>
+        <NavButton label="Insights" open={insights.open} onClick={() => { insights.setOpen(!insights.open); notifications.setOpen(false); manage.setOpen(false); lockIn.setOpen(false); }} />
+        {insights.open && (
+          <div
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            style={{ width: 180, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          >
+            <a
+              href="/dashboard?tab=costs"
+              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+              style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+              onClick={() => insights.setOpen(false)}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1v14M5.5 3.5C5.5 3.5 6.5 2.5 8 2.5s3 1 3 2.25S9.5 7 8 7s-3 .75-3 2.25S6.5 13.5 8 13.5s2.5-1 2.5-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Costs
+            </a>
+            <a
+              href="/dashboard?tab=activity"
+              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+              style={{ color: 'var(--text)', borderBottom: isAdmin ? '1px solid var(--border)' : 'none' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+              onClick={() => insights.setOpen(false)}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M8 4.5v4l3 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Activity
+            </a>
+            {isAdmin && (
+              <a
+                href="/dashboard/ai-model"
+                className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+                style={{ color: 'var(--text)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                onClick={() => insights.setOpen(false)}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 2L3 5v6l5 3 5-3V5L8 2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
+                </svg>
+                AI Model
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Lock In */}
       <div ref={lockIn.ref} style={{ position: 'relative' }}>
-        <NavButton label="Lock In" open={lockIn.open} onClick={() => { lockIn.setOpen(!lockIn.open); notifications.setOpen(false); manage.setOpen(false); }} />
+        <NavButton label="Lock In" open={lockIn.open} onClick={() => { lockIn.setOpen(!lockIn.open); notifications.setOpen(false); insights.setOpen(false); manage.setOpen(false); }} />
         {lockIn.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
@@ -203,7 +260,7 @@ export function HeaderNav({ fanmailItems, alertItems }: HeaderNavProps) {
 
       {/* People */}
       <div ref={manage.ref} style={{ position: 'relative' }}>
-        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); lockIn.setOpen(false); }} />
+        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); insights.setOpen(false); lockIn.setOpen(false); }} />
         {manage.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
