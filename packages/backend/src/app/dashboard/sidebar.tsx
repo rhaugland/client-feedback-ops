@@ -44,18 +44,6 @@ const insightsItems: NavLink[] = [
       </svg>
     ),
   },
-  {
-    key: 'client',
-    label: 'Client Portals',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
-        <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
-        <circle cx="7" cy="4" r="0.7" fill="currentColor" />
-      </svg>
-    ),
-  },
 ];
 
 
@@ -502,9 +490,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
           )}
         </div>
 
-        {/* Connectivity */}
+        {/* Portals */}
         <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Connectivity" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
+          <SectionHeader label="Portals" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
           {(collapsed || connectivityOpen) && (
             <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
               {bottomLink(
@@ -515,6 +503,14 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                 </svg>,
                 'Connectivity Portal',
               )}
+              {renderLink({ key: 'client', label: 'Client Portals', icon: (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
+                  <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
+                  <circle cx="7" cy="4" r="0.7" fill="currentColor" />
+                </svg>
+              ) })}
             </div>
           )}
         </div>
