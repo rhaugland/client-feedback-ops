@@ -508,23 +508,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
           {(collapsed || connectivityOpen) && (
             <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
               {bottomLink(
-                '/dashboard/polls', pathname === '/dashboard/polls',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="2" y="3" width="3" height="10" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                  <rect x="6.5" y="6" width="3" height="7" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                  <rect x="11" y="1" width="3" height="12" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                </svg>,
-                'Polls',
-              )}
-              {bottomLink(
-                '/dashboard/forms', pathname === '/dashboard/forms',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="2" y="1.5" width="12" height="13" rx="2" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>,
-                'Forms',
-              )}
-              {bottomLink(
                 '/dashboard/connectivity', pathname === '/dashboard/connectivity',
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
