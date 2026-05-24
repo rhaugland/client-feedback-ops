@@ -51,7 +51,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const [
     feedbackCount, supportCount, emailCount,
     ponderingCount, workingCount, completedCount,
-    fanmailItems, alertItems,
+    alertItems,
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
@@ -61,12 +61,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
-    db.feedback.findMany({
-      where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread },
-      include: { project: { select: { name: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-    }),
     db.costAlertEvent.findMany({
       where: { projectId: { in: projectIds }, readAt: null },
       include: { project: { select: { name: true } }, alert: { select: { name: true } } },
@@ -92,13 +86,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   const inboxCount = feedbackCount + supportCount + emailCount;
-
-  const fanmailNotifications = fanmailItems.map((fb) => ({
-    id: fb.id,
-    message: (fb.responses as { primary: string }).primary.slice(0, 120),
-    detail: fb.project.name,
-    createdAt: fb.createdAt.toISOString(),
-  }));
 
   const alertNotifications = alertItems.map((e) => ({
     id: `alert-${e.id}`,
@@ -166,7 +153,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Motto />
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <HeaderNav fanmailItems={fanmailNotifications} alertItems={alertNotifications} isAdmin={isAdmin} />
+            <HeaderNav alertItems={alertNotifications} isAdmin={isAdmin} />
             <DarkModeToggle />
           </div>
         </div>
