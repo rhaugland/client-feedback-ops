@@ -6,6 +6,8 @@ import { categorizeFeedback } from '@/lib/ai/categorize';
 import { extractTags } from '@/lib/ai/tag';
 import { findOrCreateCluster } from '@/lib/ai/dedup';
 import { triageFeedback } from '@/lib/ai/triage';
+import { classifyDomain } from '@/lib/ai/domain';
+import { autoAssign } from '@/lib/auto-assign';
 import { dispatchWebhooks } from '@/lib/webhook';
 import { notifySlackNewFeedback } from '@/lib/slack';
 
@@ -137,16 +139,20 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
           aiReasoning: triage.reasoning,
         },
       });
+
+      // 5. Domain classification + auto-assign
+      const domain = await classifyDomain(text, projectId);
+      await autoAssign(projectId, feedbackId, domain);
     }
 
-    // 5. Webhooks (always run if configured, regardless of AI)
+    // 6. Webhooks (always run if configured, regardless of AI)
     const urls = (webhookUrls as string[]) || [];
     if (urls.length > 0) {
       const payload = { event: 'feedback.created', feedback: { id: feedbackId, category, tags: tagNames } };
       await dispatchWebhooks(urls, payload, apiKeySecret);
     }
 
-    // 6. Slack notification
+    // 7. Slack notification
     if (slackWebhookUrl) {
       const submitterEmail = await db.subscription.findFirst({
         where: { feedbackId },

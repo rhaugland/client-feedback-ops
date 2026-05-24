@@ -55,6 +55,7 @@ export default async function MembersPage() {
     name: string | null;
     role: 'owner' | 'admin' | 'member';
     projects: { id: string; name: string }[];
+    domains: string[];
   }> = {};
 
   const roleRank = (r: string) => r === 'owner' ? 3 : r === 'admin' ? 2 : 1;
@@ -67,11 +68,18 @@ export default async function MembersPage() {
         name: m.user.name,
         role: m.role as 'owner' | 'admin' | 'member',
         projects: [],
+        domains: m.domains ?? [],
       };
     }
     // Use highest role across projects
     if (roleRank(m.role) > roleRank(memberMap[m.userId].role)) {
       memberMap[m.userId].role = m.role as 'owner' | 'admin' | 'member';
+    }
+    // Merge domains from all project memberships (deduplicated)
+    for (const d of (m.domains ?? [])) {
+      if (!memberMap[m.userId].domains.includes(d)) {
+        memberMap[m.userId].domains.push(d);
+      }
     }
     memberMap[m.userId].projects.push({
       id: m.project.id,
@@ -100,7 +108,7 @@ export default async function MembersPage() {
           Manage your team and control who sees which projects.
         </p>
       </div>
-      <MembersContent members={members} projects={projects} callerRole={callerRole as 'owner' | 'admin'} />
+      <MembersContent members={members} projects={projects} callerRole={callerRole as 'owner' | 'admin'} currentUserId={session.userId} />
     </div>
   );
 }
