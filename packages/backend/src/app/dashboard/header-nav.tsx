@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { NotificationDropdown } from './notification-dropdown';
-import { ProfileMenu } from './profile-menu';
 
 interface NotificationItem {
   id: string;
@@ -13,7 +11,6 @@ interface NotificationItem {
 
 interface HeaderNavProps {
   alertItems: NotificationItem[];
-  isAdmin?: boolean;
 }
 
 function useDropdown() {
@@ -56,73 +53,35 @@ function NavButton({ label, open, onClick }: { label: string; open: boolean; onC
   );
 }
 
-export function HeaderNav({ alertItems, isAdmin }: HeaderNavProps) {
+export function HeaderNav({ alertItems }: HeaderNavProps) {
   const alerts = useDropdown();
-  const insights = useDropdown();
   const manage = useDropdown();
 
   const alertCount = alertItems.length;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-      {/* Insights */}
-      <div ref={insights.ref} style={{ position: 'relative' }}>
-        <NavButton label="Insights" open={insights.open} onClick={() => { insights.setOpen(!insights.open); alerts.setOpen(false); manage.setOpen(false); }} />
-        {insights.open && (
-          <div
-            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 180, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-          >
-            <a
-              href="/dashboard?tab=costs"
-              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
-              style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              onClick={() => insights.setOpen(false)}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M8 1v14M5.5 3.5C5.5 3.5 6.5 2.5 8 2.5s3 1 3 2.25S9.5 7 8 7s-3 .75-3 2.25S6.5 13.5 8 13.5s2.5-1 2.5-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Costs
-            </a>
-            <a
-              href="/dashboard?tab=activity"
-              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
-              style={{ color: 'var(--text)', borderBottom: isAdmin ? '1px solid var(--border)' : 'none' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              onClick={() => insights.setOpen(false)}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M8 4.5v4l3 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Activity
-            </a>
-            {isAdmin && (
-              <a
-                href="/dashboard/ai-model"
-                className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
-                style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                onClick={() => insights.setOpen(false)}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 2L3 5v6l5 3 5-3V5L8 2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
-                </svg>
-                AI Model
-              </a>
-            )}
-          </div>
-        )}
-      </div>
+      {/* Insights — dashboard icon */}
+      <a
+        href="/dashboard/insights"
+        title="Insights"
+        className="flex items-center justify-center rounded-lg transition-all no-underline"
+        style={{
+          color: 'var(--text-muted)',
+          padding: '6px 8px',
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="1.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+          <rect x="9.5" y="1.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+          <rect x="1.5" y="9.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+        </svg>
+      </a>
 
       {/* People */}
       <div ref={manage.ref} style={{ position: 'relative' }}>
-        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); alerts.setOpen(false); insights.setOpen(false); }} />
+        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); alerts.setOpen(false); }} />
         {manage.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
@@ -151,7 +110,7 @@ export function HeaderNav({ alertItems, isAdmin }: HeaderNavProps) {
       {/* Alert Bell — simple icon next to dark mode */}
       <div ref={alerts.ref} style={{ position: 'relative' }}>
         <button
-          onClick={() => { alerts.setOpen(!alerts.open); insights.setOpen(false); manage.setOpen(false); }}
+          onClick={() => { alerts.setOpen(!alerts.open); manage.setOpen(false); }}
           title="Cost Alerts"
           className="flex items-center justify-center rounded-lg transition-all"
           style={{
