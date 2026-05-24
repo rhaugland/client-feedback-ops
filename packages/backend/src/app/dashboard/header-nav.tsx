@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { NotificationDropdown } from './notification-dropdown';
-import { SpotifyPlayer } from './spotify-player';
 import { ProfileMenu } from './profile-menu';
 
 interface NotificationItem {
@@ -62,7 +61,6 @@ export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps)
   const notifications = useDropdown();
   const insights = useDropdown();
   const manage = useDropdown();
-  const lockIn = useDropdown();
 
   const [notifFilter, setNotifFilter] = useState<'all' | 'fanmail' | 'alerts'>('all');
 
@@ -73,7 +71,7 @@ export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps)
       {/* Notifications */}
       <div ref={notifications.ref} style={{ position: 'relative' }}>
         <div style={{ position: 'relative' }}>
-          <NavButton label="Notifications" open={notifications.open} onClick={() => { notifications.setOpen(!notifications.open); insights.setOpen(false); manage.setOpen(false); lockIn.setOpen(false); }} />
+          <NavButton label="Notifications" open={notifications.open} onClick={() => { notifications.setOpen(!notifications.open); insights.setOpen(false); manage.setOpen(false); }} />
           {totalNotifCount > 0 && (
             <span
               className="absolute text-[9px] font-bold px-1 rounded-full"
@@ -139,7 +137,7 @@ export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps)
 
       {/* Insights */}
       <div ref={insights.ref} style={{ position: 'relative' }}>
-        <NavButton label="Insights" open={insights.open} onClick={() => { insights.setOpen(!insights.open); notifications.setOpen(false); manage.setOpen(false); lockIn.setOpen(false); }} />
+        <NavButton label="Insights" open={insights.open} onClick={() => { insights.setOpen(!insights.open); notifications.setOpen(false); manage.setOpen(false); }} />
         {insights.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
@@ -192,75 +190,9 @@ export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps)
         )}
       </div>
 
-      {/* Lock In */}
-      <div ref={lockIn.ref} style={{ position: 'relative' }}>
-        <NavButton label="Lock In" open={lockIn.open} onClick={() => { lockIn.setOpen(!lockIn.open); notifications.setOpen(false); insights.setOpen(false); manage.setOpen(false); }} />
-        {lockIn.open && (
-          <div
-            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 220, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-          >
-            {/* Music */}
-            <div style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
-              <div className="px-4 py-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Music</span>
-              </div>
-              <div className="px-4 py-2">
-                <SpotifyPlayer />
-              </div>
-            </div>
-            {/* Watch */}
-            <div style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
-              <div className="px-4 py-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Watch</span>
-              </div>
-              <button
-                onClick={() => { window.dispatchEvent(new Event('pip-youtube-toggle')); lockIn.setOpen(false); }}
-                className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium transition-all w-full text-left"
-                style={{ color: 'var(--text)', background: 'none', border: 'none', cursor: 'pointer' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#FF0000">
-                  <path d="M23.5 6.2c-.3-1-1-1.8-2-2C19.6 3.6 12 3.6 12 3.6s-7.6 0-9.5.5c-1 .3-1.7 1-2 2C0 8.1 0 12 0 12s0 3.9.5 5.8c.3 1 1 1.8 2 2 1.9.5 9.5.5 9.5.5s7.6 0 9.5-.5c1-.3 1.7-1 2-2 .5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.4 3.6-6.4 3.6z"/>
-                </svg>
-                YouTube PiP
-              </button>
-            </div>
-            {/* Focus */}
-            <div style={{ padding: '8px 0' }}>
-              <div className="px-4 py-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Focus</span>
-              </div>
-              <a href="/dashboard/focus/email" className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium no-underline transition-all" style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" /></svg>
-                Email Triage
-              </a>
-              <a href="/dashboard/focus/feedback" className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium no-underline transition-all" style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v8H5l-3 3V3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>
-                Feedback
-              </a>
-              <a href="/dashboard/focus/support" className="flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium no-underline transition-all" style={{ color: 'var(--text)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M6 6.5c0-1 .7-1.5 2-1.5s2 .5 2 1.5-.7 1.2-2 1.5v1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /><circle cx="8" cy="11.5" r="0.6" fill="currentColor" /></svg>
-                Support
-              </a>
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* People */}
       <div ref={manage.ref} style={{ position: 'relative' }}>
-        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); insights.setOpen(false); lockIn.setOpen(false); }} />
+        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); insights.setOpen(false); }} />
         {manage.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
