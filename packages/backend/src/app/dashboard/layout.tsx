@@ -153,7 +153,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Motto />
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <HeaderNav alertItems={alertNotifications} isAdmin={isAdmin} />
+            <HeaderNav alertItems={alertNotifications} />
             <DarkModeToggle />
           </div>
         </div>
