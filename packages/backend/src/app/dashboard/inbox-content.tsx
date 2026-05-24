@@ -234,6 +234,7 @@ export function InboxContent({
   function selectItem(item: InboxItem) {
     setSelectedId(item.id);
     setCommentText('');
+    setPendingImageUrl(null);
     if (!readIds.has(item.id)) {
       const next = new Set(readIds);
       next.add(item.id);
@@ -250,9 +251,10 @@ export function InboxContent({
   }
 
   async function sendComment() {
-    if (!selected || !commentText.trim() || sendingComment) return;
+    if (!selected || (!commentText.trim() && !pendingImageUrl) || sendingComment) return;
     setSendingComment(true);
     try {
+      const body = commentText.trim() || (pendingImageUrl ? '(image)' : '');
       // For email items, reply via originating provider
       if (selected.type === 'email') {
         const provider = (selected.metadata as any)?.provider;
@@ -260,26 +262,34 @@ export function InboxContent({
         const res = await fetch(sendUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ feedbackId: selected.id, body: commentText.trim() }),
+          body: JSON.stringify({ feedbackId: selected.id, body }),
         });
         if (!res.ok) throw new Error('Failed to send email reply');
-      } else {
+      } else if (selected.type === 'support') {
         // For support items, use the reply path which emails the user
-        const payload = selected.type === 'support'
-          ? { reply: { author: 'You', body: commentText.trim() } }
-          : { comment: commentText.trim() };
-
         const res = await fetch(`/api/v1/feedback/${selected.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ reply: { author: 'You', body } }),
         });
         if (!res.ok) throw new Error('Failed to save comment');
+      } else {
+        // Internal note with optional image
+        const res = await fetch(`/api/v1/feedback/${selected.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: 'You',
+            body,
+            imageUrl: pendingImageUrl || undefined,
+          }),
+        });
+        if (!res.ok) throw new Error('Failed to save note');
       }
       const newComment = {
         id: Date.now().toString(),
         author: 'You',
-        body: commentText.trim(),
+        body,
         visibleToSubmitter: selected.type === 'support' || selected.type === 'email',
         createdAt: new Date().toISOString(),
       };
@@ -288,6 +298,7 @@ export function InboxContent({
         [selected.id]: [...(prev[selected.id] || selected.comments), newComment],
       }));
       setCommentText('');
+      setPendingImageUrl(null);
       if (selected.type === 'email') {
         // Auto-move to completed after replying
         await fetch('/api/v1/stage', {
@@ -562,6 +573,43 @@ export function InboxContent({
     } finally {
       setMySendingComment(false);
     }
+  }
+
+  // Detail panel image upload state
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function uploadImage(file: File): Promise<string | null> {
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) { alert('File too large (max 5MB)'); return null; }
+    const allowed = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+    if (!allowed.includes(file.type)) { alert('Only images allowed'); return null; }
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/v1/upload', { method: 'POST', body: formData });
+      if (!res.ok) { alert('Upload failed'); return null; }
+      const data = await res.json();
+      return data.url;
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) uploadImage(file).then((url) => { if (url) setPendingImageUrl(url); });
+  }
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) uploadImage(file).then((url) => { if (url) setPendingImageUrl(url); });
+    e.target.value = '';
   }
 
   function getStageInfo(stageKey: string) {
@@ -944,14 +992,32 @@ export function InboxContent({
                   </div>
                   <div className="flex items-start gap-2 pl-[15px]">
                     <div className="flex-1 min-w-0">
-                      {/* Category pill for feedback */}
+                      {/* Bug/Feature badge */}
                       {item.type === 'feedback' && item.category && (
-                        <span
-                          className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}
-                        >
-                          {item.category}
-                        </span>
+                        item.category === 'bug' ? (
+                          <span
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 mb-1"
+                            style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}
+                          >
+                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.2" /><path d="M5 3v2.5M5 7h.005" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+                            Bug
+                          </span>
+                        ) : (item.category === 'feature_request' || item.category === 'ux_issue') ? (
+                          <span
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 mb-1"
+                            style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}
+                          >
+                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M5 1l1.2 2.4L9 3.9 7 5.8l.5 2.7L5 7.2 2.5 8.5 3 5.8 1 3.9l2.8-.5L5 1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" /></svg>
+                            Feature
+                          </span>
+                        ) : (
+                          <span
+                            className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
+                            style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}
+                          >
+                            {item.category}
+                          </span>
+                        )
                       )}
                       {item.type === 'support' && item.supportCategory && (
                         <span
@@ -1172,12 +1238,24 @@ export function InboxContent({
                   </span>
                 )}
               </div>
-              {/* Category tag — for feedback */}
+              {/* Bug/Feature badge */}
               {selected.type === 'feedback' && selected.category && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' }}>
-                    {selected.category}
-                  </span>
+                  {selected.category === 'bug' ? (
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1" style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}>
+                      <svg width="11" height="11" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.2" /><path d="M5 3v2.5M5 7h.005" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+                      Bug
+                    </span>
+                  ) : (selected.category === 'feature_request' || selected.category === 'ux_issue') ? (
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1" style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}>
+                      <svg width="11" height="11" viewBox="0 0 10 10" fill="none"><path d="M5 1l1.2 2.4L9 3.9 7 5.8l.5 2.7L5 7.2 2.5 8.5 3 5.8 1 3.9l2.8-.5L5 1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" /></svg>
+                      Feature
+                    </span>
+                  ) : (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' }}>
+                      {selected.category}
+                    </span>
+                  )}
                 </div>
               )}
               {/* AI Triage detail */}
@@ -1393,41 +1471,187 @@ export function InboxContent({
                 </div>
               ) : (
                 <div style={{ padding: '12px 24px' }}>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => dismissItem(selected.id)}
-                      className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
+                  {/* Stage controls for queued items */}
+                  {activeTab === 'queued' && selected.stage ? (
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Stage:</span>
+                      {STAGES.map((s) => {
+                        const isActive = (selected.stage || 'working') === s.key;
+                        return (
+                          <button
+                            key={s.key}
+                            onClick={() => {
+                              if (!isActive) {
+                                fetch('/api/v1/stage', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ feedbackId: selected.id, stage: s.key }),
+                                }).then((res) => { if (res.ok) router.refresh(); });
+                              }
+                            }}
+                            className="text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all"
+                            style={{
+                              background: isActive ? s.bg : 'transparent',
+                              color: isActive ? s.color : 'var(--text-muted)',
+                              border: isActive ? `1px solid ${s.color}30` : '1px solid var(--border)',
+                              cursor: isActive ? 'default' : 'pointer',
+                            }}
+                          >
+                            {s.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 mb-3">
+                      <button
+                        onClick={() => dismissItem(selected.id)}
+                        className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
+                        style={{
+                          background: 'var(--pill-red-bg)',
+                          color: 'var(--pill-red-text)',
+                          border: 'none',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                          <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.3" />
+                          <path d="M4.5 7.5L6 9L9.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        Dismiss
+                      </button>
+                      <button
+                        onClick={() => setStage(selected.id, 'working')}
+                        disabled={stagingId === selected.id}
+                        className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
+                        style={{
+                          background: 'var(--accent)',
+                          border: 'none',
+                          cursor: 'pointer',
+                          opacity: stagingId === selected.id ? 0.5 : 1,
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                          <path d="M7 1v5M4.5 3.5L7 6l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M2 8v3a1 1 0 001 1h8a1 1 0 001-1V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                        </svg>
+                        {stagingId === selected.id ? 'Queueing...' : 'Queue'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Note input with drag-and-drop image */}
+                  <div
+                    style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                  >
+                    {/* Pending image preview */}
+                    {pendingImageUrl && (
+                      <div className="relative inline-block mb-2">
+                        <img
+                          src={pendingImageUrl}
+                          alt="Pending upload"
+                          className="rounded-lg"
+                          style={{ maxWidth: 200, maxHeight: 120, border: '1px solid var(--border)', objectFit: 'cover' }}
+                        />
+                        <button
+                          onClick={() => setPendingImageUrl(null)}
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
+                          style={{ background: 'var(--pill-red-text)', border: 'none', cursor: 'pointer', lineHeight: 1 }}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    )}
+                    <div
+                      className="flex gap-2 rounded-lg transition-all"
                       style={{
-                        background: 'var(--pill-red-bg)',
-                        color: 'var(--pill-red-text)',
-                        border: 'none',
-                        cursor: 'pointer',
+                        border: dragOver ? '2px dashed var(--accent)' : 'none',
+                        padding: dragOver ? 6 : 0,
+                        background: dragOver ? 'var(--accent-light)' : 'transparent',
                       }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.3" />
-                        <path d="M4.5 7.5L6 9L9.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Dismiss
-                    </button>
-                    <button
-                      onClick={() => setStage(selected.id, 'working')}
-                      disabled={stagingId === selected.id}
-                      className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
-                      style={{
-                        background: 'var(--accent)',
-                        border: 'none',
-                        cursor: 'pointer',
-                        opacity: stagingId === selected.id ? 0.5 : 1,
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <path d="M7 1v5M4.5 3.5L7 6l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M2 8v3a1 1 0 001 1h8a1 1 0 001-1V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      </svg>
-                      {stagingId === selected.id ? 'Claiming...' : 'Claim'}
-                    </button>
+                      <textarea
+                        value={commentText}
+                        onChange={(e) => setCommentText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                            e.preventDefault();
+                            sendComment();
+                          }
+                        }}
+                        placeholder={dragOver ? 'Drop image here...' : 'Add a note... (Cmd+Enter)'}
+                        rows={2}
+                        className="flex-1 text-sm rounded-lg resize-none"
+                        style={{
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          background: 'var(--bg-card)',
+                          outline: 'none',
+                          fontFamily: 'inherit',
+                        }}
+                      />
+                      <div className="flex flex-col gap-1.5 self-end">
+                        {/* Image upload button */}
+                        <button
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={uploadingImage}
+                          title="Attach image"
+                          className="px-2.5 py-2 rounded-lg flex items-center justify-center"
+                          style={{
+                            background: 'var(--bg)',
+                            border: '1px solid var(--border)',
+                            cursor: uploadingImage ? 'wait' : 'pointer',
+                            color: 'var(--text-muted)',
+                            opacity: uploadingImage ? 0.5 : 1,
+                          }}
+                        >
+                          {uploadingImage ? (
+                            <span className="text-[10px]">...</span>
+                          ) : (
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                              <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                              <circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" strokeWidth="1" />
+                              <path d="M1.5 10l3-3 2 2 3-3 3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          )}
+                        </button>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileSelect}
+                          style={{ display: 'none' }}
+                        />
+                        {/* Send button */}
+                        <button
+                          onClick={sendComment}
+                          disabled={sendingComment || (!commentText.trim() && !pendingImageUrl)}
+                          className="px-3 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
+                          style={{
+                            background: (commentText.trim() || pendingImageUrl) ? 'var(--accent)' : '#ccc',
+                            border: 'none',
+                            cursor: (commentText.trim() || pendingImageUrl) ? 'pointer' : 'default',
+                            opacity: sendingComment ? 0.5 : 1,
+                          }}
+                        >
+                          {sendingComment ? '...' : (
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    {!dragOver && (
+                      <span className="text-[10px] mt-1.5 block" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
+                        Drop an image or click the photo icon to attach
+                      </span>
+                    )}
                   </div>
+
                   {/* Assign to member */}
                   <div className="flex items-center gap-2 mt-3" style={{ borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
