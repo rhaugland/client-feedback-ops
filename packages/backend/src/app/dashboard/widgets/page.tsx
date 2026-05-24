@@ -1,5 +1,6 @@
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { InstallAssistant } from '../install-assistant';
 import { WidgetsTabContent } from '../widgets-tab-content';
 
 export default async function WidgetsPage({ searchParams }: { searchParams: { project?: string; view?: string } }) {
@@ -68,12 +69,22 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
     feedbackCount: countMap[m.project.id] || 0,
   }));
 
+  const assistantProjects = serializedProjects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    apiKeyPublic: p.apiKeyPublic,
+    hasFeedback: p.feedbackCount > 0,
+  }));
+
   return (
-    <WidgetsTabContent
-      projects={serializedProjects}
-      selectedProjectId={selectedProjectId}
-      appUrl={appUrl}
-      initialView={params.view === 'costs' ? 'costs' : 'widgets'}
-    />
+    <div>
+      <InstallAssistant projects={assistantProjects} />
+      <WidgetsTabContent
+        projects={serializedProjects}
+        selectedProjectId={selectedProjectId}
+        appUrl={appUrl}
+        initialView={params.view === 'costs' ? 'costs' : 'widgets'}
+      />
+    </div>
   );
 }
