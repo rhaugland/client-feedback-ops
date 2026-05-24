@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Fetch all integration data in parallel
-  const [project, costCount, gmailAccount, outlookAccount, pollCount, formCount] = await Promise.all([
+  const [project, costCount] = await Promise.all([
     db.project.findUnique({
       where: { id: projectId },
       select: {
@@ -34,16 +34,6 @@ export async function GET(req: NextRequest) {
       },
     }),
     db.costEntry.count({ where: { projectId } }),
-    db.gmailAccount.findUnique({
-      where: { userId: session.userId },
-      select: { email: true, connected: true, lastSyncAt: true },
-    }),
-    db.outlookAccount.findUnique({
-      where: { userId: session.userId },
-      select: { email: true, connected: true, lastSyncAt: true },
-    }),
-    db.poll.count({ where: { projectId } }),
-    db.form.count({ where: { projectId } }),
   ]);
 
   if (!project) {
@@ -68,24 +58,6 @@ export async function GET(req: NextRequest) {
     slack: {
       connected: !!project.slackWebhookUrl,
       webhookUrl: project.slackWebhookUrl || '',
-    },
-    gmail: {
-      connected: gmailAccount?.connected || false,
-      email: gmailAccount?.email || null,
-      lastSyncAt: gmailAccount?.lastSyncAt?.toISOString() || null,
-    },
-    outlook: {
-      connected: outlookAccount?.connected || false,
-      email: outlookAccount?.email || null,
-      lastSyncAt: outlookAccount?.lastSyncAt?.toISOString() || null,
-    },
-    polls: {
-      connected: pollCount > 0,
-      count: pollCount,
-    },
-    forms: {
-      connected: formCount > 0,
-      count: formCount,
     },
   });
 }

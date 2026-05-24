@@ -26,46 +26,20 @@ interface ConnectivityStatus {
     connected: boolean;
     webhookUrl: string;
   };
-  gmail: {
-    connected: boolean;
-    email: string | null;
-    lastSyncAt: string | null;
-  };
-  outlook: {
-    connected: boolean;
-    email: string | null;
-    lastSyncAt: string | null;
-  };
-  polls: {
-    connected: boolean;
-    count: number;
-  };
-  forms: {
-    connected: boolean;
-    count: number;
-  };
 }
 
-type CardKey = 'widget' | 'costs' | 'slack' | 'gmail' | 'outlook' | 'polls' | 'forms';
+type CardKey = 'widget' | 'costs' | 'slack';
 
 const CARD_ICONS: Record<CardKey, React.ReactNode> = {
   widget: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
   costs: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1v14M5.5 3.5C5.5 3.5 6.5 2.5 8 2.5s3 1 3 2.25S9.5 7 8 7s-3 .75-3 2.25S6.5 13.5 8 13.5s2.5-1 2.5-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   slack: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  gmail: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  outlook: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="12" cy="11" r="2" stroke="currentColor" strokeWidth="1" /></svg>,
-  polls: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="3" height="10" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="6.5" y="6" width="3" height="7" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="11" y="1" width="3" height="12" rx="1" stroke="currentColor" strokeWidth="1.3" /></svg>,
-  forms: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="2" y="1.5" width="12" height="13" rx="2" stroke="currentColor" strokeWidth="1.3" /><path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
 };
 
 const CARDS: { key: CardKey; label: string; description: string }[] = [
   { key: 'widget', label: 'Widget', description: 'Feedback & support widget for your website' },
   { key: 'costs', label: 'Cost Analysis', description: 'Track AI, API, and hosting costs' },
   { key: 'slack', label: 'Slack', description: 'Get notified when feedback arrives' },
-  { key: 'gmail', label: 'Gmail', description: 'Sync emails into your inbox' },
-  { key: 'outlook', label: 'Microsoft 365', description: 'Sync Outlook emails into your inbox' },
-  { key: 'polls', label: 'Polls', description: 'Create and manage polls for your users' },
-  { key: 'forms', label: 'Forms', description: 'Collect structured feedback with custom forms' },
 ];
 
 export function ConnectivityPortal({
@@ -92,10 +66,6 @@ export function ConnectivityPortal({
   const [widgetModes, setWidgetModes] = useState({ feedback: true, support: true, onboarding: false, client: false });
   const [widgetSaving, setWidgetSaving] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  // Sync state for email providers
-  const [syncing, setSyncing] = useState<string | null>(null);
-  const [syncResult, setSyncResult] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async (projectId: string) => {
     if (!projectId) return;
@@ -131,7 +101,6 @@ export function ConnectivityPortal({
   function toggleCard(key: CardKey) {
     setExpandedCard(expandedCard === key ? null : key);
     setSlackMessage(null);
-    setSyncResult(null);
   }
 
   function isConnected(key: CardKey): boolean {
@@ -198,29 +167,6 @@ export function ConnectivityPortal({
     } finally {
       setWidgetSaving(false);
     }
-  }
-
-  // ── Email actions ──
-  async function handleSync(provider: 'gmail' | 'outlook') {
-    setSyncing(provider);
-    setSyncResult(null);
-    try {
-      const res = await fetch(`/api/v1/${provider}/sync`, { method: 'POST' });
-      const data = await res.json();
-      const total = data.synced?.reduce((s: number, r: any) => s + r.processed, 0) || 0;
-      setSyncResult(`Synced ${total} new message${total !== 1 ? 's' : ''}`);
-      fetchStatus(selectedProjectId);
-    } catch {
-      setSyncResult('Sync failed. Please try again.');
-    } finally {
-      setSyncing(null);
-    }
-  }
-
-  async function handleDisconnect(provider: 'gmail' | 'outlook') {
-    if (!confirm(`Disconnect ${provider === 'gmail' ? 'Gmail' : 'Microsoft 365'}? Your synced emails will remain but no new emails will sync.`)) return;
-    await fetch(`/api/v1/${provider}/disconnect`, { method: 'POST' });
-    fetchStatus(selectedProjectId);
   }
 
   const snippetCode = status
@@ -517,133 +463,6 @@ tc.hosting('Vercel', 20.00);`}
                         </div>
                       )}
 
-                      {/* ── Gmail expanded ── */}
-                      {card.key === 'gmail' && (
-                        <div>
-                          {!status.gmail.connected ? (
-                            <a
-                              href="/api/v1/gmail/auth"
-                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium no-underline"
-                              style={{ background: '#9B7ED8', color: '#fff' }}
-                            >
-                              Connect Gmail
-                            </a>
-                          ) : (
-                            <div className="flex flex-col gap-3">
-                              <div>
-                                <p className="text-sm font-medium">{status.gmail.email}</p>
-                                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                                  {status.gmail.lastSyncAt
-                                    ? `Last synced ${new Date(status.gmail.lastSyncAt).toLocaleString()}`
-                                    : 'Never synced'}
-                                </p>
-                              </div>
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() => handleSync('gmail')}
-                                  disabled={syncing === 'gmail'}
-                                  className="px-3 py-1.5 rounded-lg text-[12px] font-medium"
-                                  style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: syncing === 'gmail' ? 0.5 : 1 }}
-                                >
-                                  {syncing === 'gmail' ? 'Syncing...' : 'Sync now'}
-                                </button>
-                                <button
-                                  onClick={() => handleDisconnect('gmail')}
-                                  className="px-3 py-1.5 rounded-lg text-[12px] font-medium"
-                                  style={{ background: '#FEE2E2', border: 'none', cursor: 'pointer', color: '#991B1B' }}
-                                >
-                                  Disconnect
-                                </button>
-                              </div>
-                              {syncResult && syncing === null && (
-                                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{syncResult}</p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* ── Microsoft 365 expanded ── */}
-                      {card.key === 'outlook' && (
-                        <div>
-                          {!status.outlook.connected ? (
-                            <a
-                              href="/api/v1/outlook/auth"
-                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium no-underline"
-                              style={{ background: '#9B7ED8', color: '#fff' }}
-                            >
-                              Connect Microsoft 365
-                            </a>
-                          ) : (
-                            <div className="flex flex-col gap-3">
-                              <div>
-                                <p className="text-sm font-medium">{status.outlook.email}</p>
-                                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                                  {status.outlook.lastSyncAt
-                                    ? `Last synced ${new Date(status.outlook.lastSyncAt).toLocaleString()}`
-                                    : 'Never synced'}
-                                </p>
-                              </div>
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() => handleSync('outlook')}
-                                  disabled={syncing === 'outlook'}
-                                  className="px-3 py-1.5 rounded-lg text-[12px] font-medium"
-                                  style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: syncing === 'outlook' ? 0.5 : 1 }}
-                                >
-                                  {syncing === 'outlook' ? 'Syncing...' : 'Sync now'}
-                                </button>
-                                <button
-                                  onClick={() => handleDisconnect('outlook')}
-                                  className="px-3 py-1.5 rounded-lg text-[12px] font-medium"
-                                  style={{ background: '#FEE2E2', border: 'none', cursor: 'pointer', color: '#991B1B' }}
-                                >
-                                  Disconnect
-                                </button>
-                              </div>
-                              {syncResult && syncing === null && (
-                                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{syncResult}</p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* ── Polls expanded ── */}
-                      {card.key === 'polls' && (
-                        <div className="flex flex-col gap-3">
-                          <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                            {status.polls.count > 0
-                              ? `${status.polls.count} poll${status.polls.count === 1 ? '' : 's'} created for this project.`
-                              : 'No polls yet for this project.'}
-                          </p>
-                          <a
-                            href="/dashboard/polls"
-                            className="inline-flex items-center gap-2 self-start px-4 py-2 rounded-lg text-sm font-medium no-underline"
-                            style={{ background: 'var(--accent)', color: '#fff' }}
-                          >
-                            {status.polls.count > 0 ? 'Manage Polls' : 'Create a Poll'}
-                          </a>
-                        </div>
-                      )}
-
-                      {/* ── Forms expanded ── */}
-                      {card.key === 'forms' && (
-                        <div className="flex flex-col gap-3">
-                          <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                            {status.forms.count > 0
-                              ? `${status.forms.count} form${status.forms.count === 1 ? '' : 's'} created for this project.`
-                              : 'No forms yet for this project.'}
-                          </p>
-                          <a
-                            href="/dashboard/forms"
-                            className="inline-flex items-center gap-2 self-start px-4 py-2 rounded-lg text-sm font-medium no-underline"
-                            style={{ background: 'var(--accent)', color: '#fff' }}
-                          >
-                            {status.forms.count > 0 ? 'Manage Forms' : 'Create a Form'}
-                          </a>
-                        </div>
-                      )}
 
                     </div>
                   </div>
