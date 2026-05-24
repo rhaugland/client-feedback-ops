@@ -12,7 +12,6 @@ interface NotificationItem {
 }
 
 interface HeaderNavProps {
-  fanmailItems: NotificationItem[];
   alertItems: NotificationItem[];
   isAdmin?: boolean;
 }
@@ -57,87 +56,18 @@ function NavButton({ label, open, onClick }: { label: string; open: boolean; onC
   );
 }
 
-export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps) {
-  const notifications = useDropdown();
+export function HeaderNav({ alertItems, isAdmin }: HeaderNavProps) {
+  const alerts = useDropdown();
   const insights = useDropdown();
   const manage = useDropdown();
 
-  const [notifFilter, setNotifFilter] = useState<'all' | 'fanmail' | 'alerts'>('all');
-
-  const totalNotifCount = fanmailItems.length + alertItems.length;
+  const alertCount = alertItems.length;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-      {/* Notifications */}
-      <div ref={notifications.ref} style={{ position: 'relative' }}>
-        <div style={{ position: 'relative' }}>
-          <NavButton label="Notifications" open={notifications.open} onClick={() => { notifications.setOpen(!notifications.open); insights.setOpen(false); manage.setOpen(false); }} />
-          {totalNotifCount > 0 && (
-            <span
-              className="absolute text-[9px] font-bold px-1 rounded-full"
-              style={{ background: 'var(--accent)', color: '#fff', minWidth: 14, textAlign: 'center', lineHeight: '14px', top: 2, right: 2 }}
-            >
-              {totalNotifCount}
-            </span>
-          )}
-        </div>
-        {notifications.open && (
-          <div
-            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 380, background: 'var(--bg-card)', border: '1px solid var(--border)', maxHeight: 480, display: 'flex', flexDirection: 'column' }}
-          >
-            {/* Filter tabs */}
-            <div className="flex items-center gap-1 px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-              {(['all', 'fanmail', 'alerts'] as const).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setNotifFilter(f)}
-                  className="text-[12px] font-medium px-3 py-1.5 rounded-full transition-all"
-                  style={{
-                    background: notifFilter === f ? 'var(--tag-bg)' : 'transparent',
-                    color: notifFilter === f ? 'var(--tag-text)' : 'var(--text-muted)',
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {f === 'all' ? `All (${totalNotifCount})` : f === 'fanmail' ? `Fan Mail (${fanmailItems.length})` : `Alerts (${alertItems.length})`}
-                </button>
-              ))}
-            </div>
-            {/* Fan Mail section */}
-            {(notifFilter === 'all' || notifFilter === 'fanmail') && (
-              <div>
-                {notifFilter === 'all' && fanmailItems.length > 0 && (
-                  <div className="px-4 pt-3 pb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--pill-pink-text)' }}>Fan Mail</span>
-                  </div>
-                )}
-                <NotificationList items={fanmailItems} accentColor="#B07BAC" />
-              </div>
-            )}
-            {/* Alerts section */}
-            {(notifFilter === 'all' || notifFilter === 'alerts') && (
-              <div>
-                {notifFilter === 'all' && alertItems.length > 0 && (
-                  <div className="px-4 pt-3 pb-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#D97706' }}>Alerts</span>
-                  </div>
-                )}
-                <NotificationList items={alertItems} accentColor="#D97706" dismissUrl="/api/v1/alerts/dismiss" />
-              </div>
-            )}
-            {totalNotifCount === 0 && (
-              <div className="px-4 py-8 text-center">
-                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>No notifications right now.</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* Insights */}
       <div ref={insights.ref} style={{ position: 'relative' }}>
-        <NavButton label="Insights" open={insights.open} onClick={() => { insights.setOpen(!insights.open); notifications.setOpen(false); manage.setOpen(false); }} />
+        <NavButton label="Insights" open={insights.open} onClick={() => { insights.setOpen(!insights.open); alerts.setOpen(false); manage.setOpen(false); }} />
         {insights.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
@@ -192,7 +122,7 @@ export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps)
 
       {/* People */}
       <div ref={manage.ref} style={{ position: 'relative' }}>
-        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); notifications.setOpen(false); insights.setOpen(false); }} />
+        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); alerts.setOpen(false); insights.setOpen(false); }} />
         {manage.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
@@ -217,31 +147,69 @@ export function HeaderNav({ fanmailItems, alertItems, isAdmin }: HeaderNavProps)
           </div>
         )}
       </div>
+
+      {/* Alert Bell — simple icon next to dark mode */}
+      <div ref={alerts.ref} style={{ position: 'relative' }}>
+        <button
+          onClick={() => { alerts.setOpen(!alerts.open); insights.setOpen(false); manage.setOpen(false); }}
+          title="Cost Alerts"
+          className="flex items-center justify-center rounded-lg transition-all"
+          style={{
+            background: alerts.open ? 'var(--tag-bg)' : 'transparent',
+            color: alerts.open ? 'var(--tag-text)' : 'var(--text-muted)',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '6px 8px',
+            position: 'relative',
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.5C8 1.5 4 3 4 7v3l-1.5 1.5h11L12 10V7c0-4-4-5.5-4-5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6.5 13.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          {alertCount > 0 && (
+            <span
+              className="absolute text-[8px] font-bold px-1 rounded-full"
+              style={{ background: '#D97706', color: '#fff', minWidth: 12, textAlign: 'center', lineHeight: '12px', top: 2, right: 2 }}
+            >
+              {alertCount}
+            </span>
+          )}
+        </button>
+        {alerts.open && (
+          <div
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            style={{ width: 340, background: 'var(--bg-card)', border: '1px solid var(--border)', maxHeight: 400, display: 'flex', flexDirection: 'column' }}
+          >
+            <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
+              <span className="text-[12px] font-semibold" style={{ color: 'var(--text)' }}>Cost Alerts</span>
+            </div>
+            {alertCount > 0 ? (
+              <AlertList items={alertItems} />
+            ) : (
+              <div className="px-4 py-8 text-center">
+                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>No alerts right now.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-// Inline notification list (reused for both fanmail and alerts within the combined dropdown)
-function NotificationList({ items, accentColor, dismissUrl }: { items: NotificationItem[]; accentColor: string; dismissUrl?: string }) {
+function AlertList({ items }: { items: NotificationItem[] }) {
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
   const visible = items.filter((i) => !dismissed.has(i.id));
 
   async function dismiss(id: string) {
     setDismissed((prev) => new Set([...prev, id]));
-    if (dismissUrl) {
-      await fetch(dismissUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: id.replace('alert-', '') }),
-      });
-    } else {
-      await fetch('/api/v1/feedback/read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: [id] }),
-      });
-    }
+    await fetch('/api/v1/alerts/dismiss', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id.replace('alert-', '') }),
+    });
   }
 
   if (visible.length === 0) return null;
@@ -250,7 +218,7 @@ function NotificationList({ items, accentColor, dismissUrl }: { items: Notificat
     <div style={{ overflowY: 'auto' }}>
       {visible.map((item) => (
         <div key={item.id} className="px-4 py-3 flex gap-3 items-start transition-all" style={{ borderBottom: '1px solid var(--border)' }}>
-          <div className="flex-shrink-0 w-2 h-2 rounded-full mt-1.5" style={{ background: accentColor }} />
+          <div className="flex-shrink-0 w-2 h-2 rounded-full mt-1.5" style={{ background: '#D97706' }} />
           <div className="flex-1 min-w-0">
             <p className="text-[12px] font-medium" style={{ color: 'var(--text)' }}>{item.message}</p>
             {item.detail && <p className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{item.detail}</p>}
@@ -277,7 +245,6 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(days / 30)}mo`;
 }
 
-// Profile menu item that opens the full profile panel inline
 function ProfileMenuItem({ onClose }: { onClose: () => void }) {
   return (
     <a
