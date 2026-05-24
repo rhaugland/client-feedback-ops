@@ -19,6 +19,7 @@ interface InboxItem {
   status: string | null;
   owner: string | null;
   type: string;
+  stage?: string | null;
   supportCategory?: string | null;
   replyToken?: string | null;
   cluster: { count: number } | null;
@@ -84,6 +85,7 @@ export function InboxContent({
   members,
   myItems = [],
   userId,
+  userName = '',
   hasEmail = false,
   hasPortal = false,
 }: {
@@ -92,11 +94,12 @@ export function InboxContent({
   members: MemberOption[];
   myItems?: MyItem[];
   userId?: string;
+  userName?: string;
   hasEmail?: boolean;
   hasPortal?: boolean;
 }) {
   const router = useRouter();
-  const [viewMode, setViewMode] = useState<'all' | 'mine'>('all');
+  const [activeTab, setActiveTab] = useState<'unqueued' | 'queued'>('unqueued');
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
@@ -156,14 +159,13 @@ export function InboxContent({
 
   // Prevent page scroll when inbox split pane is visible
   useEffect(() => {
-    if (viewMode !== 'all') return;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     return () => {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
-  }, [viewMode]);
+  }, []);
 
   // Listen for project filter changes from sidebar
   useEffect(() => {
@@ -209,11 +211,16 @@ export function InboxContent({
 
   const filtered = allItems.filter((item) => {
     if (!selectedProjectIds.has(item.projectId)) return false;
-    if (filterType !== 'all' && item.type !== filterType) return false;
+    if (dismissedIds.has(item.id)) return false;
+    // Only show items assigned to me
+    if (userName && item.owner !== userName) return false;
     return true;
   });
 
-  const notStaged = filtered.filter((item) => !stagedIds.has(item.id) && !dismissedIds.has(item.id));
+  // Split into unqueued (no stage) and queued (has stage or locally queued)
+  const unqueuedItems = filtered.filter((item) => !item.stage && !stagedIds.has(item.id));
+  const queuedItems = filtered.filter((item) => item.stage || stagedIds.has(item.id));
+  const notStaged = activeTab === 'unqueued' ? unqueuedItems : queuedItems;
 
   const sorted = [...notStaged].sort((a, b) => {
     if (sortBy === 'most_voted') return b.votes - a.votes;
@@ -561,30 +568,9 @@ export function InboxContent({
     return STAGES.find((s) => s.key === stageKey) || STAGES[0];
   }
 
-  // Avoid TypeScript narrowing viewMode inside ternary branches
-  const isMineView = viewMode === 'mine';
-
-  function isTabActive(key: string): boolean {
-    if (key === 'mine') return isMineView;
-    return !isMineView && (filterType as string) === key;
-  }
-
-  function handleTabClick(key: string) {
-    if (key === 'mine') {
-      setViewMode('mine');
-    } else {
-      setViewMode('all');
-      setFilterType(key as typeof filterType);
-    }
-  }
-
   const filterTabs: [string, string][] = [
-    ['all', 'All'],
-    ['mine', `Mine${myItems.length > 0 ? ` (${myItems.length})` : ''}`],
-    ['feedback', 'Feedback'],
-    ['support', 'Support'],
-    ...(hasEmail ? [['email', 'Email']] : []) as [string, string][],
-    ...(hasPortal ? [['portal', 'Portal']] : []) as [string, string][],
+    ['unqueued', `Unqueued${unqueuedItems.length > 0 ? ` (${unqueuedItems.length})` : ''}`],
+    ['queued', `Queued${queuedItems.length > 0 ? ` (${queuedItems.length})` : ''}`],
   ];
 
   return (
@@ -654,7 +640,7 @@ export function InboxContent({
       </div>
 
       {/* Two Cents — AI suggestions */}
-      {!isMineView && (() => {
+      {(() => {
         const unowned = items.filter((i) => !i.owner && !i.status && i.type === 'feedback');
         const scored = unowned.map((i) => {
           let score = 0;
@@ -699,7 +685,7 @@ export function InboxContent({
                   return (
                     <button
                       key={item.id}
-                      onClick={() => { setSelectedId(item.id); setViewMode('all'); }}
+                      onClick={() => { setSelectedId(item.id); }}
                       className="text-left rounded-xl transition-all"
                       style={{
                         padding: '14px 16px',
@@ -758,318 +744,7 @@ export function InboxContent({
         );
       })()}
 
-      {/* Inbox divider */}
-      {!isMineView && (
-        <div className="flex items-center gap-2 mb-2">
-          <span style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-heading)', color: 'var(--text-primary, #2D2A26)' }}>
-            Inbox
-          </span>
-          {items.filter((i) => !i.readAt).length > 0 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-              style={{ background: 'var(--accent-light, #9B7ED812)', color: 'var(--accent, #9B7ED8)' }}>
-              {items.filter((i) => !i.readAt).length}
-            </span>
-          )}
-        </div>
-      )}
-
-      {isMineView ? (
-    <div>
-      {/* Header + filter tabs */}
-      <div className="flex items-center gap-2 mb-3">
-        <h1 className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>
-          My Items
-        </h1>
-      </div>
-      <div className="flex gap-1 mb-4">
-        {filterTabs.map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => handleTabClick(key)}
-            className="text-[11px] font-medium px-2 py-1 rounded transition-all"
-            style={{
-              border: 'none',
-              background: isTabActive(key) ? 'var(--accent-light)' : 'transparent',
-              color: isTabActive(key) ? 'var(--accent)' : 'var(--text-muted)',
-              cursor: 'pointer',
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {myItemsWithStage.length === 0 ? (
-        <div className="card p-12 text-center">
-          <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Nothing claimed yet
-          </h2>
-          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Claim items from the inbox to work on them here.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {myItemsWithStage.map((item) => {
-            const comments = myLocalComments[item.id] || item.comments;
-            const internalComments = comments.filter((c) => !c.visibleToSubmitter);
-            const commentCount = internalComments.length;
-            const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
-            const effectiveStage = myLocalStages[item.id] || item.stage || 'working';
-            const stageOptions = STAGES.filter((s) => s.key !== effectiveStage);
-
-            return (
-              <div
-                key={item.id}
-                className="card overflow-hidden"
-                style={{ borderLeft: `3px solid ${typeColor}` }}
-              >
-                {/* Card content */}
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
-                      {item.projectName}
-                    </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? 'var(--pill-blue-bg)' : item.type === 'fanmail' ? 'var(--pill-pink-bg)' : item.type === 'email' ? 'var(--pill-email-bg)' : 'var(--pill-gray-bg)', color: item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--pill-gray-text)' }}>
-                      {item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : item.type === 'email' ? 'Email' : 'Feedback'}
-                    </span>
-                    {item.category && item.type === 'feedback' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
-                        {item.category}
-                      </span>
-                    )}
-                    {item.supportCategory && item.type === 'support' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
-                        {item.supportCategory}
-                      </span>
-                    )}
-                    {/* Current stage badge */}
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: getStageInfo(effectiveStage).bg, color: getStageInfo(effectiveStage).color, border: `1px solid ${getStageInfo(effectiveStage).color}30` }}>
-                      {getStageInfo(effectiveStage).label}
-                    </span>
-                    <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
-                      {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </span>
-                  </div>
-                  <p className="text-sm mb-1" style={{ whiteSpace: 'pre-wrap' }}>{item.responses.primary}</p>
-                  {item.subscriptions[0]?.email && (
-                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      From: {item.subscriptions[0].name || item.subscriptions[0].email}
-                    </span>
-                  )}
-                  {item.tags.length > 0 && (
-                    <div className="flex gap-1 mt-2">
-                      {item.tags.map((tag) => (
-                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Comments toggle — always visible at card bottom */}
-                <button
-                  onClick={() => {
-                    const opening = myCommentsOpenId !== item.id;
-                    setMyCommentsOpenId(opening ? item.id : null);
-                    if (opening) { setMyCommentText(''); setMyEmailSent(false); setMyPendingImageUrl(null); }
-                  }}
-                  className="w-full flex items-center gap-2 px-5 py-3"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', borderTop: '1px solid var(--border)' }}
-                >
-                  <span className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                    Comments{commentCount > 0 ? ` (${commentCount})` : ''}
-                  </span>
-                  <svg
-                    width="10" height="10" viewBox="0 0 10 10" fill="none"
-                    style={{ transform: myCommentsOpenId === item.id ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}
-                  >
-                    <path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-
-                {myCommentsOpenId === item.id && (
-                  <div style={{ borderTop: '1px solid var(--border)' }}>
-                    <>
-                        {/* Internal comments thread */}
-                        {internalComments.length > 0 && (
-                          <div className="px-5 pt-4 flex flex-col gap-3">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
-                              Internal Notes ({internalComments.length})
-                            </span>
-                            {internalComments.map((c) => (
-                              <div key={c.id} className="flex gap-2">
-                                <div
-                                  className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
-                                  style={{ background: 'var(--accent)', color: '#fff' }}
-                                >
-                                  {c.author?.[0]?.toUpperCase() || '?'}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="text-[11px] font-medium">{c.author}</span>
-                                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{timeAgo(c.createdAt)}</span>
-                                  </div>
-                                  {c.body && c.body !== '(image)' && (
-                                    <p className="text-[12px] leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Comment input with drag-and-drop */}
-                        <div
-                          className="px-5 py-4"
-                          onDragOver={(e) => { e.preventDefault(); setMyDragOver(true); }}
-                          onDragLeave={() => setMyDragOver(false)}
-                          onDrop={handleMyDrop}
-                        >
-                          {myEmailSent && myCommentsOpenId === item.id && (
-                            <div className="flex items-center gap-1.5 mb-2">
-                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <circle cx="6" cy="6" r="5" stroke="var(--accent)" strokeWidth="1.2" />
-                                <path d="M3.5 6.5L5 8L8.5 4" stroke="var(--accent)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
-                              <span className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
-                                Note added
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Pending image preview */}
-                          {myPendingImageUrl && (
-                            <div className="relative inline-block mb-2">
-                              <img
-                                src={myPendingImageUrl}
-                                alt="Pending upload"
-                                className="rounded-lg"
-                                style={{ maxWidth: 200, maxHeight: 120, border: '1px solid var(--border)', objectFit: 'cover' }}
-                              />
-                              <button
-                                onClick={() => setMyPendingImageUrl(null)}
-                                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
-                                style={{ background: 'var(--pill-red-text)', border: 'none', cursor: 'pointer', lineHeight: 1 }}
-                              >
-                                &times;
-                              </button>
-                            </div>
-                          )}
-
-                          <div
-                            className="flex gap-2 rounded-lg transition-all"
-                            style={{
-                              border: myDragOver ? '2px dashed var(--accent)' : 'none',
-                              padding: myDragOver ? 6 : 0,
-                              background: myDragOver ? 'var(--accent-light)' : 'transparent',
-                            }}
-                          >
-                            <textarea
-                              value={myCommentText}
-                              onChange={(e) => setMyCommentText(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                                  e.preventDefault();
-                                  sendMyComment();
-                                }
-                              }}
-                              placeholder={myDragOver ? 'Drop image here...' : 'Add internal note... (Cmd+Enter)'}
-                              rows={2}
-                              className="flex-1 text-sm rounded-lg resize-none"
-                              style={{
-                                padding: '10px 12px',
-                                border: '1px solid var(--border)',
-                                background: 'var(--bg-card)',
-                                outline: 'none',
-                                fontFamily: 'inherit',
-                              }}
-                            />
-                            <div className="flex flex-col gap-1.5 self-end">
-                              {/* Image upload button */}
-                              <button
-                                onClick={() => myFileInputRef.current?.click()}
-                                disabled={myUploadingImage}
-                                title="Attach image"
-                                className="px-2.5 py-2 rounded-lg flex items-center justify-center"
-                                style={{
-                                  background: 'var(--bg)',
-                                  border: '1px solid var(--border)',
-                                  cursor: myUploadingImage ? 'wait' : 'pointer',
-                                  color: 'var(--text-muted)',
-                                  opacity: myUploadingImage ? 0.5 : 1,
-                                }}
-                              >
-                                {myUploadingImage ? (
-                                  <span className="text-[10px]">...</span>
-                                ) : (
-                                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                                    <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.2" />
-                                    <circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" strokeWidth="1" />
-                                    <path d="M1.5 10l3-3 2 2 3-3 3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                                  </svg>
-                                )}
-                              </button>
-                              <input
-                                ref={myFileInputRef}
-                                type="file"
-                                accept="image/*"
-                                onChange={handleMyFileSelect}
-                                style={{ display: 'none' }}
-                              />
-                              {/* Send button */}
-                              <button
-                                onClick={() => sendMyComment()}
-                                disabled={mySendingComment || (!myCommentText.trim() && !myPendingImageUrl)}
-                                className="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
-                                style={{
-                                  background: (myCommentText.trim() || myPendingImageUrl) ? 'var(--accent)' : '#ccc',
-                                  border: 'none',
-                                  cursor: (myCommentText.trim() || myPendingImageUrl) ? 'pointer' : 'default',
-                                  opacity: mySendingComment ? 0.5 : 1,
-                                }}
-                              >
-                                {mySendingComment ? '...' : (
-                                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                    <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
-                                  </svg>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                          {!myDragOver && (
-                            <span className="text-[10px] mt-1.5 block" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
-                              Drop an image or click the photo icon to attach
-                            </span>
-                          )}
-                        </div>
-                    </>
-                  </div>
-                )}
-
-                {/* Move to another stage — always visible */}
-                <div className="px-5 py-3 flex items-center gap-2" style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg) 50%, transparent)' }}>
-                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Move to:</span>
-                  {stageOptions.map((s) => (
-                    <button
-                      key={s.key}
-                      onClick={() => changeMyStage(item.id, s.key)}
-                      disabled={myChangingStage === item.id}
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all"
-                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: myChangingStage === item.id ? 0.5 : 1 }}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-      ) : (
+      {(
     <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
       {/* Left: message list */}
       <div style={{ width: 380, flexShrink: 0, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
@@ -1084,12 +759,12 @@ export function InboxContent({
             {filterTabs.map(([key, label]) => (
               <button
                 key={key}
-                onClick={() => handleTabClick(key)}
+                onClick={() => setActiveTab(key as 'unqueued' | 'queued')}
                 className="text-[11px] font-medium px-2 py-1 rounded transition-all"
                 style={{
                   border: 'none',
-                  background: isTabActive(key) ? 'var(--accent-light)' : 'transparent',
-                  color: isTabActive(key) ? 'var(--accent)' : 'var(--text-muted)',
+                  background: activeTab === key ? 'var(--accent-light)' : 'transparent',
+                  color: activeTab === key ? 'var(--accent)' : 'var(--text-muted)',
                   cursor: 'pointer',
                 }}
               >
@@ -1098,10 +773,10 @@ export function InboxContent({
             ))}
           </div>
           {/* Sort */}
-          {(filterType === 'feedback' || filterType === 'support') && (
+          {sorted.length > 1 && (
             <div className="flex items-center gap-1">
               <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
-              {([['newest', 'Newest'], ['oldest', 'Oldest'], ...(filterType === 'feedback' ? [['most_voted', 'Most voted'], ['least_voted', 'Least voted']] : [])] as [string, string][]).map(([key, label]) => (
+              {([['newest', 'Newest'], ['oldest', 'Oldest'], ['most_voted', 'Most voted'], ['least_voted', 'Least voted']] as [string, string][]).map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => setSortBy(key as typeof sortBy)}
@@ -1149,7 +824,7 @@ export function InboxContent({
                   opacity: bulkActing ? 0.5 : 1,
                 }}
               >
-                {bulkActing ? '...' : 'Claim All'}
+                {bulkActing ? '...' : 'Queue All'}
               </button>
               <button
                 onClick={bulkDismiss}
@@ -1181,9 +856,9 @@ export function InboxContent({
           {sorted.length === 0 ? (
             <div className="p-8 text-center">
               <div className="text-3xl mb-2">{'\u{2728}'}</div>
-              <p className="text-sm font-medium mb-1">All clear</p>
+              <p className="text-sm font-medium mb-1">{activeTab === 'unqueued' ? 'Nothing new' : 'Queue is empty'}</p>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Nothing matches your filters.
+                {activeTab === 'unqueued' ? 'New items assigned to you will appear here.' : 'Queue items from the Unqueued tab to work on them.'}
               </p>
             </div>
           ) : (
@@ -1395,7 +1070,7 @@ export function InboxContent({
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {/* Claim button — sends to Working */}
+                          {/* Queue button — sends to Working */}
                           <button
                             onClick={(e) => { e.stopPropagation(); setStage(item.id, 'working'); }}
                             disabled={stagingId === item.id}
@@ -1407,9 +1082,9 @@ export function InboxContent({
                               cursor: 'pointer',
                               opacity: stagingId === item.id ? 0.5 : 1,
                             }}
-                            title="Claim — move to Working"
+                            title="Queue — move to Working"
                           >
-                            {stagingId === item.id ? '...' : 'Claim'}
+                            {stagingId === item.id ? '...' : 'Queue'}
                           </button>
                           {/* Dismiss button */}
                           <button

@@ -298,11 +298,15 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
 }
 
 async function InboxTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
-    orderBy: { project: { createdAt: 'asc' } },
-  });
+  const [currentUser, memberships] = await Promise.all([
+    db.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
+    db.projectMember.findMany({
+      where: { userId },
+      include: { project: { select: { id: true, name: true } } },
+      orderBy: { project: { createdAt: 'asc' } },
+    }),
+  ]);
+  const userName = currentUser?.name || currentUser?.email || '';
 
   const projects = memberships.map((m) => m.project);
   const projectIds = projects.map((p) => p.id);
@@ -369,6 +373,7 @@ async function InboxTab({ userId }: { userId: string }) {
     status: fb.status,
     owner: fb.owner,
     type: fb.type,
+    stage: fb.stage,
     supportCategory: fb.supportCategory,
     replyToken: fb.replyToken,
     cluster: fb.cluster ? { count: fb.cluster.count } : null,
@@ -428,6 +433,7 @@ async function InboxTab({ userId }: { userId: string }) {
           status: fb.status,
           owner: fb.owner,
           type: 'portal',
+          stage: fb.stage,
           supportCategory: fb.supportCategory,
           replyToken: fb.replyToken,
           cluster: fb.cluster ? { count: fb.cluster.count } : null,
@@ -488,6 +494,7 @@ async function InboxTab({ userId }: { userId: string }) {
       members={membersWithProject}
       myItems={myItemsSerialized}
       userId={userId}
+      userName={userName}
       hasEmail={hasEmail}
       hasPortal={portalItems.length > 0}
     />
