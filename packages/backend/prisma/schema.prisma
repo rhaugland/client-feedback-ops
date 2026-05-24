@@ -56,11 +56,13 @@ model Project {
 }
 
 model ProjectMember {
-  projectId String
-  userId    String
-  role      String  @default("owner")
-  project   Project @relation(fields: [projectId], references: [id])
-  user      User    @relation(fields: [userId], references: [id])
+  projectId       String
+  userId          String
+  role            String   @default("owner")
+  domains         String[] @default([])
+  lastAssignedAt  DateTime? // for round-robin tracking
+  project         Project  @relation(fields: [projectId], references: [id])
+  user            User     @relation(fields: [userId], references: [id])
 
   @@id([projectId, userId])
   @@index([userId])
