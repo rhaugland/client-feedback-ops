@@ -28,30 +28,6 @@ function useDropdown() {
   return { open, setOpen, ref };
 }
 
-function NavButton({ label, open, onClick }: { label: string; open: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex items-center gap-1 rounded-lg text-[13px] font-medium transition-all"
-      style={{
-        background: open ? 'var(--tag-bg)' : 'transparent',
-        color: open ? 'var(--tag-text)' : 'var(--text-muted)',
-        border: 'none',
-        cursor: 'pointer',
-        padding: '6px 12px',
-        fontFamily: 'var(--font-body)',
-      }}
-    >
-      {label}
-      <svg
-        width="10" height="10" viewBox="0 0 10 10" fill="none"
-        style={{ transform: open ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}
-      >
-        <path d="M2.5 4L5 6.5L7.5 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}
 
 export function HeaderNav({ alertItems }: HeaderNavProps) {
   const alerts = useDropdown();
@@ -81,7 +57,25 @@ export function HeaderNav({ alertItems }: HeaderNavProps) {
 
       {/* People */}
       <div ref={manage.ref} style={{ position: 'relative' }}>
-        <NavButton label="People" open={manage.open} onClick={() => { manage.setOpen(!manage.open); alerts.setOpen(false); }} />
+        <button
+          onClick={() => { manage.setOpen(!manage.open); alerts.setOpen(false); }}
+          title="People"
+          className="flex items-center justify-center rounded-lg transition-all"
+          style={{
+            background: manage.open ? 'var(--tag-bg)' : 'transparent',
+            color: manage.open ? 'var(--tag-text)' : 'var(--text-muted)',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '6px 8px',
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+            <path d="M1.5 14.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="11" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.3" />
+            <path d="M11 10c1.7 0 3.5 1.3 3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+        </button>
         {manage.open && (
           <div
             className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
