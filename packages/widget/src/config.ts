@@ -54,7 +54,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   screenshot: true,
   respectDNT: true,
   triggerShape: 'pill',
-  modes: { feedback: true, support: true },
+  modes: { feedback: true, support: false },
   apiUrl: 'https://api.twocents.dev',
   theme: {
     accentColor: '#9B7ED8',

@@ -5,7 +5,7 @@ const $ = {
   screenshot: !0,
   respectDNT: !0,
   triggerShape: "pill",
-  modes: { feedback: !0, support: !0 },
+  modes: { feedback: !0, support: !1 },
   apiUrl: "https://api.twocents.dev",
   theme: {
     accentColor: "#9B7ED8",
@@ -238,7 +238,7 @@ function H(t, e, n) {
   const a = ((h = e.modes) == null ? void 0 : h.feedback) !== !1, r = ((C = e.modes) == null ? void 0 : C.support) !== !1;
   (g = e.modes) == null || g.client;
   const s = `${e.apiUrl}/my/${e.key}`, c = [
-    { key: "feedback", label: "Feedback", question: e.feedbackQuestion || "What's broken?", enabled: a },
+    { key: "feedback", label: "Feedback", question: e.feedbackQuestion || "What could we do better?", enabled: a },
     { key: "support", label: "Support", question: "What do you need help understanding?", enabled: r }
   ], d = c.filter((f) => f.enabled);
   function p() {
