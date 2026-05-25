@@ -698,27 +698,16 @@ async function ActivityTab({ userId }: { userId: string }) {
   });
   const projectIds = memberships.map((m) => m.projectId);
 
-  const [logs, allMembers, boardItems] = await Promise.all([
+  const [logs, allMembers] = await Promise.all([
     db.activityLog.findMany({
       where: { projectId: { in: projectIds } },
       orderBy: { createdAt: 'desc' },
-      take: 200,
+      take: 500,
       include: { project: { select: { name: true } } },
     }),
     db.projectMember.findMany({
       where: { projectId: { in: projectIds } },
       include: { user: { select: { id: true, email: true, name: true } } },
-    }),
-    db.feedback.findMany({
-      where: {
-        projectId: { in: projectIds },
-        stage: { in: ['pondering', 'working', 'completed'] },
-      },
-      include: {
-        project: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 500,
     }),
   ]);
 
@@ -739,20 +728,7 @@ async function ActivityTab({ userId }: { userId: string }) {
     .filter((m) => { if (seenIds.has(m.userId)) return false; seenIds.add(m.userId); return true; })
     .map((m) => ({ id: m.user.id, name: m.user.name || m.user.email }));
 
-  const serializedBoard = boardItems.map((item) => ({
-    id: item.id,
-    projectName: item.project.name,
-    type: item.type,
-    category: item.category,
-    supportCategory: item.supportCategory,
-    responses: item.responses as { primary: string },
-    votes: item.votes,
-    owner: item.owner,
-    stage: item.stage!,
-    createdAt: item.createdAt.toISOString(),
-  }));
-
-  return <ActivityContent items={serialized} users={users} boardItems={serializedBoard} />;
+  return <ActivityContent items={serialized} users={users} />;
 }
 
 async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'working' | 'completed' }) {
