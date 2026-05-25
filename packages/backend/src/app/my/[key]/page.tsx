@@ -1,18 +1,46 @@
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
-import { UserDashboard } from './user-dashboard';
+import { PortalBook } from './portal-book';
 import { PortalTracker } from '@/app/portal-tracker';
 
-export default async function MyDashboardPage({
+function getMonday(date: Date): Date {
+  const d = new Date(date);
+  const day = d.getUTCDay();
+  const diff = day === 0 ? 6 : day - 1; // Monday = 0 offset
+  d.setUTCDate(d.getUTCDate() - diff);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
+
+function formatMonday(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
+
+function generateWeeks(projectCreatedAt: Date): string[] {
+  const now = new Date();
+  const currentMonday = getMonday(now);
+  const firstMonday = getMonday(projectCreatedAt);
+
+  const weeks: string[] = [];
+  const cursor = new Date(currentMonday);
+  while (cursor >= firstMonday) {
+    weeks.push(formatMonday(cursor));
+    cursor.setUTCDate(cursor.getUTCDate() - 7);
+  }
+
+  return weeks; // newest first
+}
+
+export default async function MyPortalPage({
   params,
   searchParams,
 }: {
   params: { key: string };
-  searchParams: { email?: string };
+  searchParams: { track?: string };
 }) {
   const { key } = await params;
   const query = await searchParams;
-  const email = query.email || '';
+  const trackToken = query.track || null;
 
   const project = await db.project.findUnique({
     where: { apiKeyPublic: key },
@@ -21,6 +49,7 @@ export default async function MyDashboardPage({
       name: true,
       logoUrl: true,
       brandColors: true,
+      createdAt: true,
     },
   });
 
@@ -29,87 +58,7 @@ export default async function MyDashboardPage({
   const brandColors = (project.brandColors as { primary?: string } | null) || {};
   const accent = brandColors.primary || '#1A7F6D';
 
-  // Get user's submissions via their subscriptions
-  let userItems: any[] = [];
-  if (email) {
-    const subscriptions = await db.subscription.findMany({
-      where: {
-        email,
-        feedback: { projectId: project.id },
-      },
-      include: {
-        feedback: {
-          select: {
-            id: true,
-            category: true,
-            responses: true,
-            votes: true,
-            status: true,
-            stage: true,
-            type: true,
-            createdAt: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    userItems = subscriptions.map((sub) => ({
-      id: sub.feedback.id,
-      category: sub.feedback.category,
-      text: (sub.feedback.responses as any)?.primary || '',
-      changelogText: (sub.feedback.responses as any)?.changelog || null,
-      votes: sub.feedback.votes,
-      status: sub.feedback.status,
-      stage: sub.feedback.stage,
-      type: sub.feedback.type,
-      createdAt: sub.feedback.createdAt.toISOString(),
-    }));
-  }
-
-  // Get watched feedback IDs for this user
-  let watchedIds: string[] = [];
-  if (email) {
-    const watched = await db.subscription.findMany({
-      where: { email, watching: true, feedback: { projectId: project.id } },
-      select: { feedbackId: true },
-    });
-    watchedIds = watched.map((w) => w.feedbackId);
-  }
-
-  // Fetch all staged items for this project (public board)
-  const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
-  const stagedItems = await db.feedback.findMany({
-    where: {
-      projectId: project.id,
-      stage: { in: ['pondering', 'working', 'completed'] },
-      OR: [
-        { stage: { not: 'completed' } },
-        { stage: 'completed', completedStageAt: { gt: completedCutoff } },
-      ],
-    },
-    select: {
-      id: true,
-      category: true,
-      responses: true,
-      votes: true,
-      stage: true,
-      type: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 200,
-  });
-
-  const boardItems = stagedItems.map((item) => ({
-    id: item.id,
-    category: item.category,
-    text: (item.responses as any)?.primary || '',
-    votes: item.votes,
-    stage: item.stage!,
-    type: item.type,
-    createdAt: item.createdAt.toISOString(),
-  }));
+  const weeks = generateWeeks(project.createdAt);
 
   const internalKey = process.env.TC_INTERNAL_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
@@ -119,19 +68,20 @@ export default async function MyDashboardPage({
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>My Dashboard — {project.name}</title>
-        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <title>{project.name} — Updates</title>
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body>
-        <PortalTracker projectKey={key} page="dashboard" />
-        <UserDashboard
+        <PortalTracker projectKey={key} page="book" />
+        <PortalBook
           project={{ name: project.name, logoUrl: project.logoUrl }}
           accent={accent}
           apiKey={key}
-          email={email}
-          userItems={userItems}
-          boardItems={boardItems}
-          watchedIds={watchedIds}
+          trackToken={trackToken}
+          weeks={weeks}
         />
         {internalKey && (
           <script

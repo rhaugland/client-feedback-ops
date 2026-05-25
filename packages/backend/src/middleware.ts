@@ -4,8 +4,6 @@ const PUBLIC_API_PATHS = [
   '/api/v1/feedback',
   '/api/v1/onboarding',
   '/api/v1/portal/view',
-  '/api/v1/roadmap/vote',
-  '/api/v1/watch',
   '/api/v1/client',
   '/api/v1/projects',
   '/api/v1/stage',
