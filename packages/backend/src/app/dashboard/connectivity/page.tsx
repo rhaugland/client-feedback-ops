@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ConnectivityPortal } from './connectivity-portal';
+import { InstallAssistant } from '../install-assistant';
 
 export default async function ConnectivityPage() {
   const session = await getSession();
@@ -11,7 +12,7 @@ export default async function ConnectivityPage() {
     where: { userId: session.userId },
     include: {
       project: {
-        select: { id: true, name: true },
+        select: { id: true, name: true, apiKeyPublic: true },
       },
     },
     orderBy: { project: { createdAt: 'asc' } },
@@ -20,6 +21,27 @@ export default async function ConnectivityPage() {
   const projects = memberships.map((m) => ({
     id: m.project.id,
     name: m.project.name,
+  }));
+
+  // Build assistant projects data
+  const projectIds = memberships.map((m) => m.project.id);
+  const feedbackCounts = projectIds.length > 0
+    ? await db.feedback.groupBy({
+        by: ['projectId'],
+        where: { projectId: { in: projectIds } },
+        _count: { id: true },
+      })
+    : [];
+  const countMap: Record<string, number> = {};
+  for (const fc of feedbackCounts) {
+    countMap[fc.projectId] = fc._count.id;
+  }
+
+  const assistantProjects = memberships.map((m) => ({
+    id: m.project.id,
+    name: m.project.name,
+    apiKeyPublic: m.project.apiKeyPublic,
+    hasFeedback: (countMap[m.project.id] || 0) > 0,
   }));
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
@@ -35,6 +57,7 @@ export default async function ConnectivityPage() {
           Manage all your integrations in one place. Select a project to see what's connected.
         </p>
       </div>
+      <InstallAssistant projects={assistantProjects} />
       <ConnectivityPortal projects={projects} appUrl={appUrl} />
     </div>
   );
