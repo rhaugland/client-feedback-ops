@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 interface ActivityItem {
   id: string;
@@ -15,6 +15,7 @@ interface ActivityItem {
     toStage?: string;
     itemType?: string;
     itemPreview?: string;
+    assignedTo?: string;
   } | null;
   createdAt: string;
 }
@@ -24,415 +25,277 @@ interface ActivityUser {
   name: string;
 }
 
-interface BoardItem {
-  id: string;
-  projectName: string;
-  type: string;
-  category: string | null;
-  supportCategory: string | null;
-  responses: { primary: string };
-  votes: number;
-  owner: string | null;
-  stage: string;
-  createdAt: string;
-}
-
-const actionLabels: Record<string, { label: string; icon: string; color: string; bg: string }> = {
-  claimed: { label: 'Claimed', icon: '\u2193', color: '#1A7F6D', bg: '#E6F5F0' },
-  stage_changed: { label: 'Moved', icon: '\u2192', color: 'var(--pill-gray-text)', bg: 'var(--pill-gray-bg)' },
-  dismissed: { label: 'Dismissed', icon: '\u2713', color: 'var(--pill-red-text)', bg: 'var(--pill-red-bg)' },
+const ACTION_META: Record<string, { label: string; color: string; bg: string }> = {
+  claimed: { label: 'Claimed', color: '#1A7F6D', bg: '#E6F5F0' },
+  stage_changed: { label: 'Stage Change', color: '#7C3AED', bg: '#F0EBFF' },
+  dismissed: { label: 'Dismissed', color: '#C07A6E', bg: '#FAEDEB' },
+  assigned: { label: 'Assigned', color: '#2563EB', bg: '#DBEAFE' },
 };
 
-const stageLabels: Record<string, string> = {
-  inbox: 'Inbox',
-  pondering: 'Pondering',
-  working: 'Working',
-  completed: 'Completed',
-};
-
-const boardStages = ['working', 'pondering', 'completed'] as const;
-const stageColors: Record<string, { border: string; bg: string; text: string }> = {
-  pondering: { border: '#D1D5DB', bg: '#F9FAFB', text: 'var(--pill-gray-text)' },
-  working: { border: '#FCD34D', bg: '#FDF6F0', text: '#92400E' },
-  completed: { border: '#6EE7B7', bg: 'var(--pill-green-bg)', text: '#065F46' },
+const STAGE_META: Record<string, { label: string; color: string; bg: string }> = {
+  inbox: { label: 'Inbox', color: '#6B7280', bg: '#F3F4F6' },
+  pondering: { label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
+  working: { label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+  completed: { label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
 };
 
 function timeAgo(dateStr: string): string {
   const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-function shortTimeAgo(dateStr: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return 'now';
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
-  return `${days}d`;
+  if (days < 7) return `${days}d`;
+  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+function StagePill({ stage }: { stage: string }) {
+  const meta = STAGE_META[stage];
+  if (!meta) return <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{stage}</span>;
+  return (
+    <span
+      className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap"
+      style={{ background: meta.bg, color: meta.color }}
+    >
+      {meta.label}
+    </span>
+  );
 }
 
 export function ActivityContent({
-  items: initialItems,
+  items,
   users,
-  boardItems: initialBoardItems,
 }: {
   items: ActivityItem[];
   users: ActivityUser[];
-  boardItems: BoardItem[];
+  boardItems?: unknown[];
 }) {
-  const [view, setView] = useState<'timeline' | 'board'>('timeline');
   const [filterAction, setFilterAction] = useState<string>('all');
   const [filterUser, setFilterUser] = useState<string>('all');
+  const [filterProject, setFilterProject] = useState<string>('all');
 
-  // Board state
-  const [boardItems] = useState(initialBoardItems);
+  const projects = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of items) map.set(item.projectId, item.projectName);
+    return Array.from(map, ([id, name]) => ({ id, name }));
+  }, [items]);
 
-  // Timeline filtering
-  const filtered = initialItems.filter((item) => {
-    if (filterAction !== 'all' && item.action !== filterAction) return false;
-    if (filterUser !== 'all' && item.userId !== filterUser) return false;
-    return true;
-  });
+  const filtered = useMemo(() => {
+    return items.filter((item) => {
+      if (filterAction !== 'all' && item.action !== filterAction) return false;
+      if (filterUser !== 'all' && item.userId !== filterUser) return false;
+      if (filterProject !== 'all' && item.projectId !== filterProject) return false;
+      return true;
+    });
+  }, [items, filterAction, filterUser, filterProject]);
 
-  const grouped: Record<string, ActivityItem[]> = {};
-  for (const item of filtered) {
-    const dateKey = formatDate(item.createdAt);
-    if (!grouped[dateKey]) grouped[dateKey] = [];
-    grouped[dateKey].push(item);
-  }
-
-  function getActionDescription(item: ActivityItem): string {
-    const details = item.details || {};
-    const type = details.itemType === 'support' ? 'support request' : details.itemType === 'alert' ? 'alert' : 'feedback';
-
-    switch (item.action) {
-      case 'claimed':
-        return `claimed a ${type}`;
-      case 'stage_changed': {
-        const from = stageLabels[details.fromStage || ''] || details.fromStage || '';
-        const to = stageLabels[details.toStage || ''] || details.toStage || '';
-        return `moved a ${type} from ${from} to ${to}`;
-      }
-      case 'dismissed':
-        return `dismissed an alert`;
-      default:
-        return item.action;
+  const actionCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of items) {
+      counts[item.action] = (counts[item.action] || 0) + 1;
     }
-  }
+    return counts;
+  }, [items]);
 
-  // Board functions
-  const filteredBoard = boardItems.filter((item) => {
-    if (filterUser !== 'all') {
-      const userName = users.find((u) => u.id === filterUser)?.name;
-      if (item.owner !== userName) return false;
+  function stageTransition(item: ActivityItem) {
+    const d = item.details;
+    if (!d) return null;
+
+    if (item.action === 'stage_changed' && d.fromStage && d.toStage) {
+      return (
+        <div className="flex items-center gap-1">
+          <StagePill stage={d.fromStage} />
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
+            <path d="M2 5h6M6 3l2 2-2 2" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <StagePill stage={d.toStage} />
+        </div>
+      );
     }
-    return true;
-  });
+
+    if (item.action === 'claimed' && d.toStage) {
+      return <StagePill stage={d.toStage} />;
+    }
+
+    if (item.action === 'assigned' && d.assignedTo) {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap" style={{ background: '#DBEAFE', color: '#2563EB' }}>
+          {d.assignedTo}
+        </span>
+      );
+    }
+
+    return null;
+  }
 
   return (
     <>
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-3xl font-bold flex-1" style={{ fontFamily: 'var(--font-heading)' }}>
-            Activity
-          </h1>
-          {/* Timeline / Board toggle */}
-          <div className="flex gap-1 p-1 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
-            <button
-              onClick={() => setView('timeline')}
-              className="text-[11px] font-medium px-2.5 py-1 rounded flex items-center gap-1.5 transition-all"
-              style={{
-                border: 'none',
-                background: view === 'timeline' ? '#fff' : 'transparent',
-                color: view === 'timeline' ? 'var(--accent)' : 'var(--text-muted)',
-                cursor: 'pointer',
-                boxShadow: view === 'timeline' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-              }}
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M1 1v10h10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                <path d="M3 8h2M3 5.5h4M3 3h6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-              Timeline
-            </button>
-            <button
-              onClick={() => setView('board')}
-              className="text-[11px] font-medium px-2.5 py-1 rounded flex items-center gap-1.5 transition-all"
-              style={{
-                border: 'none',
-                background: view === 'board' ? '#fff' : 'transparent',
-                color: view === 'board' ? 'var(--accent)' : 'var(--text-muted)',
-                cursor: 'pointer',
-                boxShadow: view === 'board' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-              }}
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <rect x="0.5" y="1" width="3" height="10" rx="0.5" stroke="currentColor" strokeWidth="1" />
-                <rect x="4.5" y="1" width="3" height="7" rx="0.5" stroke="currentColor" strokeWidth="1" />
-                <rect x="8.5" y="1" width="3" height="8.5" rx="0.5" stroke="currentColor" strokeWidth="1" />
-              </svg>
-              Board
-            </button>
-          </div>
-        </div>
+      <div className="mb-5">
+        <h1 className="text-3xl font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
+          Changelog
+        </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          {view === 'timeline'
-            ? 'A timeline of everything that happens across your projects.'
-            : 'See where every claimed item stands across your team.'}
+          Every action across your projects, at a glance.
         </p>
       </div>
 
-      {/* Shared filters */}
-      <div className="flex items-center gap-3 mb-6">
-        {view === 'timeline' && (
-          <div className="flex gap-1 p-1 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
-            {([
-              ['all', 'All'],
-              ['claimed', 'Claims'],
-              ['stage_changed', 'Moves'],
-              ['dismissed', 'Dismissals'],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setFilterAction(key)}
-                className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
-                style={{
-                  border: 'none',
-                  background: filterAction === key ? '#fff' : 'transparent',
-                  color: filterAction === key ? 'var(--accent)' : 'var(--text-muted)',
-                  cursor: 'pointer',
-                  boxShadow: filterAction === key ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      {/* Filters row */}
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
+        {/* Action filter pills */}
+        <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
+          <FilterPill active={filterAction === 'all'} onClick={() => setFilterAction('all')} label="All" count={items.length} />
+          {Object.entries(ACTION_META).map(([key, meta]) => (
+            actionCounts[key] ? (
+              <FilterPill key={key} active={filterAction === key} onClick={() => setFilterAction(key)} label={meta.label} count={actionCounts[key]} />
+            ) : null
+          ))}
+        </div>
+
+        {/* Project filter */}
+        {projects.length > 1 && (
+          <select
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            className="text-[11px] font-medium rounded-lg px-2 py-1.5"
+            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', color: 'var(--text-muted)' }}
+          >
+            <option value="all">All projects</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
         )}
+
+        {/* User filter */}
         {users.length > 1 && (
           <select
             value={filterUser}
             onChange={(e) => setFilterUser(e.target.value)}
-            className="text-[12px] rounded-lg px-2.5 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
+            className="text-[11px] font-medium rounded-lg px-2 py-1.5"
+            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', color: 'var(--text-muted)' }}
           >
             <option value="all">All members</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>{u.name}</option>
-            ))}
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         )}
+
+        <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
+          {filtered.length} event{filtered.length !== 1 ? 's' : ''}
+        </span>
       </div>
 
-      {/* TIMELINE VIEW */}
-      {view === 'timeline' && (
-        <>
-          {filtered.length === 0 ? (
-            <div className="card p-12 text-center">
-              <div className="text-3xl mb-3" style={{ opacity: 0.3 }}>
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style={{ margin: '0 auto' }}>
-                  <circle cx="24" cy="24" r="20" stroke="var(--text-muted)" strokeWidth="2" />
-                  <path d="M24 14v12l8 4" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </div>
-              <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-                No activity yet
-              </h2>
-              <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-                Actions like claiming items, moving between stages, and dismissing alerts will show up here.
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-6">
-              {Object.entries(grouped).map(([date, dateItems]) => (
-                <div key={date}>
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider mb-3 px-1" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
-                    {date}
-                  </h3>
-                  <div className="card overflow-hidden">
-                    {dateItems.map((item, i) => {
-                      const style = actionLabels[item.action] || actionLabels.claimed;
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-start gap-3 px-4 py-3"
-                          style={{ borderBottom: i < dateItems.length - 1 ? '1px solid var(--border)' : 'none' }}
-                        >
-                          <span
-                            className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold mt-0.5"
-                            style={{ background: style.bg, color: style.color }}
-                          >
-                            {style.icon}
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[13px]">
-                              <span className="font-semibold">{item.userName}</span>
-                              {' '}
-                              <span style={{ color: 'var(--text-muted)' }}>{getActionDescription(item)}</span>
-                            </p>
-                            {item.details?.itemPreview && (
-                              <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
-                                &ldquo;{item.details.itemPreview}&rdquo;
-                              </p>
-                            )}
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: style.bg, color: style.color }}>
-                                {style.label}
-                              </span>
-                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
-                                {item.projectName}
-                              </span>
-                            </div>
-                          </div>
-                          <span className="text-[11px] flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                            {timeAgo(item.createdAt)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+      {/* Table */}
+      {filtered.length === 0 ? (
+        <div className="card p-12 text-center">
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            {items.length === 0
+              ? 'No activity yet. Actions like claiming, moving stages, and dismissing will show up here.'
+              : 'No events match your filters.'}
+          </p>
+        </div>
+      ) : (
+        <div className="card overflow-hidden">
+          {/* Header */}
+          <div
+            className="grid items-center gap-3 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider"
+            style={{
+              gridTemplateColumns: '52px 80px 1fr minmax(120px, auto) 100px 60px',
+              color: 'var(--text-muted)',
+              borderBottom: '1px solid var(--border)',
+              background: 'var(--bg)',
+            }}
+          >
+            <span>Time</span>
+            <span>Action</span>
+            <span>Item</span>
+            <span>Stage</span>
+            <span>Project</span>
+            <span>By</span>
+          </div>
 
-      {/* BOARD VIEW */}
-      {view === 'board' && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 16,
-            minHeight: 'calc(100vh - 280px)',
-          }}
-        >
-          {boardStages.map((stage) => {
-            const stageItems = filteredBoard.filter((i) => i.stage === stage);
-            const colors = stageColors[stage];
+          {/* Rows */}
+          {filtered.map((item, i) => {
+            const meta = ACTION_META[item.action] || ACTION_META.claimed;
+            const preview = item.details?.itemPreview || '';
+            const itemType = item.details?.itemType || 'feedback';
 
             return (
               <div
-                key={stage}
-                className="flex flex-col rounded-xl"
+                key={item.id}
+                className="grid items-center gap-3 px-4 py-2.5 transition-colors"
                 style={{
-                  background: colors.bg,
-                  border: `1.5px solid ${colors.border}`,
-                  minHeight: 200,
+                  gridTemplateColumns: '52px 80px 1fr minmax(120px, auto) 100px 60px',
+                  borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none',
+                  fontSize: 12,
                 }}
               >
-                <div
-                  className="flex items-center gap-2 px-3 py-2.5"
-                  style={{ borderBottom: `1px solid ${colors.border}` }}
+                {/* Time */}
+                <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                  {timeAgo(item.createdAt)}
+                </span>
+
+                {/* Action pill */}
+                <span
+                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full text-center whitespace-nowrap"
+                  style={{ background: meta.bg, color: meta.color }}
                 >
-                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: colors.text }} />
-                  <span className="text-[12px] font-semibold" style={{ color: colors.text }}>
-                    {stageLabels[stage]}
-                  </span>
+                  {meta.label}
+                </span>
+
+                {/* Item preview + type */}
+                <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="text-[11px] font-medium px-1.5 py-0.5 rounded-full ml-auto"
-                    style={{ background: colors.border + '40', color: colors.text }}
+                    className="text-[9px] font-medium px-1 py-0.5 rounded flex-shrink-0"
+                    style={{
+                      background: itemType === 'support' ? '#F0F4F9' : itemType === 'alert' ? '#FEF2F2' : '#F3F4F6',
+                      color: itemType === 'support' ? '#6B8FBF' : itemType === 'alert' ? '#DC2626' : '#6B7280',
+                    }}
                   >
-                    {stageItems.length}
+                    {itemType}
+                  </span>
+                  <span className="truncate" style={{ color: 'var(--text)' }}>
+                    {preview || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No preview</span>}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-2 p-2 flex-1">
-                  {stageItems.length === 0 && (
-                    <div
-                      className="flex items-center justify-center flex-1 rounded-lg"
-                      style={{ border: '2px dashed ' + colors.border, minHeight: 80, opacity: 0.5 }}
-                    >
-                      <span className="text-[11px]" style={{ color: colors.text }}>No items</span>
-                    </div>
-                  )}
-                  {stageItems.map((item) => {
-                    const preview = item.responses.primary.slice(0, 100) + (item.responses.primary.length > 100 ? '...' : '');
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="rounded-lg p-3"
-                        style={{
-                          background: '#fff',
-                          border: '1px solid var(--border)',
-                          boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-                        }}
-                      >
-                        <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
-                            {item.projectName}
-                          </span>
-                          <span
-                            className="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
-                            style={{
-                              background: item.type === 'support' ? 'var(--pill-blue-bg)' : 'var(--pill-gray-bg)',
-                              color: item.type === 'support' ? 'var(--pill-blue-text)' : 'var(--pill-gray-text)',
-                            }}
-                          >
-                            {item.type === 'support' ? 'Support' : 'Feedback'}
-                          </span>
-                          <span className="text-[10px] ml-auto" style={{ color: 'var(--text-muted)' }}>
-                            {shortTimeAgo(item.createdAt)}
-                          </span>
-                        </div>
-
-                        <p className="text-[12px] leading-relaxed mb-2" style={{ color: 'var(--text)' }}>
-                          {preview}
-                        </p>
-
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {item.category && (
-                            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
-                              {item.category}
-                            </span>
-                          )}
-                          {item.owner && (
-                            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full flex items-center gap-1" style={{ background: '#EDE9FE', color: 'var(--tag-text)' }}>
-                              <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                                <circle cx="4" cy="3" r="1.5" stroke="currentColor" strokeWidth="0.8" />
-                                <path d="M1.5 7.5c0-1.4 1.1-2.5 2.5-2.5s2.5 1.1 2.5 2.5" stroke="currentColor" strokeWidth="0.8" strokeLinecap="round" />
-                              </svg>
-                              {item.owner}
-                            </span>
-                          )}
-                          {item.votes > 0 && (
-                            <span className="text-[9px] ml-auto" style={{ color: 'var(--text-muted)' }}>
-                              {'\u25B2'} {item.votes}
-                            </span>
-                          )}
-                        </div>
-
-                      </div>
-                    );
-                  })}
+                {/* Stage transition */}
+                <div className="flex items-center">
+                  {stageTransition(item) || <span style={{ color: 'var(--text-muted)' }}>—</span>}
                 </div>
+
+                {/* Project */}
+                <span className="text-[11px] font-medium truncate" style={{ color: 'var(--accent)' }}>
+                  {item.projectName}
+                </span>
+
+                {/* User */}
+                <span className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }} title={item.userName}>
+                  {item.userName.split(' ')[0]}
+                </span>
               </div>
             );
           })}
         </div>
       )}
     </>
+  );
+}
+
+function FilterPill({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count: number }) {
+  return (
+    <button
+      onClick={onClick}
+      className="text-[11px] font-medium px-2 py-1 rounded transition-all flex items-center gap-1"
+      style={{
+        border: 'none',
+        background: active ? '#fff' : 'transparent',
+        color: active ? 'var(--accent)' : 'var(--text-muted)',
+        cursor: 'pointer',
+        boxShadow: active ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+      }}
+    >
+      {label}
+      <span className="text-[9px] opacity-60">{count}</span>
+    </button>
   );
 }
