@@ -37,7 +37,11 @@ function generateWeeks(createdAt: string): string[] {
     cursor.setUTCDate(cursor.getUTCDate() - 7);
   }
 
-  return weeks; // newest first
+  return weeks;
+}
+
+function weekCount(createdAt: string): number {
+  return generateWeeks(createdAt).length;
 }
 
 export function ClientPortalContent({
@@ -47,113 +51,188 @@ export function ClientPortalContent({
   projects: PortalProject[];
   appUrl: string;
 }) {
-  const [selectedId, setSelectedId] = useState(projects[0]?.id || '');
-  const selected = projects.find((p) => p.id === selectedId) || projects[0];
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const activeProject = activeProjectId
+    ? projects.find((p) => p.id === activeProjectId) || null
+    : null;
 
-  if (!selected) return null;
+  // Detail view — embedded PortalBook
+  if (activeProject) {
+    const accent = activeProject.brandColors?.primary || '#1A7F6D';
+    const weeks = generateWeeks(activeProject.createdAt);
+    const portalUrl = `${appUrl}/my/${activeProject.apiKeyPublic}`;
 
-  const portalUrl = `${appUrl}/my/${selected.apiKeyPublic}`;
-  const accent = selected.brandColors?.primary || '#1A7F6D';
-  const weeks = generateWeeks(selected.createdAt);
+    return (
+      <>
+        {/* Back + share row */}
+        <div className="flex items-center gap-3 mb-4">
+          <button
+            onClick={() => setActiveProjectId(null)}
+            className="flex items-center gap-1.5 text-[13px] font-medium transition-all"
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'var(--text-muted)',
+              padding: '4px 0',
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            All Portals
+          </button>
+          <span style={{ color: 'var(--border)' }}>/</span>
+          <span className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>
+            {activeProject.name}
+          </span>
+          <ShareButton url={portalUrl} />
+        </div>
 
+        {/* Embedded PortalBook */}
+        <div
+          style={{
+            borderRadius: 12,
+            border: '1px solid var(--border)',
+            overflow: 'hidden',
+            background: '#FAF8F5',
+          }}
+        >
+          <PortalBook
+            key={activeProject.id}
+            project={{ name: activeProject.name, logoUrl: activeProject.logoUrl }}
+            accent={accent}
+            apiKey={activeProject.apiKeyPublic}
+            trackToken={null}
+            weeks={weeks}
+          />
+        </div>
+      </>
+    );
+  }
+
+  // Card grid view
   return (
     <>
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
-          Client Portal
+          Client Portals
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          This is exactly what your clients see. Share the link below to give them access.
+          Each project has its own portal your clients can access. Click into one to see exactly what they see.
         </p>
       </div>
 
-      {/* Share link */}
-      <ShareLink url={portalUrl} />
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {projects.map((p) => {
+          const accent = p.brandColors?.primary || '#1A7F6D';
+          const weeks = weekCount(p.createdAt);
+          const portalUrl = `${appUrl}/my/${p.apiKeyPublic}`;
 
-      {/* Project selector */}
-      {projects.length > 1 && (
-        <div
-          className="flex gap-1 mb-6 p-1 rounded-lg"
-          style={{
-            background: 'var(--card-bg, #FAF8F5)',
-            border: '1px solid var(--border)',
-            width: 'fit-content',
-          }}
-        >
-          {projects.map((p) => (
+          return (
             <button
               key={p.id}
-              onClick={() => setSelectedId(p.id)}
-              className="px-4 py-2 rounded-md text-[13px] font-medium transition-all"
+              onClick={() => setActiveProjectId(p.id)}
+              className="card p-5 text-left transition-all"
               style={{
-                background: selectedId === p.id ? '#fff' : 'transparent',
-                color: selectedId === p.id ? 'var(--accent)' : 'var(--text-muted)',
-                border: 'none',
                 cursor: 'pointer',
-                boxShadow: selectedId === p.id ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                border: '1px solid var(--border)',
+                borderLeft: `4px solid ${accent}`,
+                background: 'var(--bg-card)',
               }}
             >
-              {p.name}
+              {/* Project name + logo */}
+              <div className="flex items-center gap-3 mb-3">
+                {p.logoUrl ? (
+                  <img
+                    src={p.logoUrl}
+                    alt=""
+                    style={{ height: 28, width: 28, borderRadius: 6, objectFit: 'cover' }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      height: 28,
+                      width: 28,
+                      borderRadius: 6,
+                      background: accent,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      color: '#fff',
+                    }}
+                  >
+                    {p.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <span className="text-[15px] font-semibold" style={{ color: 'var(--text)' }}>
+                  {p.name}
+                </span>
+              </div>
+
+              {/* Meta info */}
+              <div className="flex items-center gap-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                <span>{weeks} week{weeks !== 1 ? 's' : ''} of updates</span>
+                <span style={{ color: 'var(--border)' }}>|</span>
+                <span style={{ color: accent, fontWeight: 600 }}>View portal</span>
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" style={{ marginLeft: -4 }}>
+                  <path d="M6 3l5 5-5 5" stroke={accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+
+              {/* Portal URL */}
+              <div
+                className="mt-3 text-[11px] px-2 py-1.5 rounded"
+                style={{
+                  background: 'var(--bg)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-muted)',
+                  wordBreak: 'break-all',
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                }}
+              >
+                {portalUrl}
+              </div>
             </button>
-          ))}
+          );
+        })}
+      </div>
+
+      {projects.length === 0 && (
+        <div className="card p-12 text-center">
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            No projects yet. Create one to start sharing updates with your clients.
+          </p>
         </div>
       )}
-
-      {/* Embedded PortalBook — key forces remount on project switch */}
-      <div
-        style={{
-          borderRadius: 12,
-          border: '1px solid var(--border)',
-          overflow: 'hidden',
-          background: '#FAF8F5',
-        }}
-      >
-        <PortalBook
-          key={selected.id}
-          project={{ name: selected.name, logoUrl: selected.logoUrl }}
-          accent={accent}
-          apiKey={selected.apiKeyPublic}
-          trackToken={null}
-          weeks={weeks}
-        />
-      </div>
     </>
   );
 }
 
-function ShareLink({ url }: { url: string }) {
+function ShareButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="card p-4 mb-6">
-      <label className="text-xs font-semibold mb-2 block" style={{ color: 'var(--text-muted)' }}>
-        Share this link with your clients — they will see exactly what you see below
-      </label>
-      <div className="flex items-center gap-2">
-        <code
-          className="text-xs flex-1 p-2 rounded"
-          style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}
-        >
-          {url}
-        </code>
-        <button
-          onClick={() => {
-            navigator.clipboard.writeText(url);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-          className="px-3 py-2 rounded-lg text-[11px] font-semibold whitespace-nowrap flex-shrink-0"
-          style={{
-            background: copied ? '#D1FAE5' : 'var(--accent)',
-            color: copied ? '#065F46' : '#fff',
-            border: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.15s',
-          }}
-        >
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
-      </div>
-    </div>
+    <button
+      onClick={() => {
+        navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}
+      className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all"
+      style={{
+        background: copied ? '#D1FAE5' : 'var(--accent)',
+        color: copied ? '#065F46' : '#fff',
+        border: 'none',
+        cursor: 'pointer',
+      }}
+    >
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+        <path d="M4 8h8M8 4v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      {copied ? 'Copied!' : 'Copy Link'}
+    </button>
   );
 }
