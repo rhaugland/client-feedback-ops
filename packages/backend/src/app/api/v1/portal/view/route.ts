@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     }
 
-    const validPages = ['dashboard', 'roadmap', 'changelog'];
+    const validPages = ['dashboard', 'roadmap', 'changelog', 'book'];
     if (!validPages.includes(page)) {
       return NextResponse.json({ error: 'Invalid page' }, { status: 400 });
     }
