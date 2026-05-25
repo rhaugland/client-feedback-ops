@@ -8,7 +8,7 @@ import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed' | 'stage-dismissed';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -20,7 +20,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 
   if (!membership) return <DemoInbox />;
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed', 'stage-dismissed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -39,6 +39,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
       {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
+      {tab === 'stage-dismissed' && <DismissedTab userId={session.userId} />}
     </div>
   );
 }
@@ -931,6 +932,58 @@ function DemoInbox() {
       myItems={[]}
       hasEmail={false}
       hasPortal={false}
+    />
+  );
+}
+
+async function DismissedTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  const projectIds = memberships.map((m) => m.projectId);
+
+  const items = await db.feedback.findMany({
+    where: { projectId: { in: projectIds }, status: 'delete' },
+    include: {
+      project: { select: { id: true, name: true } },
+      tags: { include: { tag: true } },
+      comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  const serialized = items.map((item) => ({
+    id: item.id,
+    projectName: item.project.name,
+    type: item.type,
+    category: item.category,
+    supportCategory: item.supportCategory,
+    responses: item.responses as { primary: string },
+    votes: item.votes,
+    tags: item.tags.map((t) => t.tag.name),
+    comments: item.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      imageUrl: c.imageUrl,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    subscriptions: item.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    replyToken: item.replyToken,
+    completedStageAt: item.completedStageAt?.toISOString() || null,
+    createdAt: item.createdAt.toISOString(),
+  }));
+
+  return (
+    <StageContent
+      items={serialized}
+      stage="dismissed"
+      label="Dismissed"
+      description="Items you've dismissed. You can restore them to another stage anytime."
     />
   );
 }

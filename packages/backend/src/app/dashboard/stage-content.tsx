@@ -114,14 +114,45 @@ export function StageContent({
   async function moveStage(itemId: string, newStage: string) {
     setMovingId(itemId);
     try {
-      const res = await fetch('/api/v1/stage', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
-      });
-      if (res.ok) {
-        setMovedIds((prev) => new Set([...prev, itemId]));
-        if (commentsOpenId === itemId) setCommentsOpenId(null);
+      if (newStage === 'dismissed') {
+        // Dismiss = set status to 'delete'
+        const res = await fetch(`/api/v1/feedback/${itemId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'delete' }),
+        });
+        if (res.ok) {
+          setMovedIds((prev) => new Set([...prev, itemId]));
+          if (commentsOpenId === itemId) setCommentsOpenId(null);
+        }
+      } else if (stage === 'dismissed') {
+        // Restoring from dismissed: clear status + set stage
+        const res = await fetch(`/api/v1/feedback/${itemId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: null }),
+        });
+        if (res.ok) {
+          const res2 = await fetch('/api/v1/stage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
+          });
+          if (res2.ok) {
+            setMovedIds((prev) => new Set([...prev, itemId]));
+            if (commentsOpenId === itemId) setCommentsOpenId(null);
+          }
+        }
+      } else {
+        const res = await fetch('/api/v1/stage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
+        });
+        if (res.ok) {
+          setMovedIds((prev) => new Set([...prev, itemId]));
+          if (commentsOpenId === itemId) setCommentsOpenId(null);
+        }
       }
     } finally {
       setMovingId(null);
@@ -145,6 +176,7 @@ export function StageContent({
     { key: 'working', label: 'Working' },
     { key: 'pondering', label: 'Pondering' },
     { key: 'completed', label: 'Completed' },
+    { key: 'dismissed', label: 'Dismissed' },
   ].filter((s) => s.key !== stage);
 
   return (
