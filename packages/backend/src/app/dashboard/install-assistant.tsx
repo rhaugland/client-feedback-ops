@@ -313,7 +313,7 @@ export function InstallAssistant({ projects }: { projects: Project[] }) {
   const hasMessages = messages.length > 0 || !!error;
 
   return (
-    <div>
+    <div style={{ marginBottom: 6 }}>
       {/* Blink keyframe injected once */}
       <style>{`
         @keyframes tc-blink {
@@ -327,39 +327,24 @@ export function InstallAssistant({ projects }: { projects: Project[] }) {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 12,
-          padding: '8px 10px',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
+          gap: 6,
+          borderBottom: '1px solid var(--border)',
+          padding: '6px 0',
         }}
       >
-        {/* Info icon */}
-        <div
+        {/* Sparkle icon */}
+        <span
           title={
             projects.length > 0
               ? `Helping with: ${projects.map((p) => p.name).join(', ')}`
               : 'AI install assistant'
           }
-          style={{
-            flexShrink: 0,
-            width: 22,
-            height: 22,
-            borderRadius: '50%',
-            border: '1.5px solid var(--accent)',
-            color: 'var(--accent)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 12,
-            fontWeight: 700,
-            cursor: 'default',
-            userSelect: 'none',
-          }}
+          style={{ flexShrink: 0, display: 'flex', color: 'var(--accent)', opacity: 0.6 }}
         >
-          i
-        </div>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1l1.5 4.5L14 7l-4.5 1.5L8 13l-1.5-4.5L2 7l4.5-1.5L8 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+          </svg>
+        </span>
 
         {/* Text input */}
         <input
@@ -369,19 +354,19 @@ export function InstallAssistant({ projects }: { projects: Project[] }) {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={streaming}
-          placeholder="Ask me anything about installing your widget..."
+          placeholder="Need help connecting? Ask me anything..."
           style={{
             flex: 1,
             border: 'none',
             outline: 'none',
             background: 'transparent',
-            fontSize: 13,
+            fontSize: 12,
             color: 'var(--text)',
-            opacity: streaming ? 0.6 : 1,
+            opacity: streaming ? 0.5 : 1,
           }}
         />
 
-        {/* Clear button — only visible when there are messages and not streaming */}
+        {/* Clear button */}
         {hasMessages && !streaming && (
           <button
             onClick={clearMessages}
@@ -390,10 +375,10 @@ export function InstallAssistant({ projects }: { projects: Project[] }) {
               background: 'none',
               border: 'none',
               cursor: 'pointer',
-              fontSize: 12,
+              fontSize: 11,
               color: 'var(--text-muted)',
-              padding: '2px 6px',
-              borderRadius: 6,
+              padding: '1px 4px',
+              borderRadius: 4,
               transition: 'color 0.15s',
             }}
           >
@@ -407,26 +392,19 @@ export function InstallAssistant({ projects }: { projects: Project[] }) {
           disabled={!input.trim() || streaming}
           style={{
             flexShrink: 0,
-            background: !input.trim() || streaming ? 'var(--border)' : 'var(--accent)',
+            background: 'none',
             border: 'none',
-            borderRadius: 8,
-            width: 30,
-            height: 30,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: !input.trim() || streaming ? 'default' : 'pointer',
-            transition: 'background 0.15s',
+            color: !input.trim() || streaming ? 'var(--border)' : 'var(--accent)',
+            transition: 'color 0.15s',
+            padding: 2,
           }}
         >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-            <path
-              d="M1.5 11.5L6.5 1.5L11.5 11.5L6.5 9L1.5 11.5Z"
-              fill={!input.trim() || streaming ? 'var(--text-muted)' : '#fff'}
-              stroke={!input.trim() || streaming ? 'var(--text-muted)' : '#fff'}
-              strokeWidth="0.5"
-              strokeLinejoin="round"
-            />
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <path d="M2 14l12-6L2 2v4.5L10 8 2 9.5V14z" fill="currentColor" />
           </svg>
         </button>
       </div>
@@ -436,10 +414,10 @@ export function InstallAssistant({ projects }: { projects: Project[] }) {
         <div
           ref={threadRef}
           style={{
-            marginTop: 12,
-            maxHeight: 400,
+            marginTop: 8,
+            maxHeight: 360,
             overflowY: 'auto',
-            padding: '4px 2px',
+            padding: '4px 0',
           }}
         >
           {messages.map((msg, i) => {
