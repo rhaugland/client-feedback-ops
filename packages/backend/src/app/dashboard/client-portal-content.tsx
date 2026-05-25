@@ -1,71 +1,69 @@
 'use client';
 
 import { useState } from 'react';
+import { PortalBook } from '@/app/my/[key]/portal-book';
 
 interface PortalProject {
   id: string;
   name: string;
   apiKeyPublic: string;
-}
-
-interface StagedItem {
-  id: string;
-  projectId: string;
-  projectName: string;
-  type: string;
-  category: string | null;
-  supportCategory: string | null;
-  responses: { primary: string };
-  votes: number;
-  stage: string;
-  tags: string[];
-  completedStageAt: string | null;
+  logoUrl: string | null;
+  brandColors: { primary?: string } | null;
   createdAt: string;
 }
 
-const STAGES = [
-  { key: 'working', label: 'Working', color: 'var(--accent)', bg: '#F3F0FA' },
-  { key: 'pondering', label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
-  { key: 'completed', label: 'Completed', color: 'var(--pill-green-text)', bg: 'var(--pill-green-bg)' },
-] as const;
+function getMonday(date: Date): Date {
+  const d = new Date(date);
+  const day = d.getUTCDay();
+  const diff = day === 0 ? 6 : day - 1;
+  d.setUTCDate(d.getUTCDate() - diff);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
 
-function timeAgo(dateStr: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d`;
-  return `${Math.floor(days / 30)}mo`;
+function formatMonday(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
+
+function generateWeeks(createdAt: string): string[] {
+  const now = new Date();
+  const currentMonday = getMonday(now);
+  const firstMonday = getMonday(new Date(createdAt));
+
+  const weeks: string[] = [];
+  const cursor = new Date(currentMonday);
+  while (cursor >= firstMonday) {
+    weeks.push(formatMonday(cursor));
+    cursor.setUTCDate(cursor.getUTCDate() - 7);
+  }
+
+  return weeks; // newest first
 }
 
 export function ClientPortalContent({
   projects,
   appUrl,
-  items = [],
 }: {
   projects: PortalProject[];
   appUrl: string;
-  items?: StagedItem[];
 }) {
   const [selectedId, setSelectedId] = useState(projects[0]?.id || '');
   const selected = projects.find((p) => p.id === selectedId) || projects[0];
 
   if (!selected) return null;
 
-  const projectItems = items.filter((i) => i.projectId === selected.id);
   const portalUrl = `${appUrl}/my/${selected.apiKeyPublic}`;
+  const accent = selected.brandColors?.primary || '#1A7F6D';
+  const weeks = generateWeeks(selected.createdAt);
 
   return (
     <>
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
-          Project Board
+          Client Portal
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          All staged items for your project at a glance.
+          This is exactly what your clients see. Share the link below to give them access.
         </p>
       </div>
 
@@ -74,7 +72,14 @@ export function ClientPortalContent({
 
       {/* Project selector */}
       {projects.length > 1 && (
-        <div className="flex gap-1 mb-6 p-1 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', width: 'fit-content' }}>
+        <div
+          className="flex gap-1 mb-6 p-1 rounded-lg"
+          style={{
+            background: 'var(--card-bg, #FAF8F5)',
+            border: '1px solid var(--border)',
+            width: 'fit-content',
+          }}
+        >
           {projects.map((p) => (
             <button
               key={p.id}
@@ -94,102 +99,24 @@ export function ClientPortalContent({
         </div>
       )}
 
-      {/* Stage columns */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {STAGES.map((stage) => {
-          const stageItems = projectItems.filter((i) => i.stage === stage.key);
-          return (
-            <div key={stage.key}>
-              {/* Column header */}
-              <div
-                className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg"
-                style={{ background: stage.bg }}
-              >
-                <div
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{ background: stage.color }}
-                />
-                <span className="text-[13px] font-semibold" style={{ color: stage.color }}>
-                  {stage.label}
-                </span>
-                <span
-                  className="ml-auto text-[11px] font-bold px-1.5 py-0.5 rounded-full"
-                  style={{ background: stage.color, color: '#fff' }}
-                >
-                  {stageItems.length}
-                </span>
-              </div>
-
-              {/* Items */}
-              <div className="flex flex-col gap-2">
-                {stageItems.length === 0 && (
-                  <p className="text-[12px] text-center py-6" style={{ color: 'var(--text-muted)' }}>
-                    No items
-                  </p>
-                )}
-                {stageItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="card p-3 transition-all hover:shadow-sm"
-                    style={{ borderLeft: `3px solid ${stage.color}` }}
-                  >
-                    <p className="text-[13px] font-medium mb-1.5 leading-snug" style={{ color: 'var(--text)' }}>
-                      {(item.responses.primary || '').slice(0, 120)}
-                      {(item.responses.primary || '').length > 120 ? '...' : ''}
-                    </p>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                        style={{
-                          background: item.type === 'feedback' ? 'var(--tag-bg)' : 'var(--pill-blue-bg)',
-                          color: item.type === 'feedback' ? 'var(--tag-text)' : '#92400E',
-                        }}
-                      >
-                        {item.type}
-                      </span>
-                      {item.category && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                          style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}
-                        >
-                          {item.category}
-                        </span>
-                      )}
-                      {item.votes > 0 && (
-                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                          {item.votes} vote{item.votes !== 1 ? 's' : ''}
-                        </span>
-                      )}
-                      <span className="ml-auto text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                        {timeAgo(item.createdAt)}
-                      </span>
-                    </div>
-                    {item.tags.length > 0 && (
-                      <div className="flex gap-1 mt-1.5 flex-wrap">
-                        {item.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-[9px] px-1.5 py-0.5 rounded"
-                            style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
+      {/* Embedded PortalBook — key forces remount on project switch */}
+      <div
+        style={{
+          borderRadius: 12,
+          border: '1px solid var(--border)',
+          overflow: 'hidden',
+          background: '#FAF8F5',
+        }}
+      >
+        <PortalBook
+          key={selected.id}
+          project={{ name: selected.name, logoUrl: selected.logoUrl }}
+          accent={accent}
+          apiKey={selected.apiKeyPublic}
+          trackToken={null}
+          weeks={weeks}
+        />
       </div>
-
-      {projectItems.length === 0 && (
-        <p className="text-sm text-center mt-8" style={{ color: 'var(--text-muted)' }}>
-          No staged items yet. Move items from your inbox to start tracking them here.
-        </p>
-      )}
     </>
   );
 }
@@ -203,7 +130,10 @@ function ShareLink({ url }: { url: string }) {
         Share this link with your clients — they will see exactly what you see below
       </label>
       <div className="flex items-center gap-2">
-        <code className="text-xs flex-1 p-2 rounded" style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}>
+        <code
+          className="text-xs flex-1 p-2 rounded"
+          style={{ background: 'var(--bg)', border: '1px solid var(--border)', wordBreak: 'break-all' }}
+        >
           {url}
         </code>
         <button

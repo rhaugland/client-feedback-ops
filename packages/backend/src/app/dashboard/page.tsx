@@ -246,7 +246,18 @@ async function ActionItemsTab({ userId }: { userId: string }) {
 async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: string }) {
   const memberships = await db.projectMember.findMany({
     where: { userId },
-    include: { project: { select: { id: true, name: true, apiKeyPublic: true } } },
+    include: {
+      project: {
+        select: {
+          id: true,
+          name: true,
+          apiKeyPublic: true,
+          logoUrl: true,
+          brandColors: true,
+          createdAt: true,
+        },
+      },
+    },
     orderBy: { project: { createdAt: 'asc' } },
   });
 
@@ -254,47 +265,12 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     id: m.project.id,
     name: m.project.name,
     apiKeyPublic: m.project.apiKeyPublic,
+    logoUrl: m.project.logoUrl,
+    brandColors: m.project.brandColors as { primary?: string } | null,
+    createdAt: m.project.createdAt.toISOString(),
   }));
 
-  const projectIds = projects.map((p) => p.id);
-
-  // Fetch staged items for all projects
-  const stages = ['pondering', 'working', 'completed'] as const;
-  const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
-
-  const allStagedItems = await db.feedback.findMany({
-    where: {
-      projectId: { in: projectIds },
-      stage: { in: [...stages] },
-      OR: [
-        { stage: { not: 'completed' } },
-        { stage: 'completed', completedStageAt: { gt: completedCutoff } },
-      ],
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-      tags: { include: { tag: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 500,
-  });
-
-  const serializedItems = allStagedItems.map((item) => ({
-    id: item.id,
-    projectId: item.project.id,
-    projectName: item.project.name,
-    type: item.type,
-    category: item.category,
-    supportCategory: item.supportCategory,
-    responses: item.responses as { primary: string },
-    votes: item.votes,
-    stage: item.stage!,
-    tags: item.tags.map((t) => t.tag.name),
-    completedStageAt: item.completedStageAt?.toISOString() || null,
-    createdAt: item.createdAt.toISOString(),
-  }));
-
-  return <ClientPortalContent projects={projects} appUrl={appUrl} items={serializedItems} />;
+  return <ClientPortalContent projects={projects} appUrl={appUrl} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {
