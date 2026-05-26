@@ -28,7 +28,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} membership={membership} />
       )}
-      {tab === 'client' && <ClientPortalTab userId={session.userId} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'} />}
+      {tab === 'client' && <ClientPortalTab userId={session.userId} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'} />}
       {tab === 'actions' && <ActionItemsTab userId={session.userId} />}
       {tab === 'inbox' && <InboxTab userId={session.userId} />}
       {tab === 'builds' && <BuildsTab userId={session.userId} source="all" />}
@@ -270,7 +270,7 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
       where: {
         projectId: { in: projectIds },
         stage: { not: null },
-        NOT: { status: 'delete' },
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
       },
       select: {
         id: true,

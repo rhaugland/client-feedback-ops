@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     where: {
       projectId: membership.projectId,
       type: type === 'support' ? 'support' : 'feedback',
-      status: { not: 'delete' },
+      OR: [{ status: null }, { status: { notIn: ['delete'] } }],
     },
     include: {
       comments: { orderBy: { createdAt: 'asc' } },
