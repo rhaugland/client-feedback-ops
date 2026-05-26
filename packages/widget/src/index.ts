@@ -7,6 +7,7 @@ import { renderTrigger } from './trigger';
 import { renderPanel, type FeedbackData } from './panel';
 import { collectMetadata } from './metadata';
 import { submitFeedback } from './api';
+import { showTicketConfirmation } from './confirmation';
 
 export interface TwoCentsInstance {
   open: () => void;
@@ -32,7 +33,7 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
   const panel = renderPanel(root, config, async (data: FeedbackData) => {
     const metadata = collectMetadata(dnt);
     const idempotencyKey = crypto.randomUUID();
-    await submitFeedback(config.apiUrl, config.key, {
+    const result = await submitFeedback(config.apiUrl, config.key, {
       type: data.type,
       supportCategory: data.supportCategory,
       sentiment: data.sentiment,
@@ -42,10 +43,19 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
       customMetadata: config.metadata,
     });
     config.onSubmit?.(data);
-    panel.close();
-    isOpen = false;
-    sessionStorage.removeItem('tc_widget_open');
-    showThankYou(root);
+
+    if (result.replyToken) {
+      showTicketConfirmation(root, config, result.replyToken, data.responses.primary, () => {
+        panel.close();
+        isOpen = false;
+        sessionStorage.removeItem('tc_widget_open');
+      });
+    } else {
+      panel.close();
+      isOpen = false;
+      sessionStorage.removeItem('tc_widget_open');
+      showThankYou(root);
+    }
   });
 
   let isOpen = false;
@@ -99,7 +109,7 @@ export function _renderClientPortal(container: HTMLElement, options: { key: stri
 // Re-export key types for consumers
 export type { TwoCentsUserConfig, TwoCentsConfig, ThemeConfig, TriggerShape, WidgetModes } from './config';
 export type { FeedbackData } from './panel';
-export type { FeedbackPayload } from './api';
+export type { FeedbackPayload, FeedbackResponse } from './api';
 export type { Metadata } from './metadata';
 
 // Auto-init from script tag data attributes

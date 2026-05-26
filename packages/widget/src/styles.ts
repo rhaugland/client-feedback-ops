@@ -171,5 +171,48 @@ export function buildStyles(theme: ThemeConfig): string {
       font-size: 13px; font-weight: 500; color: ${theme.textColor};
       margin-bottom: 8px;
     }
+    .tc-confirm-title {
+      font-size: 16px; font-weight: 700; text-align: center;
+      margin-bottom: 4px;
+    }
+    .tc-confirm-position {
+      font-size: 13px; text-align: center; margin-bottom: 16px;
+      color: ${theme.accentColor};
+    }
+    .tc-confirm-position strong { font-weight: 700; }
+    .tc-confirm-label {
+      font-size: 12px; font-weight: 600; color: #888;
+      margin-bottom: 6px;
+    }
+    .tc-confirm-link-row {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .tc-confirm-link-input {
+      flex: 1; font-size: 11px; padding: 8px;
+      border: 1px solid #ddd; border-radius: 6px;
+      background: #f9f9f9; color: ${theme.textColor};
+      font-family: ${theme.fontFamily};
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .tc-confirm-copy-btn {
+      padding: 8px 12px; border-radius: 6px; border: none;
+      background: ${theme.accentColor}; color: #fff;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      font-family: ${theme.fontFamily}; white-space: nowrap;
+    }
+    .tc-confirm-copy-btn:hover { opacity: 0.9; }
+    .tc-confirm-name-input {
+      width: 100%; padding: 8px; font-size: 13px;
+      border: 1px solid #ddd; border-radius: 6px;
+      font-family: ${theme.fontFamily}; color: ${theme.textColor};
+    }
+    .tc-confirm-name-input:focus {
+      outline: none; border-color: ${theme.accentColor};
+    }
+    .tc-confirm-auto-name {
+      font-size: 11px; color: #aaa; margin-top: 4px;
+      margin-bottom: 16px; font-style: italic;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
   `;
 }
