@@ -56,7 +56,7 @@ export default async function MyPortalPage({
   if (!project) notFound();
 
   const brandColors = (project.brandColors as { primary?: string } | null) || {};
-  const accent = brandColors.primary || '#1A7F6D';
+  const accent = brandColors.primary || '#9B7ED8';
 
   const weeks = generateWeeks(project.createdAt);
 

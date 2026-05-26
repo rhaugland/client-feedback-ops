@@ -11,9 +11,9 @@ export interface PortalTicket {
 }
 
 const STAGE_COLORS: Record<string, string> = {
-  working: 'var(--accent, #1A7F6D)',
+  working: 'var(--accent, #9B7ED8)',
   pondering: '#D4956B',
-  completed: '#6B9E7D',
+  completed: '#B4A0D6',
 };
 
 const STAGE_LABELS: Record<string, string> = {

@@ -61,7 +61,7 @@ export function ClientPortalContent({
 
   // Detail view — embedded PortalBook
   if (activeProject) {
-    const accent = activeProject.brandColors?.primary || '#1A7F6D';
+    const accent = activeProject.brandColors?.primary || '#9B7ED8';
     const weeks = generateWeeks(activeProject.createdAt);
     const portalUrl = `${appUrl}/my/${activeProject.apiKeyPublic}`;
 
@@ -131,7 +131,7 @@ export function ClientPortalContent({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {projects.map((p) => {
-          const accent = p.brandColors?.primary || '#1A7F6D';
+          const accent = p.brandColors?.primary || '#9B7ED8';
           const weeks = weekCount(p.createdAt);
           const portalUrl = `${appUrl}/my/${p.apiKeyPublic}`;
 
@@ -245,8 +245,8 @@ function CopyButton({ url }: { url: string }) {
       }}
       className="flex-shrink-0 px-2 py-1 rounded text-[10px] font-semibold transition-all"
       style={{
-        background: copied ? '#D1FAE5' : 'var(--accent)',
-        color: copied ? '#065F46' : '#fff',
+        background: copied ? '#F3F0FA' : 'var(--accent)',
+        color: copied ? '#5B3E9E' : '#fff',
         border: 'none',
         cursor: 'pointer',
       }}
@@ -268,8 +268,8 @@ function ShareButton({ url }: { url: string }) {
       }}
       className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all"
       style={{
-        background: copied ? '#D1FAE5' : 'var(--accent)',
-        color: copied ? '#065F46' : '#fff',
+        background: copied ? '#F3F0FA' : 'var(--accent)',
+        color: copied ? '#5B3E9E' : '#fff',
         border: 'none',
         cursor: 'pointer',
       }}
