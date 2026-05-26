@@ -270,7 +270,7 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
       where: {
         projectId: { in: projectIds },
         stage: { not: null },
-        NOT: { status: 'delete' },
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
       },
       select: {
         id: true,

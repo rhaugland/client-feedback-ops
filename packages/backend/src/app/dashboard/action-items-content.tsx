@@ -117,7 +117,7 @@ export async function ActionItemsContent({ userId }: { userId: string }) {
     memberships.map(async (m) => {
       const [feedbackRaw, supportRaw] = await Promise.all([
         db.feedback.findMany({
-          where: { projectId: m.projectId, type: 'feedback', status: { not: 'delete' } },
+          where: { projectId: m.projectId, type: 'feedback', OR: [{ status: null }, { status: { notIn: ['delete'] } }] },
           select: { id: true, responses: true, category: true, votes: true, status: true, sentiment: true, createdAt: true },
           orderBy: { votes: 'desc' }, take: 40,
         }),
