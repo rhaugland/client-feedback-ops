@@ -340,28 +340,28 @@ export function PollsContent({ projects }: { projects: Project[] }) {
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Link</label>
               <div className="flex gap-2 mt-1">
-                <input readOnly value={pollUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                <input readOnly value={pollUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                 <button onClick={() => navigator.clipboard.writeText(pollUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Email Template</label>
               <div className="flex gap-2 mt-1">
-                <input readOnly value={`Hey! I'd love your input — ${selectedPoll.question} Vote here: ${pollUrl}`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                <input readOnly value={`Hey! I'd love your input — ${selectedPoll.question} Vote here: ${pollUrl}`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                 <button onClick={() => navigator.clipboard.writeText(`Hey! I'd love your input — ${selectedPoll.question} Vote here: ${pollUrl}`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>SMS</label>
               <div className="flex gap-2 mt-1">
-                <input readOnly value={`${selectedPoll.question} — Vote: ${pollUrl}`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                <input readOnly value={`${selectedPoll.question} — Vote: ${pollUrl}`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                 <button onClick={() => navigator.clipboard.writeText(`${selectedPoll.question} — Vote: ${pollUrl}`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Embed</label>
               <div className="flex gap-2 mt-1">
-                <input readOnly value={`<iframe src="${pollUrl}" width="400" height="300" frameborder="0"></iframe>`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary, #f5f5f5)', border: '1px solid var(--border-color, #e0e0e0)' }} />
+                <input readOnly value={`<iframe src="${pollUrl}" width="400" height="300" frameborder="0"></iframe>`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
                 <button onClick={() => navigator.clipboard.writeText(`<iframe src="${pollUrl}" width="400" height="300" frameborder="0"></iframe>`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
@@ -692,7 +692,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                     <div className="flex items-center gap-2 mt-1">
                       <input
                         type="color"
-                        value={pollAccent || '#9B7ED8'}
+                        value={pollAccent || 'var(--accent)'}
                         onChange={(e) => setPollAccent(e.target.value)}
                         style={{ width: '28px', height: '28px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px' }}
                       />
@@ -747,7 +747,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
               {!logoPreview && !pollAccent && (
                 <button
                   type="button"
-                  onClick={() => { setPollAccent('#9B7ED8'); setPollBg('#faf9f6'); setPollText('#1a1a1a'); }}
+                  onClick={() => { setPollAccent('var(--accent)'); setPollBg('#faf9f6'); setPollText('#1a1a1a'); }}
                   className="text-xs mt-2"
                   style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >

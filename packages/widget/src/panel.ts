@@ -2,7 +2,7 @@ import type { TwoCentsConfig } from './config';
 import { renderSentimentPicker } from './sentiment';
 
 export interface FeedbackData {
-  type: 'feedback' | 'support' | 'fanmail';
+  type: 'feedback' | 'support';
   sentiment: number;
   responses: { primary: string; secondary?: string };
   supportCategory?: string;
@@ -20,17 +20,15 @@ export function renderPanel(
 
   const hasFeedback = config.modes?.feedback !== false;
   const hasSupport = config.modes?.support !== false;
-  const hasFanmail = config.modes?.fanmail !== false;
   const hasClient = config.modes?.client === true;
 
   const dashboardUrl = `${config.apiUrl}/my/${config.key}`;
 
-  type TabKey = 'feedback' | 'support' | 'fanmail';
+  type TabKey = 'feedback' | 'support';
 
   const tabs: { key: TabKey; label: string; question: string; enabled: boolean }[] = [
-    { key: 'feedback', label: 'Feedback', question: config.feedbackQuestion || "What's broken?", enabled: hasFeedback },
+    { key: 'feedback', label: 'Feedback', question: config.feedbackQuestion || 'What could we do better?', enabled: hasFeedback },
     { key: 'support', label: 'Support', question: 'What do you need help understanding?', enabled: hasSupport },
-    { key: 'fanmail', label: 'Fan Mail', question: 'Send us some love', enabled: hasFanmail },
   ];
 
   const enabledTabs = tabs.filter((t) => t.enabled);

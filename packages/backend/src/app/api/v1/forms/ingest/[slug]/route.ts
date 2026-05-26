@@ -155,7 +155,7 @@ async function processWebhookAsync(
     let aiCategory: string | undefined;
     let tagNames: string[] = [];
 
-    if (process.env.MORPHEUS_API_KEY) {
+    {
       aiCategory = await categorizeFeedback(text);
       await db.feedback.update({ where: { id: feedbackId }, data: { category: aiCategory || category } });
 

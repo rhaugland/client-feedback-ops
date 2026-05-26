@@ -31,10 +31,10 @@ const categoryLabels: Record<string, string> = {
 };
 
 const categoryColors: Record<string, string> = {
-  bug: '#C07A6E',
+  bug: 'var(--pill-red-text)',
   ux_issue: '#B8860B',
   feature_request: '#4338CA',
-  question: '#7C3AED',
+  question: 'var(--tag-text)',
 };
 
 function Sparkline({ points, color = 'var(--accent)', width = 200, height = 48 }: {
@@ -148,7 +148,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
   const pct = Math.round(((current - previous) / previous) * 100);
   const up = pct >= 0;
   return (
-    <span className="text-xs font-medium" style={{ color: up ? '#1A7F6D' : '#C07A6E' }}>
+    <span className="text-xs font-medium" style={{ color: up ? '#1A7F6D' : 'var(--pill-red-text)' }}>
       {up ? '\u2191' : '\u2193'} {Math.abs(pct)}% vs last week
     </span>
   );
@@ -260,7 +260,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
               <p className="text-xs font-medium uppercase tracking-wide mb-1" style={{ color: 'var(--text-muted)' }}>
                 Bug Tracker
               </p>
-              <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: data.openBugs > 0 ? '#C07A6E' : 'var(--text)' }}>
+              <p className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)', color: data.openBugs > 0 ? 'var(--pill-red-text)' : 'var(--text)' }}>
                 {data.openBugs} open
               </p>
             </div>
@@ -268,7 +268,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
               <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#E8F5F2', color: '#1A7F6D' }}>
                 {data.bugsInDev} in dev
               </span>
-              <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#F3F4F6', color: '#6B7280' }}>
+              <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' }}>
                 {data.totalBugs} total
               </span>
             </div>
@@ -283,7 +283,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
                 height={64}
                 series={data.categoryNames.map((name) => ({
                   label: name,
-                  color: categoryColors[name] || '#6B7280',
+                  color: categoryColors[name] || 'var(--pill-gray-text)',
                   points: data.dailyCategories.map((d) => d.counts[name] || 0),
                 }))}
               />
@@ -291,7 +291,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
             <div className="flex flex-wrap gap-3 mt-2">
               {data.categoryNames.map((name) => (
                 <div key={name} className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: categoryColors[name] || '#6B7280' }} />
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: categoryColors[name] || 'var(--pill-gray-text)' }} />
                   <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     {categoryLabels[name] || name} ({data.categoryCounts[name]})
                   </span>
@@ -320,7 +320,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
                 {data.resolvedSupport} resolved
               </span>
               {data.avgResponseHours > 0 && (
-                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#FEF3E2', color: '#B8860B' }}>
+                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--badge-bg)', color: 'var(--badge-text)' }}>
                   ~{data.avgResponseHours < 1 ? '<1' : data.avgResponseHours}h avg reply
                 </span>
               )}
@@ -353,7 +353,7 @@ export function TrendsCards({ data }: { data: TrendsData }) {
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>votes</span>
             </div>
             <div className="flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide mb-1" style={{ color: '#C07A6E' }}>
+              <p className="text-xs font-medium uppercase tracking-wide mb-1" style={{ color: 'var(--pill-red-text)' }}>
                 Needs Action
               </p>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text)' }}>

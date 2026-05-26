@@ -114,14 +114,45 @@ export function StageContent({
   async function moveStage(itemId: string, newStage: string) {
     setMovingId(itemId);
     try {
-      const res = await fetch('/api/v1/stage', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
-      });
-      if (res.ok) {
-        setMovedIds((prev) => new Set([...prev, itemId]));
-        if (commentsOpenId === itemId) setCommentsOpenId(null);
+      if (newStage === 'dismissed') {
+        // Dismiss = set status to 'delete'
+        const res = await fetch(`/api/v1/feedback/${itemId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'delete' }),
+        });
+        if (res.ok) {
+          setMovedIds((prev) => new Set([...prev, itemId]));
+          if (commentsOpenId === itemId) setCommentsOpenId(null);
+        }
+      } else if (stage === 'dismissed') {
+        // Restoring from dismissed: clear status + set stage
+        const res = await fetch(`/api/v1/feedback/${itemId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: null }),
+        });
+        if (res.ok) {
+          const res2 = await fetch('/api/v1/stage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
+          });
+          if (res2.ok) {
+            setMovedIds((prev) => new Set([...prev, itemId]));
+            if (commentsOpenId === itemId) setCommentsOpenId(null);
+          }
+        }
+      } else {
+        const res = await fetch('/api/v1/stage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feedbackId: itemId, stage: newStage }),
+        });
+        if (res.ok) {
+          setMovedIds((prev) => new Set([...prev, itemId]));
+          if (commentsOpenId === itemId) setCommentsOpenId(null);
+        }
       }
     } finally {
       setMovingId(null);
@@ -145,6 +176,7 @@ export function StageContent({
     { key: 'working', label: 'Working' },
     { key: 'pondering', label: 'Pondering' },
     { key: 'completed', label: 'Completed' },
+    { key: 'dismissed', label: 'Dismissed' },
   ].filter((s) => s.key !== stage);
 
   return (
@@ -171,7 +203,7 @@ export function StageContent({
             const comments = localComments[item.id] || item.comments;
             const internalComments = comments.filter((c) => !c.visibleToSubmitter);
             const commentCount = internalComments.length;
-            const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'alert' ? '#C07A6E' : 'var(--accent)';
+            const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'alert' ? 'var(--pill-red-text)' : 'var(--accent)';
 
             return (
               <div
@@ -182,19 +214,19 @@ export function StageContent({
                 {/* Card content */}
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                       {item.projectName}
                     </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'alert' ? '#FAEDEB' : item.type === 'support' ? '#F0F4F9' : '#F3F4F6', color: item.type === 'alert' ? '#C07A6E' : item.type === 'support' ? '#6B8FBF' : '#6B7280' }}>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'alert' ? 'var(--pill-red-bg)' : item.type === 'support' ? 'var(--pill-blue-bg)' : 'var(--pill-gray-bg)', color: item.type === 'alert' ? 'var(--pill-red-text)' : item.type === 'support' ? 'var(--pill-blue-text)' : 'var(--pill-gray-text)' }}>
                       {item.type === 'alert' ? 'Cost Alert' : item.type === 'support' ? 'Support' : 'Feedback'}
                     </span>
                     {item.category && item.type === 'feedback' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>
                         {item.category}
                       </span>
                     )}
                     {item.supportCategory && item.type === 'support' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0F4F9', color: '#6B8FBF' }}>
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
                         {item.supportCategory}
                       </span>
                     )}
@@ -340,7 +372,7 @@ export function StageContent({
                               <button
                                 onClick={() => setPendingImageUrl(null)}
                                 className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
-                                style={{ background: '#C07A6E', border: 'none', cursor: 'pointer', lineHeight: 1 }}
+                                style={{ background: 'var(--pill-red-text)', border: 'none', cursor: 'pointer', lineHeight: 1 }}
                               >
                                 &times;
                               </button>

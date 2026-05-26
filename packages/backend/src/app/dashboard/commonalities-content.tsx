@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from '@/lib/ai/client';
 
 interface ProjectSummary {
   id: string;
@@ -31,15 +31,15 @@ const sentimentEmojis = ['', '\u{1F624}', '\u{1F615}', '\u{1F610}', '\u{1F642}',
 
 const insightStyles = {
   strength: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', icon: '\u{1F4AA}', label: 'Strength' },
-  weakness: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', icon: '\u26A0\uFE0F', label: 'Weakness' },
+  weakness: { bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)', border: 'var(--pill-red-text)', icon: '\u26A0\uFE0F', label: 'Weakness' },
   opportunity: { bg: '#E0E7FF', color: '#4338CA', border: '#4338CA', icon: '\u{1F4A1}', label: 'Opportunity' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
-  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
+  bug: { label: 'Bug', bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' },
+  ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   feature_request: { label: 'Feature', bg: '#E0E7FF', color: '#4338CA' },
-  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+  question: { label: 'Question', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },
 };
 
 async function generateCrossProjectInsights(
@@ -75,9 +75,10 @@ Reply in this exact JSON (no other text):
 [{"type":"weakness","title":"8 words max","action":"specific next step the team should take, 20 words max","itemIndices":[0,3,5]}]`;
 
   try {
-    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+    const ai = await createAiClient();
+    if (!ai) return [];
+    const response = await ai.client.messages.create({
+      model: ai.model,
       max_tokens: 1500,
       messages: [{ role: 'user', content: prompt }],
     });
@@ -439,7 +440,7 @@ function LinkedItemCard({ item }: { item: FeedbackItem }) {
             </span>
           )}
           {item.supportCategory && (
-            <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED', fontSize: 10 }}>
+            <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)', fontSize: 10 }}>
               {item.supportCategory}
             </span>
           )}

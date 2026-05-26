@@ -139,7 +139,7 @@ export function NewsTicker() {
                   onClick={() => selectFeed(f)}
                   className="w-full text-left px-3 py-1.5 text-[11px] font-medium"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
                 >
                   {FEED_LABELS[f]}
@@ -213,13 +213,13 @@ export function NewsTicker() {
                 onClick={() => selectFeed(f)}
                 className="w-full text-left px-3 py-1.5 text-[11px] font-medium"
                 style={{
-                  background: f === feed ? 'var(--accent-light, #F0EBFF)' : 'none',
+                  background: f === feed ? 'var(--accent-light)' : 'none',
                   border: 'none',
                   cursor: 'pointer',
                   color: f === feed ? 'var(--accent)' : 'var(--text)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = f === feed ? 'var(--accent-light, #F0EBFF)' : 'none')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = f === feed ? 'var(--accent-light)' : 'none')}
               >
                 {FEED_LABELS[f]}
               </button>
@@ -229,7 +229,7 @@ export function NewsTicker() {
               onClick={() => selectFeed('off')}
               className="w-full text-left px-3 py-1.5 text-[11px] font-medium"
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
             >
               Turn Off

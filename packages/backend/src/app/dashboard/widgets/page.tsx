@@ -61,7 +61,7 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
     apiKeyPublic: m.project.apiKeyPublic,
     apiKeySecret: m.project.apiKeySecret,
     widgetShape: (m.project.widgetShape as string) || 'pill',
-    widgetColors: (m.project.widgetColors as { accent: string; bg: string; text: string }) || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+    widgetColors: (m.project.widgetColors as { accent: string; bg: string; text: string }) || { accent: 'var(--accent)', bg: '#ffffff', text: '#1a1a1a' },
     widgetModes: (() => {
       const raw = (m.project.widgetModes as { feedback?: boolean; support?: boolean; fanmail?: boolean; client?: boolean }) || {};
       return { feedback: raw.feedback !== false, support: raw.support !== false, fanmail: raw.fanmail !== false, client: raw.client === true };

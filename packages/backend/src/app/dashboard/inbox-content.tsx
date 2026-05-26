@@ -19,6 +19,7 @@ interface InboxItem {
   status: string | null;
   owner: string | null;
   type: string;
+  stage?: string | null;
   supportCategory?: string | null;
   replyToken?: string | null;
   cluster: { count: number } | null;
@@ -84,14 +85,21 @@ export function InboxContent({
   members,
   myItems = [],
   userId,
+  userName = '',
+  hasEmail = false,
+  hasPortal = false,
 }: {
   projects: Project[];
   items: InboxItem[];
   members: MemberOption[];
   myItems?: MyItem[];
   userId?: string;
+  userName?: string;
+  hasEmail?: boolean;
+  hasPortal?: boolean;
 }) {
-  const [viewMode, setViewMode] = useState<'all' | 'mine'>('all');
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'unqueued' | 'queued'>('unqueued');
   const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
     new Set(projects.map((p) => p.id))
   );
@@ -101,6 +109,31 @@ export function InboxContent({
   const [readIds, setReadIds] = useState<Set<string>>(
     () => new Set(items.filter((i) => i.readAt !== null).map((i) => i.id))
   );
+
+  // Quick add project state
+  const [showAddProject, setShowAddProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [creatingProject, setCreatingProject] = useState(false);
+
+  async function handleCreateProject(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newProjectName.trim() || creatingProject) return;
+    setCreatingProject(true);
+    try {
+      const res = await fetch('/api/v1/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newProjectName.trim() }),
+      });
+      if (res.ok) {
+        setNewProjectName('');
+        setShowAddProject(false);
+        router.refresh();
+      }
+    } finally {
+      setCreatingProject(false);
+    }
+  }
 
   // Comment/reply state
   const [commentText, setCommentText] = useState('');
@@ -126,14 +159,13 @@ export function InboxContent({
 
   // Prevent page scroll when inbox split pane is visible
   useEffect(() => {
-    if (viewMode !== 'all') return;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     return () => {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
-  }, [viewMode]);
+  }, []);
 
   // Listen for project filter changes from sidebar
   useEffect(() => {
@@ -146,7 +178,6 @@ export function InboxContent({
   }, []);
 
   // Poll for new items every 5 seconds via server component refresh
-  const router = useRouter();
   const prevCountRef = useRef(items.length);
   useEffect(() => {
     const interval = setInterval(() => {
@@ -180,11 +211,16 @@ export function InboxContent({
 
   const filtered = allItems.filter((item) => {
     if (!selectedProjectIds.has(item.projectId)) return false;
-    if (filterType !== 'all' && item.type !== filterType) return false;
+    if (dismissedIds.has(item.id)) return false;
+    // Only show items assigned to me
+    if (userName && item.owner !== userName) return false;
     return true;
   });
 
-  const notStaged = filtered.filter((item) => !stagedIds.has(item.id) && !dismissedIds.has(item.id));
+  // Split into unqueued (no stage) and queued (has stage or locally queued)
+  const unqueuedItems = filtered.filter((item) => !item.stage && !stagedIds.has(item.id));
+  const queuedItems = filtered.filter((item) => item.stage || stagedIds.has(item.id));
+  const notStaged = activeTab === 'unqueued' ? unqueuedItems : queuedItems;
 
   const sorted = [...notStaged].sort((a, b) => {
     if (sortBy === 'most_voted') return b.votes - a.votes;
@@ -198,6 +234,7 @@ export function InboxContent({
   function selectItem(item: InboxItem) {
     setSelectedId(item.id);
     setCommentText('');
+    setPendingImageUrl(null);
     if (!readIds.has(item.id)) {
       const next = new Set(readIds);
       next.add(item.id);
@@ -214,9 +251,10 @@ export function InboxContent({
   }
 
   async function sendComment() {
-    if (!selected || !commentText.trim() || sendingComment) return;
+    if (!selected || (!commentText.trim() && !pendingImageUrl) || sendingComment) return;
     setSendingComment(true);
     try {
+      const body = commentText.trim() || (pendingImageUrl ? '(image)' : '');
       // For email items, reply via originating provider
       if (selected.type === 'email') {
         const provider = (selected.metadata as any)?.provider;
@@ -224,26 +262,34 @@ export function InboxContent({
         const res = await fetch(sendUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ feedbackId: selected.id, body: commentText.trim() }),
+          body: JSON.stringify({ feedbackId: selected.id, body }),
         });
         if (!res.ok) throw new Error('Failed to send email reply');
-      } else {
+      } else if (selected.type === 'support') {
         // For support items, use the reply path which emails the user
-        const payload = selected.type === 'support'
-          ? { reply: { author: 'You', body: commentText.trim() } }
-          : { comment: commentText.trim() };
-
         const res = await fetch(`/api/v1/feedback/${selected.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ reply: { author: 'You', body } }),
         });
         if (!res.ok) throw new Error('Failed to save comment');
+      } else {
+        // Internal note with optional image
+        const res = await fetch(`/api/v1/feedback/${selected.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: 'You',
+            body,
+            imageUrl: pendingImageUrl || undefined,
+          }),
+        });
+        if (!res.ok) throw new Error('Failed to save note');
       }
       const newComment = {
         id: Date.now().toString(),
         author: 'You',
-        body: commentText.trim(),
+        body,
         visibleToSubmitter: selected.type === 'support' || selected.type === 'email',
         createdAt: new Date().toISOString(),
       };
@@ -252,6 +298,7 @@ export function InboxContent({
         [selected.id]: [...(prev[selected.id] || selected.comments), newComment],
       }));
       setCommentText('');
+      setPendingImageUrl(null);
       if (selected.type === 'email') {
         // Auto-move to completed after replying
         await fetch('/api/v1/stage', {
@@ -413,9 +460,9 @@ export function InboxContent({
     : [];
 
   const STAGES = [
-    { key: 'working' as const, label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+    { key: 'working' as const, label: 'Working', color: 'var(--accent)', bg: '#F3F0FA' },
     { key: 'pondering' as const, label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
-    { key: 'completed' as const, label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
+    { key: 'completed' as const, label: 'Completed', color: 'var(--pill-green-text)', bg: 'var(--pill-green-bg)' },
   ] as const;
 
   // Track local stage changes for mine items
@@ -528,310 +575,225 @@ export function InboxContent({
     }
   }
 
+  // Detail panel image upload state
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function uploadImage(file: File): Promise<string | null> {
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) { alert('File too large (max 5MB)'); return null; }
+    const allowed = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+    if (!allowed.includes(file.type)) { alert('Only images allowed'); return null; }
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/v1/upload', { method: 'POST', body: formData });
+      if (!res.ok) { alert('Upload failed'); return null; }
+      const data = await res.json();
+      return data.url;
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) uploadImage(file).then((url) => { if (url) setPendingImageUrl(url); });
+  }
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) uploadImage(file).then((url) => { if (url) setPendingImageUrl(url); });
+    e.target.value = '';
+  }
+
   function getStageInfo(stageKey: string) {
     return STAGES.find((s) => s.key === stageKey) || STAGES[0];
   }
 
+  const filterTabs: [string, string][] = [
+    ['unqueued', `Unqueued${unqueuedItems.length > 0 ? ` (${unqueuedItems.length})` : ''}`],
+    ['queued', `Queued${queuedItems.length > 0 ? ` (${queuedItems.length})` : ''}`],
+  ];
+
   return (
     <div>
-      {viewMode === 'mine' ? (
-    <div>
-      {/* Header with toggle */}
-      <div className="flex items-center gap-2 mb-6">
-        <h1 className="text-3xl font-bold" style={{ fontFamily: 'var(--font-heading)' }}>
-          My Items
-        </h1>
-        <div className="flex items-center gap-0.5 ml-auto">
-          {(['all', 'mine'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
+      {/* Quick add project */}
+      <div className="flex items-center gap-2 mb-3">
+        {!showAddProject ? (
+          <button
+            onClick={() => setShowAddProject(true)}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
+            style={{
+              background: 'none',
+              border: '1.5px dashed var(--border)',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Project
+          </button>
+        ) : (
+          <form onSubmit={handleCreateProject} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              placeholder="Project name"
+              autoFocus
+              maxLength={100}
+              className="text-sm px-3 py-1.5 rounded-lg"
               style={{
+                border: '1.5px solid var(--accent, #9B7ED8)',
+                outline: 'none',
+                background: 'var(--bg, #fff)',
+                width: 200,
+              }}
+            />
+            <button
+              type="submit"
+              disabled={!newProjectName.trim() || creatingProject}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg"
+              style={{
+                background: 'var(--accent, #9B7ED8)',
+                color: '#fff',
                 border: 'none',
-                background: viewMode === mode ? '#9B7ED8' : 'transparent',
-                color: viewMode === mode ? '#fff' : 'var(--text-muted)',
-                cursor: 'pointer',
+                cursor: newProjectName.trim() ? 'pointer' : 'default',
+                opacity: newProjectName.trim() && !creatingProject ? 1 : 0.5,
               }}
             >
-              {mode === 'all' ? 'All' : `Mine${myItems.length > 0 ? ` (${myItems.length})` : ''}`}
+              {creatingProject ? '...' : 'Create'}
             </button>
-          ))}
-        </div>
+            <button
+              type="button"
+              onClick={() => { setShowAddProject(false); setNewProjectName(''); }}
+              className="text-xs px-2 py-1.5 rounded-lg"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+            >
+              Cancel
+            </button>
+          </form>
+        )}
       </div>
 
-      {myItemsWithStage.length === 0 ? (
-        <div className="card p-12 text-center">
-          <h2 className="text-lg font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Nothing claimed yet
-          </h2>
-          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Claim items from the inbox to work on them here.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {myItemsWithStage.map((item) => {
-            const comments = myLocalComments[item.id] || item.comments;
-            const internalComments = comments.filter((c) => !c.visibleToSubmitter);
-            const commentCount = internalComments.length;
-            const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : 'var(--accent)';
-            const effectiveStage = myLocalStages[item.id] || item.stage || 'working';
-            const stageOptions = STAGES.filter((s) => s.key !== effectiveStage);
+      {/* Two Cents — AI suggestions */}
+      {(() => {
+        const unowned = items.filter((i) => !i.owner && !i.status && i.type === 'feedback');
+        const scored = unowned.map((i) => {
+          let score = 0;
+          if (i.aiDifficulty === 'easy') score += 30;
+          else if (i.aiDifficulty === 'medium') score += 15;
+          if (i.aiRisk === 'low') score += 20;
+          if (i.aiAgentCodeable) score += 10;
+          score += Math.min(i.votes * 2, 20);
+          if (i.cluster && i.cluster.count > 1) score += Math.min(i.cluster.count * 3, 15);
+          if (!i.readAt) score += 5;
+          return { item: i, score };
+        });
+        scored.sort((a, b) => b.score - a.score);
+        const top3 = scored.slice(0, 3);
 
-            return (
-              <div
-                key={item.id}
-                className="card overflow-hidden"
-                style={{ borderLeft: `3px solid ${typeColor}` }}
-              >
-                {/* Card content */}
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
-                      {item.projectName}
-                    </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: item.type === 'support' ? '#F0F4F9' : item.type === 'fanmail' ? '#F5F0FA' : item.type === 'email' ? '#EBF3FB' : '#F3F4F6', color: item.type === 'support' ? '#6B8FBF' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : '#6B7280' }}>
-                      {item.type === 'fanmail' ? 'Fan Mail' : item.type === 'support' ? 'Support' : item.type === 'email' ? 'Email' : 'Feedback'}
-                    </span>
-                    {item.category && item.type === 'feedback' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#7C3AED' }}>
-                        {item.category}
-                      </span>
-                    )}
-                    {item.supportCategory && item.type === 'support' && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: '#F0F4F9', color: '#6B8FBF' }}>
-                        {item.supportCategory}
-                      </span>
-                    )}
-                    {/* Current stage badge */}
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: getStageInfo(effectiveStage).bg, color: getStageInfo(effectiveStage).color, border: `1px solid ${getStageInfo(effectiveStage).color}30` }}>
-                      {getStageInfo(effectiveStage).label}
-                    </span>
-                    <span className="text-[11px] ml-auto" style={{ color: 'var(--text-muted)' }}>
-                      {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </span>
-                  </div>
-                  <p className="text-sm mb-1" style={{ whiteSpace: 'pre-wrap' }}>{item.responses.primary}</p>
-                  {item.subscriptions[0]?.email && (
-                    <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      From: {item.subscriptions[0].name || item.subscriptions[0].email}
-                    </span>
-                  )}
-                  {item.tags.length > 0 && (
-                    <div className="flex gap-1 mt-2">
-                      {item.tags.map((tag) => (
-                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+        const difficultyColors: Record<string, { bg: string; text: string }> = {
+          easy: { bg: '#ECFDF5', text: '#059669' },
+          medium: { bg: '#FFF7ED', text: '#D97706' },
+          hard: { bg: '#FEF2F2', text: '#DC2626' },
+        };
+        const riskColors: Record<string, { bg: string; text: string }> = {
+          low: { bg: '#ECFDF5', text: '#059669' },
+          high: { bg: '#FEF2F2', text: '#DC2626' },
+        };
 
-                {/* Comments toggle — always visible at card bottom */}
-                <button
-                  onClick={() => {
-                    const opening = myCommentsOpenId !== item.id;
-                    setMyCommentsOpenId(opening ? item.id : null);
-                    if (opening) { setMyCommentText(''); setMyEmailSent(false); setMyPendingImageUrl(null); }
-                  }}
-                  className="w-full flex items-center gap-2 px-5 py-3"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', borderTop: '1px solid var(--border)' }}
-                >
-                  <span className="text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                    Comments{commentCount > 0 ? ` (${commentCount})` : ''}
-                  </span>
-                  <svg
-                    width="10" height="10" viewBox="0 0 10 10" fill="none"
-                    style={{ transform: myCommentsOpenId === item.id ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}
-                  >
-                    <path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-
-                {myCommentsOpenId === item.id && (
-                  <div style={{ borderTop: '1px solid var(--border)' }}>
-                    <>
-                        {/* Internal comments thread */}
-                        {internalComments.length > 0 && (
-                          <div className="px-5 pt-4 flex flex-col gap-3">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
-                              Internal Notes ({internalComments.length})
-                            </span>
-                            {internalComments.map((c) => (
-                              <div key={c.id} className="flex gap-2">
-                                <div
-                                  className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
-                                  style={{ background: 'var(--accent)', color: '#fff' }}
-                                >
-                                  {c.author?.[0]?.toUpperCase() || '?'}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="text-[11px] font-medium">{c.author}</span>
-                                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{timeAgo(c.createdAt)}</span>
-                                  </div>
-                                  {c.body && c.body !== '(image)' && (
-                                    <p className="text-[12px] leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Comment input with drag-and-drop */}
-                        <div
-                          className="px-5 py-4"
-                          onDragOver={(e) => { e.preventDefault(); setMyDragOver(true); }}
-                          onDragLeave={() => setMyDragOver(false)}
-                          onDrop={handleMyDrop}
-                        >
-                          {myEmailSent && myCommentsOpenId === item.id && (
-                            <div className="flex items-center gap-1.5 mb-2">
-                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <circle cx="6" cy="6" r="5" stroke="var(--accent)" strokeWidth="1.2" />
-                                <path d="M3.5 6.5L5 8L8.5 4" stroke="var(--accent)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
-                              <span className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
-                                Note added
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Pending image preview */}
-                          {myPendingImageUrl && (
-                            <div className="relative inline-block mb-2">
-                              <img
-                                src={myPendingImageUrl}
-                                alt="Pending upload"
-                                className="rounded-lg"
-                                style={{ maxWidth: 200, maxHeight: 120, border: '1px solid var(--border)', objectFit: 'cover' }}
-                              />
-                              <button
-                                onClick={() => setMyPendingImageUrl(null)}
-                                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
-                                style={{ background: '#C07A6E', border: 'none', cursor: 'pointer', lineHeight: 1 }}
-                              >
-                                &times;
-                              </button>
-                            </div>
-                          )}
-
-                          <div
-                            className="flex gap-2 rounded-lg transition-all"
-                            style={{
-                              border: myDragOver ? '2px dashed var(--accent)' : 'none',
-                              padding: myDragOver ? 6 : 0,
-                              background: myDragOver ? 'var(--accent-light)' : 'transparent',
-                            }}
-                          >
-                            <textarea
-                              value={myCommentText}
-                              onChange={(e) => setMyCommentText(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                                  e.preventDefault();
-                                  sendMyComment();
-                                }
-                              }}
-                              placeholder={myDragOver ? 'Drop image here...' : 'Add internal note... (Cmd+Enter)'}
-                              rows={2}
-                              className="flex-1 text-sm rounded-lg resize-none"
-                              style={{
-                                padding: '10px 12px',
-                                border: '1px solid var(--border)',
-                                background: 'var(--bg-card)',
-                                outline: 'none',
-                                fontFamily: 'inherit',
-                              }}
-                            />
-                            <div className="flex flex-col gap-1.5 self-end">
-                              {/* Image upload button */}
-                              <button
-                                onClick={() => myFileInputRef.current?.click()}
-                                disabled={myUploadingImage}
-                                title="Attach image"
-                                className="px-2.5 py-2 rounded-lg flex items-center justify-center"
-                                style={{
-                                  background: 'var(--bg)',
-                                  border: '1px solid var(--border)',
-                                  cursor: myUploadingImage ? 'wait' : 'pointer',
-                                  color: 'var(--text-muted)',
-                                  opacity: myUploadingImage ? 0.5 : 1,
-                                }}
-                              >
-                                {myUploadingImage ? (
-                                  <span className="text-[10px]">...</span>
-                                ) : (
-                                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                                    <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.2" />
-                                    <circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" strokeWidth="1" />
-                                    <path d="M1.5 10l3-3 2 2 3-3 3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                                  </svg>
-                                )}
-                              </button>
-                              <input
-                                ref={myFileInputRef}
-                                type="file"
-                                accept="image/*"
-                                onChange={handleMyFileSelect}
-                                style={{ display: 'none' }}
-                              />
-                              {/* Send button */}
-                              <button
-                                onClick={() => sendMyComment()}
-                                disabled={mySendingComment || (!myCommentText.trim() && !myPendingImageUrl)}
-                                className="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
-                                style={{
-                                  background: (myCommentText.trim() || myPendingImageUrl) ? 'var(--accent)' : '#ccc',
-                                  border: 'none',
-                                  cursor: (myCommentText.trim() || myPendingImageUrl) ? 'pointer' : 'default',
-                                  opacity: mySendingComment ? 0.5 : 1,
-                                }}
-                              >
-                                {mySendingComment ? '...' : (
-                                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                    <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
-                                  </svg>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                          {!myDragOver && (
-                            <span className="text-[10px] mt-1.5 block" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
-                              Drop an image or click the photo icon to attach
-                            </span>
-                          )}
-                        </div>
-                    </>
-                  </div>
-                )}
-
-                {/* Move to another stage — always visible */}
-                <div className="px-5 py-3 flex items-center gap-2" style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg) 50%, transparent)' }}>
-                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Move to:</span>
-                  {stageOptions.map((s) => (
+        return (
+          <div className="mb-4">
+            <div className="flex items-center gap-2 mb-2">
+              <span style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-heading)' }}>
+                <span style={{ color: 'var(--accent)' }}>Two</span>{' '}
+                <span style={{ color: '#6B6560' }}>Cents</span>
+              </span>
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                — AI&apos;s opinion on what needs to be done
+              </span>
+            </div>
+            {top3.length > 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                {top3.map(({ item }, idx) => {
+                  const dc = difficultyColors[item.aiDifficulty || ''] || difficultyColors.medium;
+                  const rc = riskColors[item.aiRisk || ''] || riskColors.high;
+                  return (
                     <button
-                      key={s.key}
-                      onClick={() => changeMyStage(item.id, s.key)}
-                      disabled={myChangingStage === item.id}
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all"
-                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: myChangingStage === item.id ? 0.5 : 1 }}
+                      key={item.id}
+                      onClick={() => { setSelectedId(item.id); }}
+                      className="text-left rounded-xl transition-all"
+                      style={{
+                        padding: '14px 16px',
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--border)',
+                        borderTop: `3px solid ${idx === 0 ? 'var(--accent)' : idx === 1 ? '#D4956B' : 'var(--pill-green-text)'}`,
+                        cursor: 'pointer',
+                      }}
                     >
-                      {s.label}
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                          style={{ background: '#9B7ED812', color: 'var(--accent)' }}>
+                          #{idx + 1}
+                        </span>
+                        {item.aiDifficulty && (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                            style={{ background: dc.bg, color: dc.text }}>
+                            {item.aiDifficulty}
+                          </span>
+                        )}
+                        {item.aiRisk && (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                            style={{ background: rc.bg, color: rc.text }}>
+                            {item.aiRisk} risk
+                          </span>
+                        )}
+                        {item.votes > 0 && (
+                          <span className="text-[10px]" style={{ color: 'var(--text-muted)', marginLeft: 'auto' }}>
+                            {'\u25B2'} {item.votes}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs" style={{ color: 'var(--text-primary, #2D2A26)', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {item.responses.primary}
+                      </p>
+                      {item.aiReasoning && (
+                        <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-muted)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          {item.aiReasoning}
+                        </p>
+                      )}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-      ) : (
-    <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--card-bg, #fff)' }}>
+            ) : (
+              <div className="rounded-xl text-center py-4" style={{
+                background: 'var(--bg-card)',
+                border: '1px dashed var(--border)',
+              }}>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Suggestions will appear here as feedback comes in
+                </p>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {(
+    <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
       {/* Left: message list */}
       <div style={{ width: 380, flexShrink: 0, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
         {/* Filters bar */}
@@ -840,34 +802,17 @@ export function InboxContent({
             <span className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
               Inbox
             </span>
-            <div className="flex items-center gap-0.5 ml-auto">
-              {(['all', 'mine'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setViewMode(mode)}
-                  className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
-                  style={{
-                    border: 'none',
-                    background: viewMode === mode ? '#9B7ED8' : 'transparent',
-                    color: viewMode === mode ? '#fff' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {mode === 'all' ? 'All' : `Mine${myItems.length > 0 ? ` (${myItems.length})` : ''}`}
-                </button>
-              ))}
-            </div>
           </div>
           <div className="flex gap-1 mb-2">
-            {([['all', 'All'], ['feedback', 'Feedback'], ['support', 'Support'], ['email', 'Email'], ['portal', 'Portal']] as const).map(([key, label]) => (
+            {filterTabs.map(([key, label]) => (
               <button
                 key={key}
-                onClick={() => setFilterType(key)}
+                onClick={() => setActiveTab(key as 'unqueued' | 'queued')}
                 className="text-[11px] font-medium px-2 py-1 rounded transition-all"
                 style={{
                   border: 'none',
-                  background: filterType === key ? 'var(--accent-light)' : 'transparent',
-                  color: filterType === key ? 'var(--accent)' : 'var(--text-muted)',
+                  background: activeTab === key ? 'var(--accent-light)' : 'transparent',
+                  color: activeTab === key ? 'var(--accent)' : 'var(--text-muted)',
                   cursor: 'pointer',
                 }}
               >
@@ -876,10 +821,10 @@ export function InboxContent({
             ))}
           </div>
           {/* Sort */}
-          {(filterType === 'feedback' || filterType === 'support') && (
+          {sorted.length > 1 && (
             <div className="flex items-center gap-1">
               <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
-              {([['newest', 'Newest'], ['oldest', 'Oldest'], ...(filterType === 'feedback' ? [['most_voted', 'Most voted'], ['least_voted', 'Least voted']] : [])] as [string, string][]).map(([key, label]) => (
+              {([['newest', 'Newest'], ['oldest', 'Oldest'], ['most_voted', 'Most voted'], ['least_voted', 'Least voted']] as [string, string][]).map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => setSortBy(key as typeof sortBy)}
@@ -927,7 +872,7 @@ export function InboxContent({
                   opacity: bulkActing ? 0.5 : 1,
                 }}
               >
-                {bulkActing ? '...' : 'Claim All'}
+                {bulkActing ? '...' : 'Queue All'}
               </button>
               <button
                 onClick={bulkDismiss}
@@ -959,9 +904,9 @@ export function InboxContent({
           {sorted.length === 0 ? (
             <div className="p-8 text-center">
               <div className="text-3xl mb-2">{'\u{2728}'}</div>
-              <p className="text-sm font-medium mb-1">All clear</p>
+              <p className="text-sm font-medium mb-1">{activeTab === 'unqueued' ? 'Nothing new' : 'Queue is empty'}</p>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Nothing matches your filters.
+                {activeTab === 'unqueued' ? 'New items assigned to you will appear here.' : 'Queue items from the Unqueued tab to work on them.'}
               </p>
             </div>
           ) : (
@@ -970,7 +915,7 @@ export function InboxContent({
               const isSelected = selectedId === item.id;
               const preview = item.responses.primary.slice(0, 80) + (item.responses.primary.length > 80 ? '...' : '');
 
-              const typeColor = item.type === 'support' ? '#6B8FBF' : item.type === 'alert' ? '#C07A6E' : item.type === 'fanmail' ? '#B07BAC' : item.type === 'email' ? '#4A90D9' : 'var(--accent)';
+              const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'alert' ? 'var(--pill-red-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
 
               return (
                 <button
@@ -1000,7 +945,7 @@ export function InboxContent({
                           style={{
                             width: 14,
                             height: 14,
-                            background: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--bg-card, #fff)',
+                            background: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--bg-card)',
                             borderColor: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--border)',
                           }}
                         >
@@ -1017,7 +962,7 @@ export function InboxContent({
                             style={{
                               width: 14,
                               height: 14,
-                              background: 'var(--bg-card, #fff)',
+                              background: 'var(--bg-card)',
                               borderColor: 'var(--border)',
                             }}
                           />
@@ -1047,19 +992,37 @@ export function InboxContent({
                   </div>
                   <div className="flex items-start gap-2 pl-[15px]">
                     <div className="flex-1 min-w-0">
-                      {/* Category pill for feedback */}
+                      {/* Bug/Feature badge */}
                       {item.type === 'feedback' && item.category && (
-                        <span
-                          className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: '#F0EBFF', color: '#7C3AED' }}
-                        >
-                          {item.category}
-                        </span>
+                        item.category === 'bug' ? (
+                          <span
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 mb-1"
+                            style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}
+                          >
+                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.2" /><path d="M5 3v2.5M5 7h.005" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+                            Bug
+                          </span>
+                        ) : (item.category === 'feature_request' || item.category === 'ux_issue') ? (
+                          <span
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 mb-1"
+                            style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}
+                          >
+                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M5 1l1.2 2.4L9 3.9 7 5.8l.5 2.7L5 7.2 2.5 8.5 3 5.8 1 3.9l2.8-.5L5 1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" /></svg>
+                            Feature
+                          </span>
+                        ) : (
+                          <span
+                            className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
+                            style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}
+                          >
+                            {item.category}
+                          </span>
+                        )
                       )}
                       {item.type === 'support' && item.supportCategory && (
                         <span
                           className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: '#F0F4F9', color: '#6B8FBF' }}
+                          style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}
                         >
                           {item.supportCategory}
                         </span>
@@ -1067,7 +1030,7 @@ export function InboxContent({
                       {item.type === 'alert' && item.category && (
                         <span
                           className="text-[10px] font-medium px-2 py-0.5 rounded-full inline-block mb-1"
-                          style={{ background: '#FAEDEB', color: '#C07A6E' }}
+                          style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}
                         >
                           {item.category}
                         </span>
@@ -1106,8 +1069,8 @@ export function InboxContent({
                             className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
                             title={item.aiReasoning || undefined}
                             style={{
-                              background: item.aiDifficulty === 'easy' ? '#F0F5F2' : item.aiDifficulty === 'hard' ? '#FAEDEB' : '#F0F4F9',
-                              color: item.aiDifficulty === 'easy' ? '#6B9E7D' : item.aiDifficulty === 'hard' ? '#C07A6E' : '#6B8FBF',
+                              background: item.aiDifficulty === 'easy' ? 'var(--pill-green-bg)' : item.aiDifficulty === 'hard' ? 'var(--pill-red-bg)' : 'var(--pill-blue-bg)',
+                              color: item.aiDifficulty === 'easy' ? 'var(--pill-green-text)' : item.aiDifficulty === 'hard' ? 'var(--pill-red-text)' : 'var(--pill-blue-text)',
                             }}
                           >
                             {item.aiDifficulty.toUpperCase()}
@@ -1116,8 +1079,8 @@ export function InboxContent({
                             <span
                               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
                               style={{
-                                background: item.aiRisk === 'high' ? '#FAEDEB' : '#F0F5F2',
-                                color: item.aiRisk === 'high' ? '#C07A6E' : '#6B9E7D',
+                                background: item.aiRisk === 'high' ? 'var(--pill-red-bg)' : 'var(--pill-green-bg)',
+                                color: item.aiRisk === 'high' ? 'var(--pill-red-text)' : 'var(--pill-green-text)',
                               }}
                             >
                               {item.aiRisk === 'high' ? 'HIGH RISK' : 'LOW RISK'}
@@ -1126,7 +1089,7 @@ export function InboxContent({
                           {item.aiAgentCodeable && (
                             <span
                               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
-                              style={{ background: '#F0EBFF', color: '#9B7ED8' }}
+                              style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}
                             >
                               AGENT OK
                             </span>
@@ -1145,7 +1108,7 @@ export function InboxContent({
                       ) : stageMenuId === item.id ? (
                         <div
                           className="flex flex-col gap-1 p-2 rounded-lg shadow-lg"
-                          style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
+                          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', position: 'absolute', right: 0, top: -4, zIndex: 50, minWidth: 130 }}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {([
@@ -1173,7 +1136,7 @@ export function InboxContent({
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {/* Claim button — sends to Working */}
+                          {/* Queue button — sends to Working */}
                           <button
                             onClick={(e) => { e.stopPropagation(); setStage(item.id, 'working'); }}
                             disabled={stagingId === item.id}
@@ -1185,9 +1148,9 @@ export function InboxContent({
                               cursor: 'pointer',
                               opacity: stagingId === item.id ? 0.5 : 1,
                             }}
-                            title="Claim — move to Working"
+                            title="Queue — move to Working"
                           >
-                            {stagingId === item.id ? '...' : 'Claim'}
+                            {stagingId === item.id ? '...' : 'Queue'}
                           </button>
                           {/* Dismiss button */}
                           <button
@@ -1275,12 +1238,24 @@ export function InboxContent({
                   </span>
                 )}
               </div>
-              {/* Category tag — for feedback */}
+              {/* Bug/Feature badge */}
               {selected.type === 'feedback' && selected.category && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: '#F3F4F6', color: '#6B7280' }}>
-                    {selected.category}
-                  </span>
+                  {selected.category === 'bug' ? (
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1" style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}>
+                      <svg width="11" height="11" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.2" /><path d="M5 3v2.5M5 7h.005" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+                      Bug
+                    </span>
+                  ) : (selected.category === 'feature_request' || selected.category === 'ux_issue') ? (
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1" style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}>
+                      <svg width="11" height="11" viewBox="0 0 10 10" fill="none"><path d="M5 1l1.2 2.4L9 3.9 7 5.8l.5 2.7L5 7.2 2.5 8.5 3 5.8 1 3.9l2.8-.5L5 1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" /></svg>
+                      Feature
+                    </span>
+                  ) : (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' }}>
+                      {selected.category}
+                    </span>
+                  )}
                 </div>
               )}
               {/* AI Triage detail */}
@@ -1289,8 +1264,8 @@ export function InboxContent({
                   <span
                     className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                     style={{
-                      background: selected.aiDifficulty === 'easy' ? '#F0F5F2' : selected.aiDifficulty === 'hard' ? '#FAEDEB' : '#F0F4F9',
-                      color: selected.aiDifficulty === 'easy' ? '#6B9E7D' : selected.aiDifficulty === 'hard' ? '#C07A6E' : '#6B8FBF',
+                      background: selected.aiDifficulty === 'easy' ? 'var(--pill-green-bg)' : selected.aiDifficulty === 'hard' ? 'var(--pill-red-bg)' : 'var(--pill-blue-bg)',
+                      color: selected.aiDifficulty === 'easy' ? 'var(--pill-green-text)' : selected.aiDifficulty === 'hard' ? 'var(--pill-red-text)' : 'var(--pill-blue-text)',
                     }}
                   >
                     {selected.aiDifficulty.toUpperCase()}
@@ -1299,15 +1274,15 @@ export function InboxContent({
                     <span
                       className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                       style={{
-                        background: selected.aiRisk === 'high' ? '#FAEDEB' : '#F0F5F2',
-                        color: selected.aiRisk === 'high' ? '#C07A6E' : '#6B9E7D',
+                        background: selected.aiRisk === 'high' ? 'var(--pill-red-bg)' : 'var(--pill-green-bg)',
+                        color: selected.aiRisk === 'high' ? 'var(--pill-red-text)' : 'var(--pill-green-text)',
                       }}
                     >
                       {selected.aiRisk === 'high' ? 'HIGH RISK' : 'LOW RISK'}
                     </span>
                   )}
                   {selected.aiAgentCodeable && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: '#F0EBFF', color: '#9B7ED8' }}>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}>
                       AGENT OK
                     </span>
                   )}
@@ -1353,7 +1328,7 @@ export function InboxContent({
                 )}
                 <div
                   className="text-sm leading-relaxed rounded-xl px-4 py-3"
-                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap' }}
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', whiteSpace: 'pre-wrap' }}
                 >
                   {selected.responses.primary}
                 </div>
@@ -1382,7 +1357,7 @@ export function InboxContent({
                               {timeAgo(c.createdAt)}
                             </span>
                             {c.visibleToSubmitter && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#F0F4F9', color: '#6B8FBF' }}>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
                                 visible to user
                               </span>
                             )}
@@ -1406,8 +1381,8 @@ export function InboxContent({
                     onClick={() => dismissAlert(selected.id)}
                     className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
                     style={{
-                      background: '#FAEDEB',
-                      color: '#C07A6E',
+                      background: 'var(--pill-red-bg)',
+                      color: 'var(--pill-red-text)',
                       border: 'none',
                       cursor: 'pointer',
                     }}
@@ -1450,7 +1425,7 @@ export function InboxContent({
                       Replying to <span className="font-medium" style={{ color: 'var(--text)' }}>{(selected.metadata as any)?.from || 'unknown'}</span>
                     </span>
                     {emailSent && (
-                      <span className="text-[11px] font-medium ml-auto" style={{ color: '#6B9E7D' }}>
+                      <span className="text-[11px] font-medium ml-auto" style={{ color: 'var(--pill-green-text)' }}>
                         Sent &amp; completed
                       </span>
                     )}
@@ -1471,7 +1446,7 @@ export function InboxContent({
                       style={{
                         padding: '10px 12px',
                         border: '1px solid var(--border)',
-                        background: 'var(--bg-card, #fff)',
+                        background: 'var(--bg-card)',
                         outline: 'none',
                         fontFamily: 'inherit',
                       }}
@@ -1496,41 +1471,187 @@ export function InboxContent({
                 </div>
               ) : (
                 <div style={{ padding: '12px 24px' }}>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => dismissItem(selected.id)}
-                      className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
+                  {/* Stage controls for queued items */}
+                  {activeTab === 'queued' && selected.stage ? (
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Stage:</span>
+                      {STAGES.map((s) => {
+                        const isActive = (selected.stage || 'working') === s.key;
+                        return (
+                          <button
+                            key={s.key}
+                            onClick={() => {
+                              if (!isActive) {
+                                fetch('/api/v1/stage', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ feedbackId: selected.id, stage: s.key }),
+                                }).then((res) => { if (res.ok) router.refresh(); });
+                              }
+                            }}
+                            className="text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all"
+                            style={{
+                              background: isActive ? s.bg : 'transparent',
+                              color: isActive ? s.color : 'var(--text-muted)',
+                              border: isActive ? `1px solid ${s.color}30` : '1px solid var(--border)',
+                              cursor: isActive ? 'default' : 'pointer',
+                            }}
+                          >
+                            {s.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 mb-3">
+                      <button
+                        onClick={() => dismissItem(selected.id)}
+                        className="px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
+                        style={{
+                          background: 'var(--pill-red-bg)',
+                          color: 'var(--pill-red-text)',
+                          border: 'none',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                          <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.3" />
+                          <path d="M4.5 7.5L6 9L9.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        Dismiss
+                      </button>
+                      <button
+                        onClick={() => setStage(selected.id, 'working')}
+                        disabled={stagingId === selected.id}
+                        className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
+                        style={{
+                          background: 'var(--accent)',
+                          border: 'none',
+                          cursor: 'pointer',
+                          opacity: stagingId === selected.id ? 0.5 : 1,
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                          <path d="M7 1v5M4.5 3.5L7 6l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M2 8v3a1 1 0 001 1h8a1 1 0 001-1V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                        </svg>
+                        {stagingId === selected.id ? 'Queueing...' : 'Queue'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Note input with drag-and-drop image */}
+                  <div
+                    style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                  >
+                    {/* Pending image preview */}
+                    {pendingImageUrl && (
+                      <div className="relative inline-block mb-2">
+                        <img
+                          src={pendingImageUrl}
+                          alt="Pending upload"
+                          className="rounded-lg"
+                          style={{ maxWidth: 200, maxHeight: 120, border: '1px solid var(--border)', objectFit: 'cover' }}
+                        />
+                        <button
+                          onClick={() => setPendingImageUrl(null)}
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px]"
+                          style={{ background: 'var(--pill-red-text)', border: 'none', cursor: 'pointer', lineHeight: 1 }}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    )}
+                    <div
+                      className="flex gap-2 rounded-lg transition-all"
                       style={{
-                        background: '#FAEDEB',
-                        color: '#C07A6E',
-                        border: 'none',
-                        cursor: 'pointer',
+                        border: dragOver ? '2px dashed var(--accent)' : 'none',
+                        padding: dragOver ? 6 : 0,
+                        background: dragOver ? 'var(--accent-light)' : 'transparent',
                       }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.3" />
-                        <path d="M4.5 7.5L6 9L9.5 5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Dismiss
-                    </button>
-                    <button
-                      onClick={() => setStage(selected.id, 'working')}
-                      disabled={stagingId === selected.id}
-                      className="px-5 py-2.5 rounded-lg text-sm font-medium text-white flex items-center gap-2"
-                      style={{
-                        background: 'var(--accent)',
-                        border: 'none',
-                        cursor: 'pointer',
-                        opacity: stagingId === selected.id ? 0.5 : 1,
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <path d="M7 1v5M4.5 3.5L7 6l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M2 8v3a1 1 0 001 1h8a1 1 0 001-1V8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      </svg>
-                      {stagingId === selected.id ? 'Claiming...' : 'Claim'}
-                    </button>
+                      <textarea
+                        value={commentText}
+                        onChange={(e) => setCommentText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                            e.preventDefault();
+                            sendComment();
+                          }
+                        }}
+                        placeholder={dragOver ? 'Drop image here...' : 'Add a note... (Cmd+Enter)'}
+                        rows={2}
+                        className="flex-1 text-sm rounded-lg resize-none"
+                        style={{
+                          padding: '10px 12px',
+                          border: '1px solid var(--border)',
+                          background: 'var(--bg-card)',
+                          outline: 'none',
+                          fontFamily: 'inherit',
+                        }}
+                      />
+                      <div className="flex flex-col gap-1.5 self-end">
+                        {/* Image upload button */}
+                        <button
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={uploadingImage}
+                          title="Attach image"
+                          className="px-2.5 py-2 rounded-lg flex items-center justify-center"
+                          style={{
+                            background: 'var(--bg)',
+                            border: '1px solid var(--border)',
+                            cursor: uploadingImage ? 'wait' : 'pointer',
+                            color: 'var(--text-muted)',
+                            opacity: uploadingImage ? 0.5 : 1,
+                          }}
+                        >
+                          {uploadingImage ? (
+                            <span className="text-[10px]">...</span>
+                          ) : (
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                              <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                              <circle cx="4.5" cy="4.5" r="1.2" stroke="currentColor" strokeWidth="1" />
+                              <path d="M1.5 10l3-3 2 2 3-3 3 3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          )}
+                        </button>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileSelect}
+                          style={{ display: 'none' }}
+                        />
+                        {/* Send button */}
+                        <button
+                          onClick={sendComment}
+                          disabled={sendingComment || (!commentText.trim() && !pendingImageUrl)}
+                          className="px-3 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1.5"
+                          style={{
+                            background: (commentText.trim() || pendingImageUrl) ? 'var(--accent)' : '#ccc',
+                            border: 'none',
+                            cursor: (commentText.trim() || pendingImageUrl) ? 'pointer' : 'default',
+                            opacity: sendingComment ? 0.5 : 1,
+                          }}
+                        >
+                          {sendingComment ? '...' : (
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                              <path d="M1 1l10 5-10 5V7l6-1-6-1V1z" fill="currentColor" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    {!dragOver && (
+                      <span className="text-[10px] mt-1.5 block" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
+                        Drop an image or click the photo icon to attach
+                      </span>
+                    )}
                   </div>
+
                   {/* Assign to member */}
                   <div className="flex items-center gap-2 mt-3" style={{ borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
@@ -1551,7 +1672,7 @@ export function InboxContent({
                       style={{
                         border: '1px solid var(--border)',
                         padding: '6px 8px',
-                        background: 'var(--bg-card, #fff)',
+                        background: 'var(--bg-card)',
                         color: 'var(--text)',
                         cursor: 'pointer',
                         opacity: assigningId === selected.id ? 0.5 : 1,

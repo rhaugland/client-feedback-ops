@@ -119,7 +119,7 @@ export function NotificationDropdown({
           className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
           style={{
             width: 340,
-            background: 'var(--bg-card, #fff)',
+            background: 'var(--bg-card)',
             border: '1px solid var(--border)',
             maxHeight: 420,
             display: 'flex',

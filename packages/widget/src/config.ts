@@ -11,7 +11,6 @@ export type TriggerShape = 'pill' | 'coin' | 'square';
 export interface WidgetModes {
   feedback: boolean;
   support: boolean;
-  fanmail?: boolean;
   onboarding?: boolean;
   client?: boolean;
 }
@@ -55,7 +54,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   screenshot: true,
   respectDNT: true,
   triggerShape: 'pill',
-  modes: { feedback: true, support: true, fanmail: true },
+  modes: { feedback: true, support: false },
   apiUrl: 'https://api.twocents.dev',
   theme: {
     accentColor: '#9B7ED8',

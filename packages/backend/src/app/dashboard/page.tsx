@@ -8,7 +8,7 @@ import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed' | 'stage-dismissed';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -18,15 +18,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 
   const membership = await getSelectedProject(session.userId);
 
-  if (!membership) return (
-    <div className="text-center py-20">
-      <p className="text-lg" style={{ color: 'var(--text-muted)' }}>
-        No project found. Create one to get started.
-      </p>
-    </div>
-  );
+  if (!membership) return <DemoInbox />;
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed', 'stage-dismissed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -45,6 +39,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
       {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
+      {tab === 'stage-dismissed' && <DismissedTab userId={session.userId} />}
     </div>
   );
 }
@@ -252,7 +247,18 @@ async function ActionItemsTab({ userId }: { userId: string }) {
 async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: string }) {
   const memberships = await db.projectMember.findMany({
     where: { userId },
-    include: { project: { select: { id: true, name: true, apiKeyPublic: true } } },
+    include: {
+      project: {
+        select: {
+          id: true,
+          name: true,
+          apiKeyPublic: true,
+          logoUrl: true,
+          brandColors: true,
+          createdAt: true,
+        },
+      },
+    },
     orderBy: { project: { createdAt: 'asc' } },
   });
 
@@ -260,100 +266,30 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     id: m.project.id,
     name: m.project.name,
     apiKeyPublic: m.project.apiKeyPublic,
+    logoUrl: m.project.logoUrl,
+    brandColors: m.project.brandColors as { primary?: string } | null,
+    createdAt: m.project.createdAt.toISOString(),
   }));
 
-  const projectIds = projects.map((p) => p.id);
-
-  // Fetch staged items for all projects
-  const stages = ['pondering', 'working', 'completed'] as const;
-  const completedCutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
-
-  const allStagedItems = await db.feedback.findMany({
-    where: {
-      projectId: { in: projectIds },
-      stage: { in: [...stages] },
-      OR: [
-        { stage: { not: 'completed' } },
-        { stage: 'completed', completedStageAt: { gt: completedCutoff } },
-      ],
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-      tags: { include: { tag: true } },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 500,
-  });
-
-  const serializedItems = allStagedItems.map((item) => ({
-    id: item.id,
-    projectId: item.project.id,
-    projectName: item.project.name,
-    type: item.type,
-    category: item.category,
-    supportCategory: item.supportCategory,
-    responses: item.responses as { primary: string },
-    votes: item.votes,
-    stage: item.stage!,
-    tags: item.tags.map((t) => t.tag.name),
-    completedStageAt: item.completedStageAt?.toISOString() || null,
-    createdAt: item.createdAt.toISOString(),
-  }));
-
-  // Fetch tickets for each project (non-dismissed staged items)
-  const ticketItems = await db.feedback.findMany({
-    where: {
-      projectId: { in: projectIds },
-      stage: { not: null },
-      NOT: { status: 'delete' },
-    },
-    select: {
-      id: true,
-      projectId: true,
-      ticketName: true,
-      responses: true,
-      stage: true,
-      replyToken: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: 'asc' },
-  });
-
-  const ticketsByProject: Record<string, { tickets: any[]; total: number }> = {};
-  for (const item of ticketItems) {
-    if (!ticketsByProject[item.projectId]) {
-      ticketsByProject[item.projectId] = { tickets: [], total: 0 };
-    }
-    const responses = item.responses as { primary?: string } | null;
-    const isInQueue = item.stage !== 'completed';
-    if (isInQueue) ticketsByProject[item.projectId].total++;
-
-    ticketsByProject[item.projectId].tickets.push({
-      id: item.id,
-      ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
-      preview: (responses?.primary || '').slice(0, 80),
-      stage: item.stage!,
-      position: isInQueue ? ticketsByProject[item.projectId].total : 0,
-      replyToken: item.replyToken,
-      createdAt: item.createdAt.toISOString(),
-    });
-  }
-
-  return <ClientPortalContent projects={projects} appUrl={appUrl} items={serializedItems} ticketsByProject={ticketsByProject} />;
+  return <ClientPortalContent projects={projects} appUrl={appUrl} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
-    orderBy: { project: { createdAt: 'asc' } },
-  });
+  const [currentUser, memberships] = await Promise.all([
+    db.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
+    db.projectMember.findMany({
+      where: { userId },
+      include: { project: { select: { id: true, name: true } } },
+      orderBy: { project: { createdAt: 'asc' } },
+    }),
+  ]);
+  const userName = currentUser?.name || currentUser?.email || '';
 
   const projects = memberships.map((m) => m.project);
   const projectIds = projects.map((p) => p.id);
 
   // Run all queries in parallel (fan mail and alerts live in header dropdowns, not inbox)
-  const [allMembers, feedback, myItems] = await Promise.all([
+  const [allMembers, feedback, myItems, emailAccount] = await Promise.all([
     db.projectMember.findMany({
       where: { projectId: { in: projectIds } },
       include: { user: { select: { id: true, email: true, name: true } } },
@@ -389,7 +325,13 @@ async function InboxTab({ userId }: { userId: string }) {
       },
       orderBy: { createdAt: 'desc' },
     }),
+    db.user.findUnique({
+      where: { id: userId },
+      select: { gmailAccount: { select: { id: true } }, outlookAccount: { select: { id: true } } },
+    }),
   ]);
+
+  const hasEmail = !!(emailAccount?.gmailAccount || emailAccount?.outlookAccount);
 
   const membersByProject: Record<string, { id: string; email: string; name: string | null }[]> = {};
   for (const m of allMembers) {
@@ -408,6 +350,7 @@ async function InboxTab({ userId }: { userId: string }) {
     status: fb.status,
     owner: fb.owner,
     type: fb.type,
+    stage: fb.stage,
     supportCategory: fb.supportCategory,
     replyToken: fb.replyToken,
     cluster: fb.cluster ? { count: fb.cluster.count } : null,
@@ -467,6 +410,7 @@ async function InboxTab({ userId }: { userId: string }) {
           status: fb.status,
           owner: fb.owner,
           type: 'portal',
+          stage: fb.stage,
           supportCategory: fb.supportCategory,
           replyToken: fb.replyToken,
           cluster: fb.cluster ? { count: fb.cluster.count } : null,
@@ -527,6 +471,9 @@ async function InboxTab({ userId }: { userId: string }) {
       members={membersWithProject}
       myItems={myItemsSerialized}
       userId={userId}
+      userName={userName}
+      hasEmail={hasEmail}
+      hasPortal={portalItems.length > 0}
     />
   );
 }
@@ -553,7 +500,7 @@ async function BuildsTab({ userId, source }: { userId: string; source: 'all' | '
   });
 
   const statusStyles: Record<string, { label: string; bg: string; color: string }> = {
-    draft: { label: 'Draft', bg: '#F3F4F6', color: '#6B7280' },
+    draft: { label: 'Draft', bg: 'var(--pill-gray-bg)', color: 'var(--pill-gray-text)' },
     in_progress: { label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
     done: { label: 'Done', bg: '#DCFCE7', color: '#166534' },
   };
@@ -612,7 +559,7 @@ async function BuildsTab({ userId, source }: { userId: string; source: 'all' | '
                     {style.label}
                   </span>
                   {source === 'all' && (
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: buildSource === 'ai' ? '#EDE9FE' : '#DBEAFE', color: buildSource === 'ai' ? '#7C3AED' : '#1E40AF' }}>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: buildSource === 'ai' ? '#EDE9FE' : '#DBEAFE', color: buildSource === 'ai' ? 'var(--tag-text)' : '#1E40AF' }}>
                       {buildSource === 'ai' ? 'AI' : 'Team'}
                     </span>
                   )}
@@ -752,27 +699,16 @@ async function ActivityTab({ userId }: { userId: string }) {
   });
   const projectIds = memberships.map((m) => m.projectId);
 
-  const [logs, allMembers, boardItems] = await Promise.all([
+  const [logs, allMembers] = await Promise.all([
     db.activityLog.findMany({
       where: { projectId: { in: projectIds } },
       orderBy: { createdAt: 'desc' },
-      take: 200,
+      take: 500,
       include: { project: { select: { name: true } } },
     }),
     db.projectMember.findMany({
       where: { projectId: { in: projectIds } },
       include: { user: { select: { id: true, email: true, name: true } } },
-    }),
-    db.feedback.findMany({
-      where: {
-        projectId: { in: projectIds },
-        stage: { in: ['pondering', 'working', 'completed'] },
-      },
-      include: {
-        project: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 500,
     }),
   ]);
 
@@ -793,20 +729,7 @@ async function ActivityTab({ userId }: { userId: string }) {
     .filter((m) => { if (seenIds.has(m.userId)) return false; seenIds.add(m.userId); return true; })
     .map((m) => ({ id: m.user.id, name: m.user.name || m.user.email }));
 
-  const serializedBoard = boardItems.map((item) => ({
-    id: item.id,
-    projectName: item.project.name,
-    type: item.type,
-    category: item.category,
-    supportCategory: item.supportCategory,
-    responses: item.responses as { primary: string },
-    votes: item.votes,
-    owner: item.owner,
-    stage: item.stage!,
-    createdAt: item.createdAt.toISOString(),
-  }));
-
-  return <ActivityContent items={serialized} users={users} boardItems={serializedBoard} />;
+  return <ActivityContent items={serialized} users={users} />;
 }
 
 async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'working' | 'completed' }) {
@@ -873,4 +796,194 @@ async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' 
   );
 }
 
+function DemoInbox() {
+  const now = new Date();
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const demoProjectId = 'demo';
+  const demoProjectName = 'My First Project';
 
+  const demoItems = [
+    {
+      id: 'demo-1',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 5,
+      category: 'feature_request',
+      responses: { primary: 'Welcome to Two Cents! This is what feedback looks like when it lands in your inbox. Try clicking on me to see the detail view, leave a comment, or move me to a stage.' },
+      votes: 12,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: null,
+      comments: [
+        { id: 'c1', author: 'Two Cents Bot', body: 'You can leave internal notes here that your team sees, or reply publicly to the person who submitted.', visibleToSubmitter: false, createdAt: ago(30) },
+      ],
+      tags: ['welcome', 'getting-started'],
+      subscriptions: [{ email: 'hello@twocents.app', name: 'Two Cents' }],
+      readAt: null,
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: true,
+      aiReasoning: 'This is a simple onboarding card. No risk involved!',
+      metadata: null,
+      createdAt: ago(5),
+    },
+    {
+      id: 'demo-2',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 4,
+      category: 'ux_issue',
+      responses: { primary: 'The dark mode toggle in the top right is pretty slick. But have you tried clicking the sentiment face in the header? It shows how your users are feeling across all projects.' },
+      votes: 7,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: null,
+      comments: [],
+      tags: ['tips', 'ui'],
+      subscriptions: [{ email: 'tips@twocents.app', name: 'Tips Bot' }],
+      readAt: null,
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'A friendly tip about existing features.',
+      metadata: null,
+      createdAt: ago(15),
+    },
+    {
+      id: 'demo-3',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 3,
+      category: null,
+      responses: { primary: 'Hey! I need help setting up the widget on my site. Where do I find the embed code?' },
+      votes: 0,
+      status: null,
+      owner: null,
+      type: 'support',
+      supportCategory: 'how',
+      replyToken: null,
+      cluster: null,
+      comments: [],
+      tags: ['widget', 'setup'],
+      subscriptions: [{ email: 'new-user@example.com', name: 'New User' }],
+      readAt: null,
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'Support question about widget setup.',
+      metadata: null,
+      createdAt: ago(45),
+    },
+    {
+      id: 'demo-4',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 5,
+      category: 'question',
+      responses: { primary: 'Pro tip: Use the "+ Project" button above to create your first project. Then go to Settings > Widgets to get your embed code. Drop it into your site and feedback starts flowing in!' },
+      votes: 24,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: { count: 3 },
+      comments: [],
+      tags: ['pro-tip', 'onboarding'],
+      subscriptions: [],
+      readAt: null,
+      aiDifficulty: 'medium',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'Helpful onboarding guidance.',
+      metadata: null,
+      createdAt: ago(120),
+    },
+    {
+      id: 'demo-5',
+      projectId: demoProjectId,
+      projectName: demoProjectName,
+      sentiment: 5,
+      category: 'feature_request',
+      responses: { primary: 'These demo cards disappear as soon as you get your first real piece of feedback. Until then, explore the sidebar — check out Stages, Polls, Forms, and the Client Portal. It\'s all yours to play with!' },
+      votes: 18,
+      status: null,
+      owner: null,
+      type: 'feedback',
+      cluster: null,
+      comments: [],
+      tags: ['explore', 'features'],
+      subscriptions: [{ email: 'guide@twocents.app', name: 'Guide' }],
+      readAt: ago(60),
+      aiDifficulty: 'easy',
+      aiRisk: 'low',
+      aiAgentCodeable: false,
+      aiReasoning: 'Encouragement to explore the platform.',
+      metadata: null,
+      createdAt: ago(180),
+    },
+  ];
+
+  return (
+    <InboxContent
+      projects={[{ id: demoProjectId, name: demoProjectName }]}
+      items={demoItems}
+      members={[]}
+      myItems={[]}
+      hasEmail={false}
+      hasPortal={false}
+    />
+  );
+}
+
+async function DismissedTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  const projectIds = memberships.map((m) => m.projectId);
+
+  const items = await db.feedback.findMany({
+    where: { projectId: { in: projectIds }, status: 'delete' },
+    include: {
+      project: { select: { id: true, name: true } },
+      tags: { include: { tag: true } },
+      comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  const serialized = items.map((item) => ({
+    id: item.id,
+    projectName: item.project.name,
+    type: item.type,
+    category: item.category,
+    supportCategory: item.supportCategory,
+    responses: item.responses as { primary: string },
+    votes: item.votes,
+    tags: item.tags.map((t) => t.tag.name),
+    comments: item.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      imageUrl: c.imageUrl,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    subscriptions: item.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    replyToken: item.replyToken,
+    completedStageAt: item.completedStageAt?.toISOString() || null,
+    createdAt: item.createdAt.toISOString(),
+  }));
+
+  return (
+    <StageContent
+      items={serialized}
+      stage="dismissed"
+      label="Dismissed"
+      description="Items you've dismissed. You can restore them to another stage anytime."
+    />
+  );
+}

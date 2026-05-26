@@ -31,7 +31,7 @@ export function BrandLogoWrapper({ logoUrl }: { logoUrl: string }) {
             width: 16,
             height: 16,
             borderRadius: '50%',
-            background: '#C07A6E',
+            background: 'var(--pill-red-text)',
             color: '#fff',
             border: 'none',
             cursor: 'pointer',

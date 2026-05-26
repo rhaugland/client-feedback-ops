@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from './client';
 import { db } from '../db';
 
 export async function findOrCreateCluster(
@@ -6,9 +6,10 @@ export async function findOrCreateCluster(
   feedbackId: string,
   text: string,
 ): Promise<string | null> {
-  if (!process.env.MORPHEUS_API_KEY) return null;
-
   try {
+    const ai = await createAiClient();
+    if (!ai) return null;
+
     const recentClusters = await db.cluster.findMany({
       where: { projectId },
       orderBy: { createdAt: 'desc' },
@@ -27,9 +28,8 @@ export async function findOrCreateCluster(
 
     if (representatives.length === 0) return null;
 
-    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+    const response = await ai.client.messages.create({
+      model: ai.model,
       max_tokens: 50,
       messages: [
         {

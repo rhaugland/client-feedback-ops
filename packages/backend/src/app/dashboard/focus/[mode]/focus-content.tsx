@@ -537,7 +537,7 @@ export function FocusContent({ mode, members }: Props) {
               flexShrink: 0,
               transition: 'background 0.1s',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
             onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
           >
             + Add to Queue
@@ -562,7 +562,7 @@ export function FocusContent({ mode, members }: Props) {
                   display: 'flex',
                   alignItems: 'stretch',
                   borderBottom: '1px solid var(--border)',
-                  background: isActive ? 'var(--accent-light, #F0EBFF)' : 'transparent',
+                  background: isActive ? 'var(--accent-light)' : 'transparent',
                   opacity: isProcessed ? 0.5 : dragIdx === idx ? 0.4 : 1,
                   transition: 'background 0.1s, opacity 0.1s',
                   borderTop: isDragOver ? '2px solid var(--accent)' : '2px solid transparent',
@@ -647,7 +647,7 @@ export function FocusContent({ mode, members }: Props) {
               <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
                 {/* Header row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 12, background: 'var(--accent-light, #F0EBFF)', color: 'var(--accent)' }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 12, background: 'var(--accent-light)', color: 'var(--accent)' }}>
                     {currentItem.projectName}
                   </span>
                   {currentItem.sentiment > 0 && (
@@ -659,7 +659,7 @@ export function FocusContent({ mode, members }: Props) {
                     </span>
                   )}
                   {currentItem.supportCategory && (
-                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 12, background: '#F0F4F9', color: '#6B8FBF' }}>
+                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 12, background: 'var(--pill-blue-bg)', color: 'var(--pill-blue-text)' }}>
                       {currentItem.supportCategory}
                     </span>
                   )}
@@ -967,7 +967,7 @@ export function FocusContent({ mode, members }: Props) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
                       <span style={{ fontSize: 12, fontWeight: 500 }}>{result.from}</span>
                       {result.projectName && (
-                        <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 8, background: 'var(--accent-light, #F0EBFF)', color: 'var(--accent)' }}>
+                        <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 8, background: 'var(--accent-light)', color: 'var(--accent)' }}>
                           {result.projectName}
                         </span>
                       )}
@@ -1003,7 +1003,7 @@ export function FocusContent({ mode, members }: Props) {
                         justifyContent: 'center',
                         transition: 'background 0.1s',
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light, #F0EBFF)')}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-light)')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     >
                       +

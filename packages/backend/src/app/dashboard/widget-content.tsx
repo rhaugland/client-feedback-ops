@@ -228,7 +228,7 @@ function extractColorsFromImage(img: HTMLImageElement): { accent: string; bg: st
   const accent = dominant
     ? `#${[dominant.r / dominant.count, dominant.g / dominant.count, dominant.b / dominant.count]
         .map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`
-    : '#7C3AED';
+    : 'var(--tag-text)';
 
   const bg = bgCount > 10
     ? `#${[bgR / bgCount, bgG / bgCount, bgB / bgCount]
@@ -289,7 +289,7 @@ function LogoDropZone({
       onClick={() => inputRef.current?.click()}
       className="rounded-lg cursor-pointer transition-all text-center"
       style={{
-        border: `2px dashed ${dragging ? '#7C3AED' : 'var(--border)'}`,
+        border: `2px dashed ${dragging ? 'var(--tag-text)' : 'var(--border)'}`,
         background: dragging ? '#F5F3FF' : logoPreview ? 'var(--bg)' : 'transparent',
         padding: logoPreview ? 12 : 20,
       }}

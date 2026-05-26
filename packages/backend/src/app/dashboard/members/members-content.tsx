@@ -2,12 +2,40 @@
 
 import { useState } from 'react';
 
+const DOMAIN_LABELS: Record<string, string> = {
+  'all': 'All',
+  'frontend-ui': 'Frontend UI',
+  'frontend-ux': 'Frontend UX',
+  'backend': 'Backend',
+  'api': 'API',
+  'database': 'Database',
+  'devops': 'DevOps',
+  'infrastructure': 'Infrastructure',
+  'cybersecurity': 'Cybersecurity',
+  'authentication': 'Authentication',
+  'payments': 'Payments',
+  'performance': 'Performance',
+  'mobile': 'Mobile',
+  'analytics': 'Analytics',
+  'ai-ml': 'AI / ML',
+  'testing': 'Testing',
+  'documentation': 'Documentation',
+  'accessibility': 'Accessibility',
+  'integrations': 'Integrations',
+  'notifications': 'Notifications',
+  'search': 'Search',
+  'general': 'General',
+};
+
+const ALL_DOMAINS = Object.keys(DOMAIN_LABELS);
+
 interface Member {
   id: string;
   email: string;
   name: string | null;
   role: 'owner' | 'admin' | 'member';
   projects: { id: string; name: string }[];
+  domains: string[];
 }
 
 interface Project {
@@ -15,8 +43,8 @@ interface Project {
   name: string;
 }
 
-const BRAND_PURPLE = '#9B7ED8';
-const BRAND_PURPLE_LIGHT = '#F0EBFF';
+const BRAND_PURPLE = 'var(--accent)';
+const BRAND_PURPLE_LIGHT = 'var(--tag-bg)';
 const BRAND_PURPLE_DARK = '#7C5CBF';
 
 const roleBadges: Record<string, { label: string; bg: string; color: string }> = {
@@ -29,10 +57,12 @@ export function MembersContent({
   members: initialMembers,
   projects,
   callerRole,
+  currentUserId,
 }: {
   members: Member[];
   projects: Project[];
   callerRole: 'owner' | 'admin';
+  currentUserId: string;
 }) {
   const [members, setMembers] = useState(initialMembers);
   const [showInvite, setShowInvite] = useState(false);
@@ -44,6 +74,8 @@ export function MembersContent({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editProjects, setEditProjects] = useState<string[]>([]);
   const [editRole, setEditRole] = useState<'admin' | 'member'>('member');
+  const [editDomains, setEditDomains] = useState<string[]>([]);
+  const [savingDomains, setSavingDomains] = useState<string | null>(null);
 
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +102,7 @@ export function MembersContent({
             name: user.name,
             role: inviteRole,
             projects: projects.filter((p) => inviteProjects.includes(p.id)),
+            domains: [],
           },
         ]);
         setInviteEmail('');
@@ -92,7 +125,7 @@ export function MembersContent({
     setMembers((prev) =>
       prev.map((m) =>
         m.id === userId
-          ? { ...m, role: editRole, projects: projects.filter((p) => editProjects.includes(p.id)) }
+          ? { ...m, role: editRole, projects: projects.filter((p) => editProjects.includes(p.id)), domains: editDomains }
           : m,
       ),
     );
@@ -108,8 +141,30 @@ export function MembersContent({
     setMembers((prev) => prev.filter((m) => m.id !== userId));
   }
 
+  async function handleDomainsSave(userId: string, projectId: string, domains: string[]) {
+    setSavingDomains(userId);
+    try {
+      await fetch('/api/v1/members/domains', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, projectId, domains }),
+      });
+      setMembers((prev) =>
+        prev.map((m) => (m.id === userId ? { ...m, domains } : m)),
+      );
+    } finally {
+      setSavingDomains(null);
+    }
+  }
+
   function toggleProject(list: string[], pid: string, setter: (v: string[]) => void) {
     setter(list.includes(pid) ? list.filter((id) => id !== pid) : [...list, pid]);
+  }
+
+  function toggleDomain(domain: string) {
+    setEditDomains((prev) =>
+      prev.includes(domain) ? prev.filter((d) => d !== domain) : [...prev, domain],
+    );
   }
 
   // Admins can't remove other admins or change roles
@@ -117,6 +172,11 @@ export function MembersContent({
     if (member.role === 'owner') return false;
     if (callerRole === 'admin' && member.role === 'admin') return false;
     return true;
+  }
+
+  function canEditDomains(member: Member) {
+    if (member.id === currentUserId) return true;
+    return canEdit(member);
   }
 
   return (
@@ -297,6 +357,7 @@ export function MembersContent({
                           setEditingId(member.id);
                           setEditProjects(member.projects.map((p) => p.id));
                           setEditRole(member.role === 'owner' ? 'member' : member.role);
+                          setEditDomains([...member.domains]);
                         }
                       }}
                       className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
@@ -310,7 +371,7 @@ export function MembersContent({
                     <button
                       onClick={() => handleRemove(member.id)}
                       className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
-                      style={{ background: '#FAEDEB', border: 'none', cursor: 'pointer' }}
+                      style={{ background: 'var(--pill-red-bg)', border: 'none', cursor: 'pointer' }}
                       title="Remove member"
                     >
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
@@ -339,8 +400,35 @@ export function MembersContent({
                 )}
               </div>
 
+              {/* Domain tags */}
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {member.domains.map((d) => (
+                  <span
+                    key={d}
+                    className="text-xs px-2 py-0.5 rounded-full font-medium"
+                    style={{ background: BRAND_PURPLE_LIGHT, color: BRAND_PURPLE }}
+                  >
+                    {DOMAIN_LABELS[d] || d}
+                  </span>
+                ))}
+                {member.domains.length === 0 && canEditDomains(member) && editingId !== member.id && (
+                  <button
+                    onClick={() => {
+                      setEditingId(member.id);
+                      setEditProjects(member.projects.map((p) => p.id));
+                      setEditRole(member.role === 'owner' ? 'member' : member.role);
+                      setEditDomains([...member.domains]);
+                    }}
+                    className="text-xs px-2 py-0.5 rounded-full"
+                    style={{ border: '1px dashed var(--border)', color: 'var(--text-muted)', background: 'transparent', cursor: 'pointer' }}
+                  >
+                    + Add domains
+                  </button>
+                )}
+              </div>
+
               {/* Edit panel */}
-              {editingId === member.id && editable && (
+              {editingId === member.id && (editable || member.id === currentUserId) && (
                 <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
                   {/* Role selector (only owners can change roles) */}
                   {callerRole === 'owner' && (
@@ -383,7 +471,7 @@ export function MembersContent({
                   <label className="text-xs font-medium mb-2 block" style={{ color: 'var(--text-muted)' }}>
                     Project access
                   </label>
-                  <div className="flex flex-wrap gap-2 mb-3">
+                  <div className="flex flex-wrap gap-2 mb-4">
                     {projects.map((p) => (
                       <button
                         key={p.id}
@@ -401,9 +489,38 @@ export function MembersContent({
                       </button>
                     ))}
                   </div>
+
+                  {/* Domain expertise */}
+                  <label className="text-xs font-medium mb-2 block" style={{ color: 'var(--text-muted)' }}>
+                    Domain expertise
+                  </label>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {ALL_DOMAINS.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => toggleDomain(d)}
+                        className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
+                        style={{
+                          border: `1.5px solid ${editDomains.includes(d) ? BRAND_PURPLE : 'var(--border)'}`,
+                          background: editDomains.includes(d) ? BRAND_PURPLE_LIGHT : 'transparent',
+                          color: editDomains.includes(d) ? BRAND_PURPLE : 'var(--text-muted)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {DOMAIN_LABELS[d]}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="flex gap-2">
                     <button
-                      onClick={() => handleUpdate(member.id)}
+                      onClick={async () => {
+                        // Save domains for the first project (domains are per-membership but we show them merged)
+                        const projectId = member.projects[0]?.id;
+                        if (projectId) await handleDomainsSave(member.id, projectId, editDomains);
+                        handleUpdate(member.id);
+                      }}
                       className="text-xs font-medium px-3 py-1.5 rounded-lg text-white"
                       style={{ background: BRAND_PURPLE, border: 'none', cursor: 'pointer' }}
                     >

@@ -10,6 +10,7 @@ import { DarkModeToggle } from './dark-mode-toggle';
 import { Motto } from './motto';
 import { NewsTicker } from './news-ticker';
 import { HeaderNav } from './header-nav';
+import { PipYoutube } from './pip-youtube';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -29,6 +30,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   const projects = memberships.map((m) => m.project);
+  const isAdmin = memberships.some((m) => m.role === 'owner' || m.role === 'admin');
   const selectedProjectId = cookieStore.get('tc_project')?.value || projects[0]?.id || '';
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
@@ -48,8 +50,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [
     feedbackCount, supportCount, emailCount,
-    ponderingCount, workingCount, completedCount,
-    fanmailItems, alertItems,
+    ponderingCount, workingCount, completedCount, dismissedCount,
+    alertItems,
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
@@ -59,12 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
-    db.feedback.findMany({
-      where: { projectId: { in: projectIds }, type: 'fanmail', ...notDeletedOrShipped, ...unread },
-      include: { project: { select: { name: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-    }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, status: 'delete' } }),
     db.costAlertEvent.findMany({
       where: { projectId: { in: projectIds }, readAt: null },
       include: { project: { select: { name: true } }, alert: { select: { name: true } } },
@@ -90,13 +87,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   const inboxCount = feedbackCount + supportCount + emailCount;
-
-  const fanmailNotifications = fanmailItems.map((fb) => ({
-    id: fb.id,
-    message: (fb.responses as { primary: string }).primary.slice(0, 120),
-    detail: fb.project.name,
-    createdAt: fb.createdAt.toISOString(),
-  }));
 
   const alertNotifications = alertItems.map((e) => ({
     id: `alert-${e.id}`,
@@ -157,14 +147,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
               className="text-lg font-bold tracking-tight no-underline"
               style={{ fontFamily: 'var(--font-heading)' }}
             >
-              <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
+              <span style={{ color: 'var(--accent)' }}>Two</span>{' '}
               <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
           </div>
           <Motto />
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <HeaderNav fanmailItems={fanmailNotifications} alertItems={alertNotifications} />
+            <HeaderNav alertItems={alertNotifications} />
             <DarkModeToggle />
           </div>
         </div>
@@ -180,6 +170,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             ponderingCount={ponderingCount}
             workingCount={workingCount}
             completedCount={completedCount}
+            dismissedCount={dismissedCount}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}
           />
         </Suspense>
@@ -196,6 +187,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </main>
       </div>
+
+      <PipYoutube />
 
       {process.env.TC_INTERNAL_KEY && (
         <Script

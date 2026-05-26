@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import Anthropic from '@anthropic-ai/sdk';
+import { createAiClient } from '@/lib/ai/client';
 
 interface LinkedItem {
   id: string;
@@ -22,20 +22,20 @@ interface Suggestion {
 }
 
 const priorityStyles = {
-  high: { bg: '#FAEDEB', color: '#C07A6E', border: '#C07A6E', label: 'High' },
-  medium: { bg: '#FEF3E2', color: '#B8860B', border: '#B8860B', label: 'Medium' },
+  high: { bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)', border: 'var(--pill-red-text)', label: 'High' },
+  medium: { bg: 'var(--badge-bg)', color: 'var(--badge-text)', border: '#B8860B', label: 'Medium' },
   low: { bg: '#E8F5F2', color: '#1A7F6D', border: '#1A7F6D', label: 'Low' },
 };
 
 const categoryLabels: Record<string, { label: string; bg: string; color: string }> = {
-  bug: { label: 'Bug', bg: '#FAEDEB', color: '#C07A6E' },
-  ux_issue: { label: 'UX Issue', bg: '#FEF3E2', color: '#B8860B' },
+  bug: { label: 'Bug', bg: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' },
+  ux_issue: { label: 'UX Issue', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   feature_request: { label: 'Feature Request', bg: '#E0E7FF', color: '#4338CA' },
-  question: { label: 'Question', bg: '#F0EBFF', color: '#7C3AED' },
+  question: { label: 'Question', bg: 'var(--tag-bg)', color: 'var(--tag-text)' },
 };
 
 const statusLabels: Record<string, { label: string; bg: string; color: string }> = {
-  waiting: { label: 'Waiting', bg: '#FEF3E2', color: '#B8860B' },
+  waiting: { label: 'Waiting', bg: 'var(--badge-bg)', color: 'var(--badge-text)' },
   in_dev: { label: 'In Dev', bg: '#E8F5F2', color: '#1A7F6D' },
   in_progress: { label: 'In Progress', bg: '#E0E7FF', color: '#4338CA' },
   resolved: { label: 'Resolved', bg: '#E8F5F2', color: '#1A7F6D' },
@@ -73,9 +73,10 @@ Reply in this exact JSON (no other text):
 [{"priority":"high","title":"8 words max","action":"specific next step, 20 words max","itemIndices":[0,2]}]`;
 
   try {
-    const client = new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY });
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+    const ai = await createAiClient();
+    if (!ai) return [];
+    const response = await ai.client.messages.create({
+      model: ai.model,
       max_tokens: 1000,
       messages: [{ role: 'user', content: prompt }],
     });
@@ -255,7 +256,7 @@ function ItemCard({ item }: { item: LinkedItem }) {
           <span
             className="w-5 h-5 rounded-full flex items-center justify-center"
             style={{
-              background: item.hasReply ? '#E8F5F2' : '#FAEDEB',
+              background: item.hasReply ? '#E8F5F2' : 'var(--pill-red-bg)',
               fontSize: 10,
             }}
           >
