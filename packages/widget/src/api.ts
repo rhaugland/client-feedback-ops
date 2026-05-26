@@ -9,12 +9,17 @@ export interface FeedbackPayload {
   customMetadata?: Record<string, string>;
 }
 
+export interface FeedbackResponse {
+  id: string;
+  replyToken: string;
+}
+
 export async function submitFeedback(
   apiUrl: string,
   apiKey: string,
   payload: FeedbackPayload,
-): Promise<void> {
-  await fetch(`${apiUrl}/api/v1/feedback`, {
+): Promise<FeedbackResponse> {
+  const res = await fetch(`${apiUrl}/api/v1/feedback`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -23,4 +28,5 @@ export async function submitFeedback(
     },
     body: JSON.stringify(payload),
   });
+  return res.json();
 }

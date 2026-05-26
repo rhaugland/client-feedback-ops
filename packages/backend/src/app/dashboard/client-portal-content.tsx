@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { PortalBook } from '@/app/my/[key]/portal-book';
+import { PortalTabs } from '@/app/my/[key]/portal-tabs';
+import type { PortalTicket } from '@/app/my/[key]/portal-tickets';
 
 interface PortalProject {
   id: string;
@@ -47,9 +48,11 @@ function weekCount(createdAt: string): number {
 export function ClientPortalContent({
   projects,
   appUrl,
+  ticketsByProject,
 }: {
   projects: PortalProject[];
   appUrl: string;
+  ticketsByProject: Record<string, { tickets: PortalTicket[]; totalInQueue: number }>;
 }) {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const activeProject = activeProjectId
@@ -58,7 +61,7 @@ export function ClientPortalContent({
 
   // Detail view — embedded PortalBook
   if (activeProject) {
-    const accent = activeProject.brandColors?.primary || '#1A7F6D';
+    const accent = activeProject.brandColors?.primary || '#9B7ED8';
     const weeks = generateWeeks(activeProject.createdAt);
     const portalUrl = `${appUrl}/my/${activeProject.apiKeyPublic}`;
 
@@ -89,22 +92,25 @@ export function ClientPortalContent({
           <ShareButton url={portalUrl} />
         </div>
 
-        {/* Embedded PortalBook */}
+        {/* Embedded PortalTabs */}
         <div
           style={{
             borderRadius: 12,
             border: '1px solid var(--border)',
             overflow: 'hidden',
             background: '#FAF8F5',
+            padding: '24px 16px',
           }}
         >
-          <PortalBook
+          <PortalTabs
             key={activeProject.id}
             project={{ name: activeProject.name, logoUrl: activeProject.logoUrl }}
             accent={accent}
             apiKey={activeProject.apiKeyPublic}
             trackToken={null}
             weeks={weeks}
+            tickets={ticketsByProject[activeProject.id]?.tickets || []}
+            totalInQueue={ticketsByProject[activeProject.id]?.totalInQueue || 0}
           />
         </div>
       </>
@@ -125,7 +131,7 @@ export function ClientPortalContent({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {projects.map((p) => {
-          const accent = p.brandColors?.primary || '#1A7F6D';
+          const accent = p.brandColors?.primary || '#9B7ED8';
           const weeks = weekCount(p.createdAt);
           const portalUrl = `${appUrl}/my/${p.apiKeyPublic}`;
 
@@ -176,24 +182,39 @@ export function ClientPortalContent({
               <div className="flex items-center gap-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>
                 <span>{weeks} week{weeks !== 1 ? 's' : ''} of updates</span>
                 <span style={{ color: 'var(--border)' }}>|</span>
-                <span style={{ color: accent, fontWeight: 600 }}>View portal</span>
+                <span style={{ color: 'var(--accent)', fontWeight: 600 }}>View portal</span>
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none" style={{ marginLeft: -4 }}>
-                  <path d="M6 3l5 5-5 5" stroke={accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M6 3l5 5-5 5" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
 
-              {/* Portal URL */}
+              {/* Portal URL + copy */}
               <div
-                className="mt-3 text-[11px] px-2 py-1.5 rounded"
+                className="mt-3 rounded"
                 style={{
                   background: 'var(--bg)',
                   border: '1px solid var(--border)',
-                  color: 'var(--text-muted)',
-                  wordBreak: 'break-all',
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                 }}
               >
-                {portalUrl}
+                <div className="flex items-center gap-2 px-2 py-1.5">
+                  <span
+                    className="text-[11px] flex-1"
+                    style={{
+                      color: 'var(--text-muted)',
+                      wordBreak: 'break-all',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                    }}
+                  >
+                    {portalUrl}
+                  </span>
+                  <CopyButton url={portalUrl} />
+                </div>
+                <p
+                  className="text-[10px] px-2 pb-1.5"
+                  style={{ color: 'var(--text-muted)', margin: 0, opacity: 0.7 }}
+                >
+                  Copy this to share with clients
+                </p>
               </div>
             </button>
           );
@@ -211,6 +232,30 @@ export function ClientPortalContent({
   );
 }
 
+function CopyButton({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}
+      className="flex-shrink-0 px-2 py-1 rounded text-[10px] font-semibold transition-all"
+      style={{
+        background: copied ? '#F3F0FA' : 'var(--accent)',
+        color: copied ? '#5B3E9E' : '#fff',
+        border: 'none',
+        cursor: 'pointer',
+      }}
+    >
+      {copied ? 'Copied!' : 'Copy'}
+    </button>
+  );
+}
+
 function ShareButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -223,8 +268,8 @@ function ShareButton({ url }: { url: string }) {
       }}
       className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all"
       style={{
-        background: copied ? '#D1FAE5' : 'var(--accent)',
-        color: copied ? '#065F46' : '#fff',
+        background: copied ? '#F3F0FA' : 'var(--accent)',
+        color: copied ? '#5B3E9E' : '#fff',
         border: 'none',
         cursor: 'pointer',
       }}

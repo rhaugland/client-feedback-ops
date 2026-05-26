@@ -1,12 +1,12 @@
 import { db } from '@/lib/db';
 import { notFound } from 'next/navigation';
-import { PortalBook } from './portal-book';
+import { PortalTabs } from './portal-tabs';
 import { PortalTracker } from '@/app/portal-tracker';
 
 function getMonday(date: Date): Date {
   const d = new Date(date);
   const day = d.getUTCDay();
-  const diff = day === 0 ? 6 : day - 1; // Monday = 0 offset
+  const diff = day === 0 ? 6 : day - 1;
   d.setUTCDate(d.getUTCDate() - diff);
   d.setUTCHours(0, 0, 0, 0);
   return d;
@@ -28,7 +28,7 @@ function generateWeeks(projectCreatedAt: Date): string[] {
     cursor.setUTCDate(cursor.getUTCDate() - 7);
   }
 
-  return weeks; // newest first
+  return weeks;
 }
 
 export default async function MyPortalPage({
@@ -36,7 +36,7 @@ export default async function MyPortalPage({
   searchParams,
 }: {
   params: { key: string };
-  searchParams: { track?: string };
+  searchParams: { track?: string; tab?: string };
 }) {
   const { key } = await params;
   const query = await searchParams;
@@ -56,9 +56,47 @@ export default async function MyPortalPage({
   if (!project) notFound();
 
   const brandColors = (project.brandColors as { primary?: string } | null) || {};
-  const accent = brandColors.primary || '#1A7F6D';
+  const accent = brandColors.primary || '#9B7ED8';
 
   const weeks = generateWeeks(project.createdAt);
+
+  // Fetch tickets
+  const ticketItems = await db.feedback.findMany({
+    where: {
+      projectId: project.id,
+      stage: { not: null },
+      NOT: { status: 'delete' },
+    },
+    select: {
+      id: true,
+      ticketName: true,
+      responses: true,
+      stage: true,
+      replyToken: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  let position = 0;
+  const tickets = ticketItems.map((item) => {
+    const responses = item.responses as { primary?: string } | null;
+    const preview = (responses?.primary || '').slice(0, 80);
+    const isInQueue = item.stage !== 'completed';
+    if (isInQueue) position++;
+
+    return {
+      id: item.id,
+      ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
+      preview,
+      stage: item.stage!,
+      position: isInQueue ? position : 0,
+      replyToken: item.replyToken,
+      createdAt: item.createdAt.toISOString(),
+    };
+  });
+
+  const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
 
   const internalKey = process.env.TC_INTERNAL_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
@@ -73,16 +111,32 @@ export default async function MyPortalPage({
           href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <style>{`
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body {
+            font-family: 'DM Sans', system-ui, sans-serif;
+            background: #FAF8F5;
+            color: #2D2A26;
+            min-height: 100vh;
+          }
+          .portal-container {
+            max-width: 640px; margin: 0 auto; padding: 32px 24px;
+          }
+        `}</style>
       </head>
       <body>
         <PortalTracker projectKey={key} page="book" />
-        <PortalBook
-          project={{ name: project.name, logoUrl: project.logoUrl }}
-          accent={accent}
-          apiKey={key}
-          trackToken={trackToken}
-          weeks={weeks}
-        />
+        <div className="portal-container">
+          <PortalTabs
+            project={{ name: project.name, logoUrl: project.logoUrl }}
+            accent={accent}
+            apiKey={key}
+            trackToken={trackToken}
+            weeks={weeks}
+            tickets={tickets}
+            totalInQueue={totalInQueue}
+          />
+        </div>
         {internalKey && (
           <script
             type="module"

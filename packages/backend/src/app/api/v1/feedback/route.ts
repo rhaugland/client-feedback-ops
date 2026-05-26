@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: 'duplicate' }, { status: 202 });
   }
 
-  const replyToken = type === 'support' ? crypto.randomUUID() : undefined;
+  const replyToken = crypto.randomUUID();
 
   // Persist feedback
   const feedback = await db.feedback.create({

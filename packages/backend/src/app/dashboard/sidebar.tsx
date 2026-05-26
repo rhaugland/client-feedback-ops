@@ -13,6 +13,7 @@ interface SidebarProps {
   ponderingCount: number;
   workingCount: number;
   completedCount: number;
+  dismissedCount: number;
   projects: SidebarProject[];
 }
 
@@ -23,51 +24,15 @@ interface NavLink {
 }
 
 
-const insightsItems: NavLink[] = [
-  {
-    key: 'costs',
-    label: 'Costs',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M8 1v14M5.5 3.5C5.5 3.5 6.5 2.5 8 2.5s3 1 3 2.25S9.5 7 8 7s-3 .75-3 2.25S6.5 13.5 8 13.5s2.5-1 2.5-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-];
 
-const portalItems: NavLink[] = [
-  {
-    key: 'client',
-    label: 'Client Portals',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
-        <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
-        <circle cx="7" cy="4" r="0.7" fill="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    key: 'activity',
-    label: 'Changelog',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M3 2h10v12H3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-        <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-];
-
-
-export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, projects }: SidebarProps) {
+export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, dismissedCount: initialDismissed, projects }: SidebarProps) {
 
   const [counts, setCounts] = useState({
     inbox: initialInbox,
     pondering: initialPondering,
     working: initialWorking,
     completed: initialCompleted,
+    dismissed: initialDismissed,
   });
 
   useEffect(() => {
@@ -86,10 +51,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   );
   const [collapsed, setCollapsed] = useState(false);
   const [stageOpen, setStageOpen] = useState(true);
-  const [insightsOpen, setInsightsOpen] = useState(true);
-  const [portalsOpen, setPortalsOpen] = useState(true);
   const [connectivityOpen, setConnectivityOpen] = useState(true);
-  const [contentOpen, setContentOpen] = useState(true);
   const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
@@ -189,9 +151,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? item.label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? '#7C3AED' : 'var(--text-muted)',
-          background: isActive ? '#F0EBFF' : 'transparent',
-          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
+          background: isActive ? 'var(--tag-bg)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -210,9 +172,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? '#7C3AED' : 'var(--text-muted)',
-          background: isActive ? '#F0EBFF' : 'transparent',
-          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
+          background: isActive ? 'var(--tag-bg)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -259,9 +221,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
         title={collapsed ? label : undefined}
         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
         style={{
-          color: isActive ? '#7C3AED' : 'var(--text-muted)',
-          background: isActive ? '#F0EBFF' : 'transparent',
-          borderLeft: isActive ? '3px solid #7C3AED' : '3px solid transparent',
+          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
+          background: isActive ? 'var(--tag-bg)' : 'transparent',
+          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
           justifyContent: collapsed ? 'center' : undefined,
         }}
       >
@@ -308,8 +270,8 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
             title={collapsed ? 'Inbox' : undefined}
             className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
             style={{
-              color: currentTab === 'inbox' ? '#7C3AED' : 'var(--text-muted)',
-              background: currentTab === 'inbox' ? '#F0EBFF' : 'transparent',
+              color: currentTab === 'inbox' ? 'var(--tag-text)' : 'var(--text-muted)',
+              background: currentTab === 'inbox' ? 'var(--tag-bg)' : 'transparent',
               borderLeft: currentTab === 'inbox' ? '3px solid #7C3AED' : '3px solid transparent',
               justifyContent: collapsed ? 'center' : undefined,
             }}
@@ -351,7 +313,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               </button>
               {projectsDropdownOpen && (
                 <div className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[160px]"
-                  style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border)' }}>
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
                   {localProjects.map((p) => {
                     const isOn = selectedProjectIds.has(p.id);
                     return (
@@ -370,7 +332,7 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
                             <button
                               onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null); }}
                               className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-                              style={{ background: '#f3f3f3', border: '1px solid #d0d0d0', cursor: 'pointer' }}
+                              style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', cursor: 'pointer' }}
                             >
                               No
                             </button>
@@ -484,81 +446,38 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, counts.working)}
               {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, counts.pondering)}
               {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, counts.completed)}
-            </div>
-          )}
-        </div>
-
-        {/* Insights */}
-        <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Insights" open={insightsOpen} onToggle={() => setInsightsOpen(!insightsOpen)} />
-          {(collapsed || insightsOpen) && (
-            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
-              {insightsItems.map(renderLink)}
+              {stageLink('stage-dismissed', 'Dismissed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>, counts.dismissed)}
             </div>
           )}
         </div>
 
         {/* Portals */}
         <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Portals" open={portalsOpen} onToggle={() => setPortalsOpen(!portalsOpen)} />
-          {(collapsed || portalsOpen) && (
-            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
-              {portalItems.map(renderLink)}
-            </div>
-          )}
-        </div>
-
-        {/* Content */}
-        <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Content" open={contentOpen} onToggle={() => setContentOpen(!contentOpen)} />
-          {(collapsed || contentOpen) && (
-            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
-              {bottomLink(
-                '/dashboard/polls', pathname === '/dashboard/polls',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="2" y="3" width="3" height="10" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                  <rect x="6.5" y="6" width="3" height="7" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                  <rect x="11" y="1" width="3" height="12" rx="1" stroke="currentColor" strokeWidth="1.3" />
-                </svg>,
-                'Polls',
-              )}
-              {bottomLink(
-                '/dashboard/forms', pathname === '/dashboard/forms',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="2" y="1.5" width="12" height="13" rx="2" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>,
-                'Forms',
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Connectivity */}
-        <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Connectivity" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
+          <SectionHeader label="Portals" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
           {(collapsed || connectivityOpen) && (
             <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
               {bottomLink(
-                '/dashboard/widgets', pathname === '/dashboard/widgets',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
-                'Install Widgets',
-              )}
-              {bottomLink(
-                '/dashboard/slack', pathname === '/dashboard/slack',
+                '/dashboard/connectivity', pathname === '/dashboard/connectivity',
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                 </svg>,
-                'Slack',
+                'Connectivity Portal',
               )}
-              {bottomLink(
-                '/dashboard/settings/gmail', pathname === '/dashboard/settings/gmail',
+              {renderLink({ key: 'client', label: 'Client Portals', icon: (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M1.5 5.5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>,
-                'Email',
-              )}
+                  <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
+                  <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
+                  <circle cx="7" cy="4" r="0.7" fill="currentColor" />
+                </svg>
+              ) })}
+              {renderLink({ key: 'activity', label: 'Changelog', icon: (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M3 2h10v12H3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                  <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+              ) })}
             </div>
           )}
         </div>

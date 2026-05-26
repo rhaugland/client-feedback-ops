@@ -8,7 +8,7 @@ import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
 
-type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed';
+type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed' | 'stage-dismissed';
 
 export default async function DashboardPage({ searchParams }: { searchParams: { tab?: string } }) {
   const params = await searchParams;
@@ -20,7 +20,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
 
   if (!membership) return <DemoInbox />;
 
-  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed'];
+  const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed', 'stage-dismissed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
 
   return (
@@ -39,6 +39,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
       {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
       {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
+      {tab === 'stage-dismissed' && <DismissedTab userId={session.userId} />}
     </div>
   );
 }
@@ -261,6 +262,54 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     orderBy: { project: { createdAt: 'asc' } },
   });
 
+  const projectIds = memberships.map((m) => m.project.id);
+
+  const [, ticketItems] = await Promise.all([
+    Promise.resolve(), // placeholder for parallel fetch pattern
+    db.feedback.findMany({
+      where: {
+        projectId: { in: projectIds },
+        stage: { not: null },
+        NOT: { status: 'delete' },
+      },
+      select: {
+        id: true,
+        projectId: true,
+        ticketName: true,
+        responses: true,
+        stage: true,
+        replyToken: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+
+  const ticketsByProject: Record<string, { tickets: any[]; totalInQueue: number }> = {};
+  for (const projectId of projectIds) {
+    const items = ticketItems.filter((t) => t.projectId === projectId);
+    let position = 0;
+    const tickets = items.map((item) => {
+      const responses = item.responses as { primary?: string } | null;
+      const preview = (responses?.primary || '').slice(0, 80);
+      const isInQueue = item.stage !== 'completed';
+      if (isInQueue) position++;
+      return {
+        id: item.id,
+        ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
+        preview,
+        stage: item.stage!,
+        position: isInQueue ? position : 0,
+        replyToken: item.replyToken,
+        createdAt: item.createdAt.toISOString(),
+      };
+    });
+    ticketsByProject[projectId] = {
+      tickets,
+      totalInQueue: tickets.filter((t) => t.stage !== 'completed').length,
+    };
+  }
+
   const projects = memberships.map((m) => ({
     id: m.project.id,
     name: m.project.name,
@@ -270,7 +319,7 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     createdAt: m.project.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projects} appUrl={appUrl} />;
+  return <ClientPortalContent projects={projects} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {
@@ -931,6 +980,58 @@ function DemoInbox() {
       myItems={[]}
       hasEmail={false}
       hasPortal={false}
+    />
+  );
+}
+
+async function DismissedTab({ userId }: { userId: string }) {
+  const memberships = await db.projectMember.findMany({
+    where: { userId },
+    include: { project: { select: { id: true, name: true } } },
+  });
+  const projectIds = memberships.map((m) => m.projectId);
+
+  const items = await db.feedback.findMany({
+    where: { projectId: { in: projectIds }, status: 'delete' },
+    include: {
+      project: { select: { id: true, name: true } },
+      tags: { include: { tag: true } },
+      comments: { orderBy: { createdAt: 'asc' } },
+      subscriptions: true,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+  });
+
+  const serialized = items.map((item) => ({
+    id: item.id,
+    projectName: item.project.name,
+    type: item.type,
+    category: item.category,
+    supportCategory: item.supportCategory,
+    responses: item.responses as { primary: string },
+    votes: item.votes,
+    tags: item.tags.map((t) => t.tag.name),
+    comments: item.comments.map((c) => ({
+      id: c.id,
+      author: c.author,
+      body: c.body,
+      imageUrl: c.imageUrl,
+      visibleToSubmitter: c.visibleToSubmitter,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    subscriptions: item.subscriptions.map((s) => ({ email: s.email, name: s.name })),
+    replyToken: item.replyToken,
+    completedStageAt: item.completedStageAt?.toISOString() || null,
+    createdAt: item.createdAt.toISOString(),
+  }));
+
+  return (
+    <StageContent
+      items={serialized}
+      stage="dismissed"
+      label="Dismissed"
+      description="Items you've dismissed. You can restore them to another stage anytime."
     />
   );
 }

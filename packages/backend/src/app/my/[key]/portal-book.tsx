@@ -17,9 +17,10 @@ interface PortalBookProps {
   apiKey: string;
   trackToken: string | null;
   weeks: string[]; // array of Monday dates, newest first: ["2026-05-19", "2026-05-12", ...]
+  hideHeader?: boolean;
 }
 
-export function PortalBook({ project, accent, apiKey, trackToken, weeks }: PortalBookProps) {
+export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHeader }: PortalBookProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [summaries, setSummaries] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState<Record<number, boolean>>({});
@@ -172,13 +173,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks }: Porta
     <>
       <style>{`
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-          font-family: 'DM Sans', system-ui, sans-serif;
-          background: #FAF8F5;
-          color: #2D2A26;
-          min-height: 100vh;
-          overflow-x: hidden;
-        }
+        body { overflow-x: hidden; }
         .pb-container { max-width: 640px; margin: 0 auto; padding: 32px 24px; min-height: 100vh; display: flex; flex-direction: column; }
         .pb-header { text-align: center; margin-bottom: 24px; flex-shrink: 0; }
         .pb-header-logo { height: 32px; margin-bottom: 10px; }
@@ -189,12 +184,12 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks }: Porta
           background: #fff; border: 1px solid #EDE9E4; border-left: 4px solid ${accent};
           flex-shrink: 0;
         }
-        .pb-ticket.completed { border-left-color: #6B9E7D; background: #F0F5F2; }
+        .pb-ticket.completed { border-left-color: #B4A0D6; background: #F3F0FA; }
         .pb-ticket-message { font-size: 14px; color: #3D3A36; margin-bottom: 8px; font-style: italic; }
         .pb-ticket-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .pb-ticket-position { font-size: 13px; font-weight: 600; color: ${accent}; }
         .pb-ticket-stage { font-size: 13px; color: #8A8580; }
-        .pb-ticket-changelog { font-size: 13px; color: #6B9E7D; margin-top: 8px; }
+        .pb-ticket-changelog { font-size: 13px; color: #B4A0D6; margin-top: 8px; }
 
         .pb-book-area {
           flex: 1; position: relative; overflow: hidden; touch-action: pan-y;
@@ -244,10 +239,12 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks }: Porta
 
       <div className="pb-container">
         {/* Header */}
-        <div className="pb-header">
-          {project.logoUrl && <img src={project.logoUrl} alt="" className="pb-header-logo" />}
-          <h1>{project.name}</h1>
-        </div>
+        {!hideHeader && (
+          <div className="pb-header">
+            {project.logoUrl && <img src={project.logoUrl} alt="" className="pb-header-logo" />}
+            <h1>{project.name}</h1>
+          </div>
+        )}
 
         {/* Ticket tracking banner */}
         {ticket && (
@@ -255,7 +252,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks }: Porta
             <div className="pb-ticket-message">&ldquo;{ticket.message}{ticket.message.length >= 100 ? '...' : ''}&rdquo;</div>
             <div className="pb-ticket-meta">
               {ticket.stage === 'completed' ? (
-                <span className="pb-ticket-position" style={{ color: '#6B9E7D' }}>Done!</span>
+                <span className="pb-ticket-position" style={{ color: '#B4A0D6' }}>Done!</span>
               ) : (
                 <span className="pb-ticket-position">You&rsquo;re #{ticket.position} of {ticket.total} in line</span>
               )}

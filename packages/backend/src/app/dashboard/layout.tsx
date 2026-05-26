@@ -50,7 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [
     feedbackCount, supportCount, emailCount,
-    ponderingCount, workingCount, completedCount,
+    ponderingCount, workingCount, completedCount, dismissedCount,
     alertItems,
     sentimentByProject,
     dailySentiments,
@@ -61,6 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, status: 'delete' } }),
     db.costAlertEvent.findMany({
       where: { projectId: { in: projectIds }, readAt: null },
       include: { project: { select: { name: true } }, alert: { select: { name: true } } },
@@ -169,6 +170,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             ponderingCount={ponderingCount}
             workingCount={workingCount}
             completedCount={completedCount}
+            dismissedCount={dismissedCount}
             projects={projects.map((p) => ({ id: p.id, name: p.name }))}
           />
         </Suspense>

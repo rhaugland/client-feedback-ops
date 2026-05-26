@@ -225,6 +225,13 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error('Weekly summary AI stream failed:', err);
-    return NextResponse.json({ error: 'AI service error' }, { status: 500 });
+    // Fall back to raw text instead of erroring
+    return new Response(
+      `Here's what happened this week:\n${dataSection}`,
+      {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      },
+    );
   }
 }
