@@ -300,7 +300,46 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     createdAt: item.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projects} appUrl={appUrl} items={serializedItems} />;
+  // Fetch tickets for each project (non-dismissed staged items)
+  const ticketItems = await db.feedback.findMany({
+    where: {
+      projectId: { in: projectIds },
+      stage: { not: null },
+      NOT: { status: 'delete' },
+    },
+    select: {
+      id: true,
+      projectId: true,
+      ticketName: true,
+      responses: true,
+      stage: true,
+      replyToken: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const ticketsByProject: Record<string, { tickets: any[]; total: number }> = {};
+  for (const item of ticketItems) {
+    if (!ticketsByProject[item.projectId]) {
+      ticketsByProject[item.projectId] = { tickets: [], total: 0 };
+    }
+    const responses = item.responses as { primary?: string } | null;
+    const isInQueue = item.stage !== 'completed';
+    if (isInQueue) ticketsByProject[item.projectId].total++;
+
+    ticketsByProject[item.projectId].tickets.push({
+      id: item.id,
+      ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
+      preview: (responses?.primary || '').slice(0, 80),
+      stage: item.stage!,
+      position: isInQueue ? ticketsByProject[item.projectId].total : 0,
+      replyToken: item.replyToken,
+      createdAt: item.createdAt.toISOString(),
+    });
+  }
+
+  return <ClientPortalContent projects={projects} appUrl={appUrl} items={serializedItems} ticketsByProject={ticketsByProject} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {

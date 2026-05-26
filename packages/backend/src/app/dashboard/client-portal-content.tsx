@@ -45,10 +45,12 @@ export function ClientPortalContent({
   projects,
   appUrl,
   items = [],
+  ticketsByProject = {},
 }: {
   projects: PortalProject[];
   appUrl: string;
   items?: StagedItem[];
+  ticketsByProject?: Record<string, { tickets: any[]; total: number }>;
 }) {
   const [selectedId, setSelectedId] = useState(projects[0]?.id || '');
   const selected = projects.find((p) => p.id === selectedId) || projects[0];
@@ -57,6 +59,7 @@ export function ClientPortalContent({
 
   const projectItems = items.filter((i) => i.projectId === selected.id);
   const portalUrl = `${appUrl}/my/${selected.apiKeyPublic}`;
+  const projectTickets = ticketsByProject[selected.id] || { tickets: [], total: 0 };
 
   return (
     <>
@@ -184,6 +187,39 @@ export function ClientPortalContent({
           );
         })}
       </div>
+
+      {/* Tickets section */}
+      {projectTickets.tickets.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-lg font-semibold mb-3" style={{ fontFamily: 'var(--font-heading)' }}>
+            Tickets ({projectTickets.total} in queue)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {projectTickets.tickets.map((ticket: any) => {
+              const stageColor = ticket.stage === 'working' ? 'var(--accent)' : ticket.stage === 'pondering' ? '#D4956B' : '#6B9E7D';
+              return (
+                <div key={ticket.id} className="card p-3" style={{ borderLeft: `3px solid ${stageColor}` }}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[13px] font-semibold flex-1 truncate">{ticket.ticketName}</span>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style={{ background: stageColor }}>
+                      {ticket.stage === 'working' ? 'Working' : ticket.stage === 'pondering' ? 'Pondering' : 'Completed'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] mb-1 truncate" style={{ color: 'var(--text-muted)' }}>{ticket.preview}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold" style={{ color: stageColor }}>
+                      {ticket.stage === 'completed' ? 'Done' : `#${ticket.position} in line`}
+                    </span>
+                    <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                      {timeAgo(ticket.createdAt)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {projectItems.length === 0 && (
         <p className="text-sm text-center mt-8" style={{ color: 'var(--text-muted)' }}>
