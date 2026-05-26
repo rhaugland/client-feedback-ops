@@ -334,7 +334,7 @@ export async function SuggestionsContent({ projectId }: { projectId: string }) {
   const now = new Date();
 
   const feedbackItems = await db.feedback.findMany({
-    where: { projectId, type: 'feedback', status: { not: 'delete' } },
+    where: { projectId, type: 'feedback', OR: [{ status: null }, { status: { notIn: ['delete'] } }] },
     select: { id: true, responses: true, category: true, votes: true, status: true, sentiment: true, createdAt: true },
     orderBy: { votes: 'desc' },
     take: 50,
