@@ -2,7 +2,7 @@ import { Resend } from 'resend';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const FROM = process.env.RESEND_FROM || 'Two Cents <team@toocents.co>';
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
 
 const CATEGORY_EMOJI: Record<string, string> = {
   who: '\u{1F937}',
