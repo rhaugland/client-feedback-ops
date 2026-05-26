@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { PortalTabs } from './portal-tabs';
 import { PortalTracker } from '@/app/portal-tracker';
 
+export const dynamic = 'force-dynamic';
+
 function getMonday(date: Date): Date {
   const d = new Date(date);
   const day = d.getUTCDay();
@@ -60,7 +62,6 @@ export default async function MyPortalPage({
 
   const weeks = generateWeeks(project.createdAt);
 
-  // Fetch tickets
   const ticketItems = await db.feedback.findMany({
     where: {
       projectId: project.id,
@@ -99,7 +100,7 @@ export default async function MyPortalPage({
   const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
 
   const internalKey = process.env.TC_INTERNAL_KEY;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
 
   return (
     <html lang="en">
