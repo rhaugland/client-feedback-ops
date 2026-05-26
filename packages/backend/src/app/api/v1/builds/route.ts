@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getSelectedProject } from '@/lib/project';
 import { db } from '@/lib/db';
-import { createAiClient } from '@/lib/ai/client';
-import { logAnthropicCost } from '@/lib/cost-logger';
+import { aiChat } from '@/lib/ai/client';
+import { logAiCost } from '@/lib/cost-logger';
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -32,13 +32,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const ai = await createAiClient();
-  if (!ai) {
-    return NextResponse.json({ error: 'AI not configured' }, { status: 500 });
-  }
-
-  const resp = await ai.client.messages.create({
-    model: ai.model,
+  const result = await aiChat({
     max_tokens: 1500,
     messages: [{
       role: 'user',
@@ -58,9 +52,12 @@ Generate a build plan with:
 Format as markdown. Keep it practical and concise — this is for a builder, not a stakeholder.`,
     }],
   });
+  if (!result) {
+    return NextResponse.json({ error: 'AI not configured' }, { status: 500 });
+  }
 
-  logAnthropicCost(membership.projectId, resp as any);
-  const plan = (resp.content[0] as { text: string }).text.trim();
+  logAiCost(membership.projectId, result);
+  const plan = result.text;
 
   // Use requested projectId if provided and user has access, else default
   let targetProjectId = membership.projectId;
