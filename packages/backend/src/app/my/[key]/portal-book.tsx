@@ -335,7 +335,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
 
         {/* Footer */}
         <div className="pb-footer">
-          Powered by <a href="https://two-cents-xi.vercel.app">Two Cents</a>
+          Powered by <a href="https://twocentsbackend-production.up.railway.app">Two Cents</a>
         </div>
       </div>
     </>

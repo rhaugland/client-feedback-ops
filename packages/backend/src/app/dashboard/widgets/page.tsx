@@ -52,7 +52,7 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
     ? memberships.find((m) => m.project.id === selectedProjectId)?.project
     : null;
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
 
   // Serialize project data for client component
   const serializedProjects = memberships.map((m) => ({

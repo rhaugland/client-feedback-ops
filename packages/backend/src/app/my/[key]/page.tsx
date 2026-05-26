@@ -99,7 +99,7 @@ export default async function MyPortalPage({
   const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
 
   const internalKey = process.env.TC_INTERNAL_KEY;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
 
   return (
     <html lang="en">

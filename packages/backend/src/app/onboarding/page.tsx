@@ -35,7 +35,7 @@ export default async function OnboardingPage() {
       <OnboardingFlow
         userName={user.name || user.email.split('@')[0]}
         existingProjects={existingProjects}
-        appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'}
+        appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'}
       />
     </div>
   );
