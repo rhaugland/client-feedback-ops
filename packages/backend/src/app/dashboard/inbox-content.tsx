@@ -748,18 +748,6 @@ export function InboxContent({
                           style={{ background: '#9B7ED812', color: 'var(--accent)' }}>
                           #{idx + 1}
                         </span>
-                        {item.aiDifficulty && (
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                            style={{ background: dc.bg, color: dc.text }}>
-                            {item.aiDifficulty}
-                          </span>
-                        )}
-                        {item.aiRisk && (
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                            style={{ background: rc.bg, color: rc.text }}>
-                            {item.aiRisk} risk
-                          </span>
-                        )}
                         {item.votes > 0 && (
                           <span className="text-[10px]" style={{ color: 'var(--text-muted)', marginLeft: 'auto' }}>
                             {'\u25B2'} {item.votes}
@@ -769,11 +757,6 @@ export function InboxContent({
                       <p className="text-xs" style={{ color: 'var(--text-primary, #2D2A26)', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {item.responses.primary}
                       </p>
-                      {item.aiReasoning && (
-                        <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-muted)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                          {item.aiReasoning}
-                        </p>
-                      )}
                     </button>
                   );
                 })}
@@ -1062,40 +1045,6 @@ export function InboxContent({
                           </span>
                         )}
                       </div>
-                      {/* AI Triage badges */}
-                      {item.aiDifficulty && (
-                        <div className="flex items-center gap-1 mt-1">
-                          <span
-                            className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
-                            title={item.aiReasoning || undefined}
-                            style={{
-                              background: item.aiDifficulty === 'easy' ? 'var(--pill-green-bg)' : item.aiDifficulty === 'hard' ? 'var(--pill-red-bg)' : 'var(--pill-blue-bg)',
-                              color: item.aiDifficulty === 'easy' ? 'var(--pill-green-text)' : item.aiDifficulty === 'hard' ? 'var(--pill-red-text)' : 'var(--pill-blue-text)',
-                            }}
-                          >
-                            {item.aiDifficulty.toUpperCase()}
-                          </span>
-                          {item.aiRisk && (
-                            <span
-                              className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
-                              style={{
-                                background: item.aiRisk === 'high' ? 'var(--pill-red-bg)' : 'var(--pill-green-bg)',
-                                color: item.aiRisk === 'high' ? 'var(--pill-red-text)' : 'var(--pill-green-text)',
-                              }}
-                            >
-                              {item.aiRisk === 'high' ? 'HIGH RISK' : 'LOW RISK'}
-                            </span>
-                          )}
-                          {item.aiAgentCodeable && (
-                            <span
-                              className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
-                              style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}
-                            >
-                              AGENT OK
-                            </span>
-                          )}
-                        </div>
-                      )}
                     </div>
                     {/* Quick actions: Claim / Dismiss / Stage menu (not for emails) */}
                     <div className="flex items-center gap-1 flex-shrink-0 ml-1" style={{ position: 'relative' }}>
@@ -1220,8 +1169,8 @@ export function InboxContent({
         ) : (
           <>
             {/* Detail header */}
-            <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
-              <div className="flex items-center gap-3 mb-2">
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
+              <div className="flex items-center gap-2 mb-1">
                 <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
                   {selected.projectName}
                 </span>
@@ -1258,50 +1207,15 @@ export function InboxContent({
                   )}
                 </div>
               )}
-              {/* AI Triage detail */}
-              {selected.aiDifficulty && (
-                <div className="flex items-center gap-2 mt-2">
-                  <span
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                    style={{
-                      background: selected.aiDifficulty === 'easy' ? 'var(--pill-green-bg)' : selected.aiDifficulty === 'hard' ? 'var(--pill-red-bg)' : 'var(--pill-blue-bg)',
-                      color: selected.aiDifficulty === 'easy' ? 'var(--pill-green-text)' : selected.aiDifficulty === 'hard' ? 'var(--pill-red-text)' : 'var(--pill-blue-text)',
-                    }}
-                  >
-                    {selected.aiDifficulty.toUpperCase()}
-                  </span>
-                  {selected.aiRisk && (
-                    <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{
-                        background: selected.aiRisk === 'high' ? 'var(--pill-red-bg)' : 'var(--pill-green-bg)',
-                        color: selected.aiRisk === 'high' ? 'var(--pill-red-text)' : 'var(--pill-green-text)',
-                      }}
-                    >
-                      {selected.aiRisk === 'high' ? 'HIGH RISK' : 'LOW RISK'}
-                    </span>
-                  )}
-                  {selected.aiAgentCodeable && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'var(--tag-bg)', color: 'var(--accent)' }}>
-                      AGENT OK
-                    </span>
-                  )}
-                  {selected.aiReasoning && (
-                    <span className="text-[10px] italic" style={{ color: 'var(--text-muted)' }}>
-                      {selected.aiReasoning}
-                    </span>
-                  )}
-                </div>
-              )}
             </div>
 
             {/* Detail body — scrollable */}
-            <div className="flex-1 overflow-y-auto" style={{ padding: '24px' }}>
+            <div className="flex-1 overflow-y-auto" style={{ padding: '16px 20px' }}>
               {/* Original message / task detail */}
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-3">
+              <div className="mb-4">
+                <div className="flex items-center gap-2 mb-2">
                   <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold"
                     style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
                   >
                     {selected.type === 'email'
