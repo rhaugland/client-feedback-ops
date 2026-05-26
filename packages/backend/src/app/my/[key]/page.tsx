@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { PortalTabs } from './portal-tabs';
 import { PortalTracker } from '@/app/portal-tracker';
 
+export const dynamic = 'force-dynamic';
+
 function getMonday(date: Date): Date {
   const d = new Date(date);
   const day = d.getUTCDay();
@@ -59,20 +61,6 @@ export default async function MyPortalPage({
   const accent = brandColors.primary || '#9B7ED8';
 
   const weeks = generateWeeks(project.createdAt);
-
-  // Debug: check this project AND find where feedback actually lives
-  const [totalFeedbackCount, stagedCount, allProjectFeedback] = await Promise.all([
-    db.feedback.count({ where: { projectId: project.id, NOT: { status: 'delete' } } }),
-    db.feedback.count({ where: { projectId: project.id, stage: { not: null }, NOT: { status: 'delete' } } }),
-    db.feedback.groupBy({
-      by: ['projectId'],
-      _count: true,
-      where: { NOT: { status: 'delete' } },
-    }),
-  ]);
-  const otherProjects = allProjectFeedback
-    .map((g) => `${g.projectId.slice(0, 8)}(${g._count})`)
-    .join(', ');
 
   const ticketItems = await db.feedback.findMany({
     where: {
@@ -149,10 +137,6 @@ export default async function MyPortalPage({
             tickets={tickets}
             totalInQueue={totalInQueue}
           />
-          {/* Temporary debug info — remove after verifying */}
-          <div style={{ marginTop: 40, padding: 16, fontSize: 11, color: '#B0ACA7', textAlign: 'center' }}>
-            debug: this_project={project.id.slice(0, 8)} feedback_here={totalFeedbackCount} staged_here={stagedCount} | all_projects: {otherProjects}
-          </div>
         </div>
         {internalKey && (
           <script
