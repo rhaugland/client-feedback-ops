@@ -96,7 +96,6 @@ export function HeaderNav({ alertItems }: HeaderNavProps) {
               </svg>
               Members
             </a>
-            <ProfileMenuItem onClose={() => manage.setOpen(false)} />
           </div>
         )}
       </div>
@@ -196,23 +195,4 @@ function timeAgo(dateStr: string): string {
   const days = Math.floor(hours / 24);
   if (days < 30) return `${days}d`;
   return `${Math.floor(days / 30)}mo`;
-}
-
-function ProfileMenuItem({ onClose }: { onClose: () => void }) {
-  return (
-    <a
-      href="/dashboard?tab=profile"
-      className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
-      style={{ color: 'var(--text)' }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-      onClick={onClose}
-    >
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="5" r="3" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M2.5 14.5c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      </svg>
-      Myself
-    </a>
-  );
 }
