@@ -79,7 +79,7 @@ export function PortalTabs({
           project={project}
           accent={accent}
           apiKey={apiKey}
-          trackToken={trackToken}
+          trackToken={null}
           weeks={weeks}
           hideHeader
         />

@@ -31,9 +31,23 @@ export async function GET(req: NextRequest) {
 
   const responses = feedback.responses as { primary?: string; changelog?: string } | null;
   const message = (responses?.primary || '').slice(0, 100);
-  const stage = feedback.stage || 'pondering';
-  const stageLabel = STAGE_LABELS[stage] || STAGE_LABELS.pondering;
   const changelogResponse = responses?.changelog || null;
+
+  // Not yet staged — received but not reviewed
+  if (!feedback.stage) {
+    return NextResponse.json({
+      message,
+      ticketName: feedback.ticketName || null,
+      position: 0,
+      total: 0,
+      stage: 'received',
+      stageLabel: "We've received this and will review it soon",
+      changelogResponse: null,
+    });
+  }
+
+  const stage = feedback.stage;
+  const stageLabel = STAGE_LABELS[stage] || STAGE_LABELS.pondering;
 
   // If completed, not in queue
   if (stage === 'completed') {
