@@ -1,5 +1,5 @@
-import { createAiClient } from './client';
-import { logAnthropicCost } from '../cost-logger';
+import { aiChat } from './client';
+import { logAiCost } from '../cost-logger';
 
 export const DOMAINS = [
   'all',
@@ -55,11 +55,7 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
 
 export async function classifyDomain(text: string, projectId: string): Promise<Domain> {
   try {
-    const ai = await createAiClient();
-    if (!ai) return 'general';
-
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 20,
       messages: [
         {
@@ -68,11 +64,12 @@ export async function classifyDomain(text: string, projectId: string): Promise<D
         },
       ],
     });
+    if (!result) return 'general';
 
-    logAnthropicCost(projectId, response as any);
+    logAiCost(projectId, result);
 
-    const result = (response.content[0] as { text: string }).text.trim().toLowerCase();
-    return DOMAINS.includes(result as Domain) ? (result as Domain) : 'general';
+    const parsed = result.text.toLowerCase();
+    return DOMAINS.includes(parsed as Domain) ? (parsed as Domain) : 'general';
   } catch (err) {
     console.error('AI domain classification failed, defaulting to "general":', err);
     return 'general';
