@@ -60,14 +60,19 @@ export default async function MyPortalPage({
 
   const weeks = generateWeeks(project.createdAt);
 
-  // Fetch tickets — also count ALL feedback for this project for debugging
-  const totalFeedbackCount = await db.feedback.count({
-    where: { projectId: project.id, NOT: { status: 'delete' } },
-  });
-  const stagedCount = await db.feedback.count({
-    where: { projectId: project.id, stage: { not: null }, NOT: { status: 'delete' } },
-  });
-  console.log(`[Portal tickets] project=${project.id} name=${project.name} totalFeedback=${totalFeedbackCount} staged=${stagedCount}`);
+  // Debug: check this project AND find where feedback actually lives
+  const [totalFeedbackCount, stagedCount, allProjectFeedback] = await Promise.all([
+    db.feedback.count({ where: { projectId: project.id, NOT: { status: 'delete' } } }),
+    db.feedback.count({ where: { projectId: project.id, stage: { not: null }, NOT: { status: 'delete' } } }),
+    db.feedback.groupBy({
+      by: ['projectId'],
+      _count: true,
+      where: { NOT: { status: 'delete' } },
+    }),
+  ]);
+  const otherProjects = allProjectFeedback
+    .map((g) => `${g.projectId.slice(0, 8)}(${g._count})`)
+    .join(', ');
 
   const ticketItems = await db.feedback.findMany({
     where: {
@@ -146,7 +151,7 @@ export default async function MyPortalPage({
           />
           {/* Temporary debug info — remove after verifying */}
           <div style={{ marginTop: 40, padding: 16, fontSize: 11, color: '#B0ACA7', textAlign: 'center' }}>
-            debug: project={project.id.slice(0, 8)}... total_feedback={totalFeedbackCount} staged={stagedCount} tickets_passed={tickets.length}
+            debug: this_project={project.id.slice(0, 8)} feedback_here={totalFeedbackCount} staged_here={stagedCount} | all_projects: {otherProjects}
           </div>
         </div>
         {internalKey && (
