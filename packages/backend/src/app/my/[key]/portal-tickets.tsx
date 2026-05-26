@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 export interface PortalTicket {
   id: string;
   ticketName: string;
@@ -45,6 +47,8 @@ export function PortalTickets({
   trackToken: string | null;
   accent: string;
 }) {
+  const [search, setSearch] = useState('');
+
   if (tickets.length === 0) {
     return (
       <div style={{ textAlign: 'center', padding: '48px 24px', color: '#8A8580' }}>
@@ -53,12 +57,47 @@ export function PortalTickets({
     );
   }
 
+  const query = search.toLowerCase();
+  const filtered = query
+    ? tickets.filter((t) => t.ticketName.toLowerCase().includes(query) || t.preview.toLowerCase().includes(query))
+    : tickets;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <p style={{ fontSize: 12, color: '#8A8580', marginBottom: 4 }}>
-        {total} ticket{total !== 1 ? 's' : ''} in the queue
-      </p>
-      {tickets.map((ticket) => {
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ flex: 1, position: 'relative' }}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+            <circle cx="7" cy="7" r="5.5" stroke="#B0ACA7" strokeWidth="1.3" />
+            <path d="M11 11l3.5 3.5" stroke="#B0ACA7" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search tickets..."
+            style={{
+              width: '100%',
+              fontSize: 13,
+              padding: '8px 10px 8px 30px',
+              border: '1px solid #EDE9E4',
+              borderRadius: 8,
+              background: '#fff',
+              outline: 'none',
+              fontFamily: 'inherit',
+              color: '#2D2A26',
+            }}
+          />
+        </div>
+        <p style={{ fontSize: 12, color: '#8A8580', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          {total} in queue
+        </p>
+      </div>
+      {filtered.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '32px 24px', color: '#8A8580' }}>
+          <p style={{ fontSize: 13 }}>No tickets match "{search}"</p>
+        </div>
+      ) : (
+      filtered.map((ticket) => {
         const stageColor = STAGE_COLORS[ticket.stage] || accent;
         const isTracked = trackToken && ticket.replyToken === trackToken;
 
@@ -132,7 +171,8 @@ export function PortalTickets({
             )}
           </div>
         );
-      })}
+      })
+      )}
     </div>
   );
 }
