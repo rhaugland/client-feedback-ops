@@ -154,6 +154,12 @@ export function InboxContent({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkActing, setBulkActing] = useState(false);
 
+  // Queued tab: drag-and-drop order + limit
+  const [queueOrder, setQueueOrder] = useState<string[]>([]);
+  const [queueLimit, setQueueLimit] = useState<number>(0); // 0 = all
+  const [dragItemId, setDragItemId] = useState<string | null>(null);
+  const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
+
   // Assign to member
   const [assigningId, setAssigningId] = useState<string | null>(null);
 
@@ -220,16 +226,33 @@ export function InboxContent({
   // Split into unqueued (no stage) and queued (has stage or locally queued)
   const unqueuedItems = filtered.filter((item) => !item.stage && !stagedIds.has(item.id));
   const queuedItems = filtered.filter((item) => item.stage || stagedIds.has(item.id));
-  const notStaged = activeTab === 'unqueued' ? unqueuedItems : queuedItems;
+
+  // For queued tab: apply custom drag order, then limit
+  const orderedQueuedItems = (() => {
+    if (queueOrder.length === 0) return queuedItems;
+    const orderMap = new Map(queueOrder.map((id, i) => [id, i]));
+    return [...queuedItems].sort((a, b) => {
+      const aIdx = orderMap.get(a.id) ?? 9999;
+      const bIdx = orderMap.get(b.id) ?? 9999;
+      return aIdx - bIdx;
+    });
+  })();
+
+  const notStaged = activeTab === 'unqueued' ? unqueuedItems : orderedQueuedItems;
 
   const sorted = [...notStaged].sort((a, b) => {
+    if (activeTab === 'queued' && queueOrder.length > 0) return 0; // preserve drag order
     if (sortBy === 'most_voted') return b.votes - a.votes;
     if (sortBy === 'least_voted') return a.votes - b.votes;
     if (sortBy === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
-  const selected = sorted.find((i) => i.id === selectedId) || null;
+  const displayItems = activeTab === 'queued' && queueLimit > 0
+    ? sorted.slice(0, queueLimit)
+    : sorted;
+
+  const selected = displayItems.find((i) => i.id === selectedId) || sorted.find((i) => i.id === selectedId) || null;
 
   function selectItem(item: InboxItem) {
     setSelectedId(item.id);
@@ -376,10 +399,10 @@ export function InboxContent({
   }
 
   function toggleSelectAll() {
-    if (selectedIds.size === sorted.length) {
+    if (selectedIds.size === displayItems.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(sorted.map((i) => i.id)));
+      setSelectedIds(new Set(displayItems.map((i) => i.id)));
     }
   }
 
@@ -453,6 +476,41 @@ export function InboxContent({
     } finally {
       setAssigningId(null);
     }
+  }
+
+  // Drag-and-drop handlers for queued items
+  function handleDragStart(itemId: string) {
+    setDragItemId(itemId);
+  }
+  function handleDragOverItem(e: React.DragEvent, itemId: string) {
+    e.preventDefault();
+    if (itemId !== dragItemId) setDragOverItemId(itemId);
+  }
+  function handleDropOnItem(targetId: string) {
+    if (!dragItemId || dragItemId === targetId) {
+      setDragItemId(null);
+      setDragOverItemId(null);
+      return;
+    }
+    const currentOrder = queueOrder.length > 0
+      ? [...queueOrder]
+      : displayItems.map((i) => i.id);
+    const dragIdx = currentOrder.indexOf(dragItemId);
+    const targetIdx = currentOrder.indexOf(targetId);
+    if (dragIdx === -1 || targetIdx === -1) {
+      setDragItemId(null);
+      setDragOverItemId(null);
+      return;
+    }
+    currentOrder.splice(dragIdx, 1);
+    currentOrder.splice(targetIdx, 0, dragItemId);
+    setQueueOrder(currentOrder);
+    setDragItemId(null);
+    setDragOverItemId(null);
+  }
+  function handleDragEnd() {
+    setDragItemId(null);
+    setDragOverItemId(null);
   }
 
   const allComments = selected
@@ -803,8 +861,8 @@ export function InboxContent({
               </button>
             ))}
           </div>
-          {/* Sort */}
-          {sorted.length > 1 && (
+          {/* Sort (unqueued tab only) */}
+          {activeTab === 'unqueued' && sorted.length > 1 && (
             <div className="flex items-center gap-1">
               <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
               {([['newest', 'Newest'], ['oldest', 'Oldest'], ['most_voted', 'Most voted'], ['least_voted', 'Least voted']] as [string, string][]).map(([key, label]) => (
@@ -824,6 +882,47 @@ export function InboxContent({
               ))}
             </div>
           )}
+          {/* Queue limit selector (queued tab only) */}
+          {activeTab === 'queued' && queuedItems.length > 0 && (
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Show:</span>
+              {([
+                [3, '3'],
+                [5, '5'],
+                [10, '10'],
+                [0, 'All'],
+              ] as [number, string][]).map(([val, label]) => (
+                <button
+                  key={val}
+                  onClick={() => setQueueLimit(val)}
+                  className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
+                  style={{
+                    border: 'none',
+                    background: queueLimit === val ? 'var(--accent-light)' : 'transparent',
+                    color: queueLimit === val ? 'var(--accent)' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              {queueOrder.length > 0 && (
+                <button
+                  onClick={() => setQueueOrder([])}
+                  className="text-[10px] font-medium px-2 py-0.5 rounded transition-all ml-1"
+                  style={{
+                    border: '1px solid var(--border)',
+                    background: 'transparent',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                  }}
+                  title="Reset to default order"
+                >
+                  Reset order
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Bulk actions bar */}
@@ -834,7 +933,7 @@ export function InboxContent({
           >
             <input
               type="checkbox"
-              checked={selectedIds.size === sorted.length && sorted.length > 0}
+              checked={selectedIds.size === displayItems.length && displayItems.length > 0}
               onChange={toggleSelectAll}
               className="rounded"
               style={{ accentColor: 'var(--accent)', width: 14, height: 14, cursor: 'pointer' }}
@@ -884,7 +983,7 @@ export function InboxContent({
 
         {/* Message list */}
         <div className="flex-1 overflow-y-auto">
-          {sorted.length === 0 ? (
+          {displayItems.length === 0 ? (
             <div className="p-8 text-center">
               <div className="text-3xl mb-2">{'\u{2728}'}</div>
               <p className="text-sm font-medium mb-1">{activeTab === 'unqueued' ? 'Nothing new' : 'Queue is empty'}</p>
@@ -893,29 +992,43 @@ export function InboxContent({
               </p>
             </div>
           ) : (
-            sorted.map((item) => {
+            displayItems.map((item) => {
               const isRead = readIds.has(item.id);
               const isSelected = selectedId === item.id;
               const preview = item.responses.primary.slice(0, 80) + (item.responses.primary.length > 80 ? '...' : '');
 
               const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'alert' ? 'var(--pill-red-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
 
+              const isDragTarget = activeTab === 'queued' && dragOverItemId === item.id && dragItemId !== item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => selectItem(item)}
+                  draggable={activeTab === 'queued'}
+                  onDragStart={() => handleDragStart(item.id)}
+                  onDragOver={(e) => handleDragOverItem(e, item.id)}
+                  onDrop={() => handleDropOnItem(item.id)}
+                  onDragEnd={handleDragEnd}
                   className="w-full text-left transition-all group"
                   style={{
                     padding: '12px 16px',
                     background: isSelected ? 'var(--accent-light)' : 'transparent',
-                    cursor: 'pointer',
+                    cursor: activeTab === 'queued' ? 'grab' : 'pointer',
                     border: 'none',
                     borderBlockEnd: '1px solid var(--border)',
                     borderLeft: `3px solid ${typeColor}`,
+                    borderTop: isDragTarget ? '2px solid var(--accent)' : 'none',
                     display: 'block',
+                    opacity: dragItemId === item.id ? 0.4 : 1,
                   }}
                 >
                   <div className="flex items-center gap-2 mb-1">
+                    {/* Drag grip for queued items */}
+                    {activeTab === 'queued' && (
+                      <span style={{ color: 'var(--text-muted)', opacity: 0.3, cursor: 'grab', fontSize: 10, lineHeight: 1, flexShrink: 0 }}>
+                        ⠿
+                      </span>
+                    )}
                     {/* Checkbox (hover/active) or Unread dot (default) */}
                     <div
                       onClick={(e) => toggleSelect(item.id, e)}
@@ -1145,7 +1258,10 @@ export function InboxContent({
         {/* List footer */}
         <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
           <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {sorted.length} {sorted.length === 1 ? 'item' : 'items'}
+            {displayItems.length} {displayItems.length === 1 ? 'item' : 'items'}
+            {activeTab === 'queued' && queueLimit > 0 && sorted.length > queueLimit && (
+              <> of {sorted.length}</>
+            )}
           </span>
         </div>
       </div>
