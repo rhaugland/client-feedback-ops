@@ -212,8 +212,8 @@ export function InboxContent({
   const filtered = allItems.filter((item) => {
     if (!selectedProjectIds.has(item.projectId)) return false;
     if (dismissedIds.has(item.id)) return false;
-    // Show unassigned items and items assigned to me
-    if (userName && item.owner && item.owner !== userName) return false;
+    // Show unassigned items and items assigned to me (owner stores userId)
+    if (userId && item.owner && item.owner !== userId) return false;
     return true;
   });
 
