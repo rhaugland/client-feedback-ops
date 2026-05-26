@@ -51,7 +51,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
       where: {
         projectId: membership.projectId,
         status: 'delete',
-        deletedAt: { lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+        deletedAt: { lt: new Date(Date.now() - 72 * 60 * 60 * 1000) },
       },
     }),
     db.projectMember.findMany({
