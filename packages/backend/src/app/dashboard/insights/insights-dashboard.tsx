@@ -591,7 +591,7 @@ export function InsightsDashboard({
               <button
                 onClick={printPDF}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
-                style={{ background: 'var(--tag-text)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
               >
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                   <path d="M3 1h6v3H3zM1 4h10v5H9v2H3v-2H1z" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" fill="none" />
