@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
   });
   watchers.then(async (subs) => {
     if (subs.length === 0 || !project) return;
-    const portalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app'}/my/${project.apiKeyPublic}`;
+    const portalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'}/my/${project.apiKeyPublic}`;
     await notifyStageChange(subs, preview, fromStage || 'inbox', stage, project.name, portalUrl);
   }).catch(() => {});
 

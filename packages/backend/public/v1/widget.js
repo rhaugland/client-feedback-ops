@@ -6,7 +6,7 @@ const z = {
   respectDNT: !0,
   triggerShape: "pill",
   modes: { feedback: !0, support: !1 },
-  apiUrl: "https://api.twocents.dev",
+  apiUrl: "https://twocentsbackend-production.up.railway.app",
   theme: {
     accentColor: "#9B7ED8",
     textColor: "#1a1a1a",
