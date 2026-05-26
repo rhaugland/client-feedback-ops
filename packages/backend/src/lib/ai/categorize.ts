@@ -1,15 +1,11 @@
-import { createAiClient } from './client';
+import { aiChat } from './client';
 
 const CATEGORIES = ['bug', 'feature_request', 'ux_issue', 'praise', 'general'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export async function categorizeFeedback(text: string): Promise<Category> {
   try {
-    const ai = await createAiClient();
-    if (!ai) return 'general';
-
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 20,
       messages: [
         {
@@ -18,9 +14,10 @@ export async function categorizeFeedback(text: string): Promise<Category> {
         },
       ],
     });
+    if (!result) return 'general';
 
-    const result = (response.content[0] as { text: string }).text.trim().toLowerCase();
-    return CATEGORIES.includes(result as Category) ? (result as Category) : 'general';
+    const parsed = result.text.toLowerCase();
+    return CATEGORIES.includes(parsed as Category) ? (parsed as Category) : 'general';
   } catch (err) {
     console.error('AI categorization failed, defaulting to "general":', err);
     return 'general';

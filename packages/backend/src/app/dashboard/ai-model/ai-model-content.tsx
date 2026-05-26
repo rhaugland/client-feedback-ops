@@ -15,8 +15,8 @@ const PROVIDERS: Provider[] = [
   {
     id: 'morpheus',
     name: 'Morpheus',
-    description: 'Anthropic-compatible API via Morpheus proxy. Uses Claude models under the hood.',
-    models: 'claude-haiku-4-5-20251001',
+    description: 'Decentralized AI via Morpheus network (mor.org). OpenAI-compatible API with 30+ models.',
+    models: 'qwen3-235b',
     envVar: 'MORPHEUS_API_KEY',
   },
   {

@@ -1,4 +1,4 @@
-import { createAiClient } from './client';
+import { aiChat } from './client';
 
 interface ChangelogResult {
   title: string;
@@ -19,11 +19,7 @@ export async function generateChangelog(
     : '';
 
   try {
-    const ai = await createAiClient();
-    if (!ai) return fallback;
-
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 200,
       messages: [
         {
@@ -37,9 +33,9 @@ Return ONLY valid JSON in this exact format, no other text:
         },
       ],
     });
+    if (!result) return fallback;
 
-    const text = (response.content[0] as { text: string }).text.trim();
-    const parsed = JSON.parse(text);
+    const parsed = JSON.parse(result.text);
     return {
       title: parsed.title || fallback.title,
       body: parsed.body || fallback.body,

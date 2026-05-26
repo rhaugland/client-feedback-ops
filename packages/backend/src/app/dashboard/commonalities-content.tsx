@@ -1,4 +1,4 @@
-import { createAiClient } from '@/lib/ai/client';
+import { aiChat } from '@/lib/ai/client';
 
 interface ProjectSummary {
   id: string;
@@ -75,15 +75,13 @@ Reply in this exact JSON (no other text):
 [{"type":"weakness","title":"8 words max","action":"specific next step the team should take, 20 words max","itemIndices":[0,3,5]}]`;
 
   try {
-    const ai = await createAiClient();
-    if (!ai) return [];
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 1500,
       messages: [{ role: 'user', content: prompt }],
     });
+    if (!result) return [];
 
-    const text = (response.content[0] as { text: string }).text;
+    const text = result.text;
     const parsed = JSON.parse(text);
     const capped = items.slice(0, 80);
     return parsed

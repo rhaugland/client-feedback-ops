@@ -1,4 +1,4 @@
-import { createAiClient } from './client';
+import { aiChat } from './client';
 import { db } from '../db';
 
 export async function findOrCreateCluster(
@@ -7,9 +7,6 @@ export async function findOrCreateCluster(
   text: string,
 ): Promise<string | null> {
   try {
-    const ai = await createAiClient();
-    if (!ai) return null;
-
     const recentClusters = await db.cluster.findMany({
       where: { projectId },
       orderBy: { createdAt: 'desc' },
@@ -28,8 +25,7 @@ export async function findOrCreateCluster(
 
     if (representatives.length === 0) return null;
 
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 50,
       messages: [
         {
@@ -38,8 +34,9 @@ export async function findOrCreateCluster(
         },
       ],
     });
+    if (!result) return null;
 
-    const answer = (response.content[0] as { text: string }).text.trim().toLowerCase();
+    const answer = result.text.toLowerCase();
     if (answer === 'none') return null;
 
     const idx = parseInt(answer) - 1;

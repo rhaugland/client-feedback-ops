@@ -1,11 +1,7 @@
 import { NextRequest } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
-
-const client = process.env.MORPHEUS_API_KEY
-  ? new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY })
-  : null;
+import { aiStream } from '@/lib/ai/client';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
 
@@ -193,13 +189,6 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  if (!process.env.MORPHEUS_API_KEY) {
-    return new Response(JSON.stringify({ error: 'AI service unavailable' }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
   let body: { message?: string; history?: HistoryMessage[] };
   try {
     body = await req.json();
@@ -271,29 +260,35 @@ export async function POST(req: NextRequest) {
 
   const systemPrompt = buildSystemPrompt(projects);
 
-  const messages: Anthropic.MessageParam[] = [
-    ...history.map((h) => ({ role: h.role, content: h.content } as Anthropic.MessageParam)),
-    { role: 'user', content: message },
+  const messages = [
+    ...history.map((h) => ({ role: h.role as 'user' | 'assistant', content: h.content })),
+    { role: 'user' as const, content: message },
   ];
 
   try {
-    const stream = client!.messages.stream({
-      model: 'claude-haiku-4-5-20251001',
+    const textStream = await aiStream({
       max_tokens: 1024,
       system: systemPrompt,
       messages,
     });
 
+    if (!textStream) {
+      return new Response(JSON.stringify({ error: 'AI service unavailable' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Convert string chunks to bytes for the Response
+    const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
+        const reader = textStream.getReader();
         try {
-          for await (const chunk of stream) {
-            if (
-              chunk.type === 'content_block_delta' &&
-              chunk.delta.type === 'text_delta'
-            ) {
-              controller.enqueue(new TextEncoder().encode(chunk.delta.text));
-            }
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            controller.enqueue(encoder.encode(value));
           }
           controller.close();
         } catch (err) {
