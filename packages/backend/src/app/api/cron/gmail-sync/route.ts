@@ -25,6 +25,14 @@ export async function POST(req: Request) {
        OR "feedbackId" IN (SELECT id FROM "Feedback" WHERE status = 'delete')
   `;
 
+  // Purge dismissed feedback items older than 72 hours
+  await db.feedback.deleteMany({
+    where: {
+      status: 'delete',
+      deletedAt: { lt: new Date(Date.now() - 72 * 60 * 60 * 1000) },
+    },
+  });
+
   // One-time cleanup: re-strip HTML from email bodies that contain CSS artifacts
   const emailItems = await db.feedback.findMany({
     where: { type: 'email' },
