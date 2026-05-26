@@ -60,7 +60,15 @@ export default async function MyPortalPage({
 
   const weeks = generateWeeks(project.createdAt);
 
-  // Fetch tickets
+  // Fetch tickets — also count ALL feedback for this project for debugging
+  const totalFeedbackCount = await db.feedback.count({
+    where: { projectId: project.id, NOT: { status: 'delete' } },
+  });
+  const stagedCount = await db.feedback.count({
+    where: { projectId: project.id, stage: { not: null }, NOT: { status: 'delete' } },
+  });
+  console.log(`[Portal tickets] project=${project.id} name=${project.name} totalFeedback=${totalFeedbackCount} staged=${stagedCount}`);
+
   const ticketItems = await db.feedback.findMany({
     where: {
       projectId: project.id,
@@ -136,6 +144,10 @@ export default async function MyPortalPage({
             tickets={tickets}
             totalInQueue={totalInQueue}
           />
+          {/* Temporary debug info — remove after verifying */}
+          <div style={{ marginTop: 40, padding: 16, fontSize: 11, color: '#B0ACA7', textAlign: 'center' }}>
+            debug: project={project.id.slice(0, 8)}... total_feedback={totalFeedbackCount} staged={stagedCount} tickets_passed={tickets.length}
+          </div>
         </div>
         {internalKey && (
           <script
