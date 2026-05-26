@@ -262,6 +262,54 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     orderBy: { project: { createdAt: 'asc' } },
   });
 
+  const projectIds = memberships.map((m) => m.project.id);
+
+  const [, ticketItems] = await Promise.all([
+    Promise.resolve(), // placeholder for parallel fetch pattern
+    db.feedback.findMany({
+      where: {
+        projectId: { in: projectIds },
+        stage: { not: null },
+        NOT: { status: 'delete' },
+      },
+      select: {
+        id: true,
+        projectId: true,
+        ticketName: true,
+        responses: true,
+        stage: true,
+        replyToken: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+
+  const ticketsByProject: Record<string, { tickets: any[]; totalInQueue: number }> = {};
+  for (const projectId of projectIds) {
+    const items = ticketItems.filter((t) => t.projectId === projectId);
+    let position = 0;
+    const tickets = items.map((item) => {
+      const responses = item.responses as { primary?: string } | null;
+      const preview = (responses?.primary || '').slice(0, 80);
+      const isInQueue = item.stage !== 'completed';
+      if (isInQueue) position++;
+      return {
+        id: item.id,
+        ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
+        preview,
+        stage: item.stage!,
+        position: isInQueue ? position : 0,
+        replyToken: item.replyToken,
+        createdAt: item.createdAt.toISOString(),
+      };
+    });
+    ticketsByProject[projectId] = {
+      tickets,
+      totalInQueue: tickets.filter((t) => t.stage !== 'completed').length,
+    };
+  }
+
   const projects = memberships.map((m) => ({
     id: m.project.id,
     name: m.project.name,
@@ -271,7 +319,7 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     createdAt: m.project.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projects} appUrl={appUrl} />;
+  return <ClientPortalContent projects={projects} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
 }
 
 async function InboxTab({ userId }: { userId: string }) {
