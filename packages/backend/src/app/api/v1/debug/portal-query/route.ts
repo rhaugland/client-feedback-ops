@@ -29,11 +29,36 @@ export async function GET(req: NextRequest) {
     select: { id: true, stage: true, status: true, createdAt: true },
   });
 
+  // Alternative queries to isolate the problem
+  const stageOnly = await db.feedback.findMany({
+    where: { projectId: project.id, stage: { not: null } },
+    select: { id: true, stage: true, status: true },
+  });
+
+  const statusOnly = await db.feedback.findMany({
+    where: { projectId: project.id, NOT: { status: 'delete' } },
+    select: { id: true, stage: true, status: true },
+  });
+
+  const altStatus = await db.feedback.findMany({
+    where: {
+      projectId: project.id,
+      stage: { not: null },
+      status: { not: 'delete' },
+    },
+    select: { id: true, stage: true, status: true },
+  });
+
   return NextResponse.json({
     project,
     allFeedbackCount: allFeedback.length,
     allFeedback,
     ticketQueryCount: ticketQuery.length,
     ticketQuery,
+    stageOnlyCount: stageOnly.length,
+    stageOnly,
+    statusOnlyCount: statusOnly.length,
+    altStatusCount: altStatus.length,
+    altStatus,
   });
 }
