@@ -81,7 +81,7 @@ model Feedback {
   votes            Int            @default(0)
   status           String? // "in_dev", "waiting", "delete"
   owner            String?
-  deletedAt        DateTime? // set when status becomes "delete", removed after 24h
+  deletedAt        DateTime? // set when status becomes "delete", purged after 72h
   type             String         @default("feedback") // "feedback" | "support"
   supportCategory  String? // "who" | "what" | "where" | "when" | "why" | "how"
   replyToken       String?        @unique // UUID for public reply page access
