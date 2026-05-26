@@ -8,7 +8,6 @@ import { Sidebar } from './sidebar';
 import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
 import { HeaderNav } from './header-nav';
-import { ProfileMenu } from './profile-menu';
 import { PipYoutube } from './pip-youtube';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -153,7 +152,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
             <HeaderNav alertItems={alertNotifications} />
-            <ProfileMenu />
             <DarkModeToggle />
           </div>
         </div>
