@@ -55,7 +55,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   respectDNT: true,
   triggerShape: 'pill',
   modes: { feedback: true, support: false },
-  apiUrl: 'https://api.twocents.dev',
+  apiUrl: 'https://twocentsbackend-production.up.railway.app',
   theme: {
     accentColor: '#9B7ED8',
     textColor: '#1a1a1a',

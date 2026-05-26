@@ -7,7 +7,7 @@ const client = process.env.MORPHEUS_API_KEY
   ? new Anthropic({ apiKey: process.env.MORPHEUS_API_KEY })
   : null;
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
 
 interface Project {
   name: string;
