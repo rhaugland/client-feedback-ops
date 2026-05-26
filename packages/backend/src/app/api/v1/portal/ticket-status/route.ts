@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
       projectId: true,
       stage: true,
       responses: true,
+      ticketName: true,
     },
   });
 
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
   if (stage === 'completed') {
     return NextResponse.json({
       message,
+      ticketName: feedback.ticketName || null,
       position: 0,
       total: 0,
       stage,
@@ -62,6 +64,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     message,
+    ticketName: feedback.ticketName || null,
     position,
     total,
     stage,

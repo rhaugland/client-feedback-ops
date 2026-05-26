@@ -83,6 +83,7 @@ model Feedback {
   type             String         @default("feedback") // "feedback" | "support"
   supportCategory  String? // "who" | "what" | "where" | "when" | "why" | "how"
   replyToken       String?        @unique // UUID for public reply page access
+  ticketName       String? // user-chosen ticket name, falls back to truncated feedback text
   stage            String? // "pondering" | "asking" | "working" | "completed"
   floatUntil       DateTime? // legacy, unused
   completedStageAt DateTime? // when moved to completed (auto-delete after 72h)

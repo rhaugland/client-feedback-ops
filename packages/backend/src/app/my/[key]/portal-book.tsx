@@ -17,9 +17,10 @@ interface PortalBookProps {
   apiKey: string;
   trackToken: string | null;
   weeks: string[]; // array of Monday dates, newest first: ["2026-05-19", "2026-05-12", ...]
+  hideHeader?: boolean;
 }
 
-export function PortalBook({ project, accent, apiKey, trackToken, weeks }: PortalBookProps) {
+export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHeader }: PortalBookProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [summaries, setSummaries] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState<Record<number, boolean>>({});
@@ -172,13 +173,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks }: Porta
     <>
       <style>{`
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-          font-family: 'DM Sans', system-ui, sans-serif;
-          background: #FAF8F5;
-          color: #2D2A26;
-          min-height: 100vh;
-          overflow-x: hidden;
-        }
+        body { overflow-x: hidden; }
         .pb-container { max-width: 640px; margin: 0 auto; padding: 32px 24px; min-height: 100vh; display: flex; flex-direction: column; }
         .pb-header { text-align: center; margin-bottom: 24px; flex-shrink: 0; }
         .pb-header-logo { height: 32px; margin-bottom: 10px; }
@@ -244,10 +239,12 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks }: Porta
 
       <div className="pb-container">
         {/* Header */}
-        <div className="pb-header">
-          {project.logoUrl && <img src={project.logoUrl} alt="" className="pb-header-logo" />}
-          <h1>{project.name}</h1>
-        </div>
+        {!hideHeader && (
+          <div className="pb-header">
+            {project.logoUrl && <img src={project.logoUrl} alt="" className="pb-header-logo" />}
+            <h1>{project.name}</h1>
+          </div>
+        )}
 
         {/* Ticket tracking banner */}
         {ticket && (
