@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { PortalBook } from '@/app/my/[key]/portal-book';
+import { PortalTabs } from '@/app/my/[key]/portal-tabs';
+import type { PortalTicket } from '@/app/my/[key]/portal-tickets';
 
 interface PortalProject {
   id: string;
@@ -47,9 +48,11 @@ function weekCount(createdAt: string): number {
 export function ClientPortalContent({
   projects,
   appUrl,
+  ticketsByProject,
 }: {
   projects: PortalProject[];
   appUrl: string;
+  ticketsByProject: Record<string, { tickets: PortalTicket[]; totalInQueue: number }>;
 }) {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const activeProject = activeProjectId
@@ -89,22 +92,25 @@ export function ClientPortalContent({
           <ShareButton url={portalUrl} />
         </div>
 
-        {/* Embedded PortalBook */}
+        {/* Embedded PortalTabs */}
         <div
           style={{
             borderRadius: 12,
             border: '1px solid var(--border)',
             overflow: 'hidden',
             background: '#FAF8F5',
+            padding: '24px 16px',
           }}
         >
-          <PortalBook
+          <PortalTabs
             key={activeProject.id}
             project={{ name: activeProject.name, logoUrl: activeProject.logoUrl }}
             accent={accent}
             apiKey={activeProject.apiKeyPublic}
             trackToken={null}
             weeks={weeks}
+            tickets={ticketsByProject[activeProject.id]?.tickets || []}
+            totalInQueue={ticketsByProject[activeProject.id]?.totalInQueue || 0}
           />
         </div>
       </>
