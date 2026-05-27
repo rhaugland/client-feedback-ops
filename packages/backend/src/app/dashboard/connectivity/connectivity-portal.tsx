@@ -66,6 +66,8 @@ export function ConnectivityPortal({
   const [widgetModes, setWidgetModes] = useState({ feedback: true, support: true, onboarding: false, client: false });
   const [widgetSaving, setWidgetSaving] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [logoDragging, setLogoDragging] = useState(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async (projectId: string) => {
     if (!projectId) return;
@@ -167,6 +169,53 @@ export function ConnectivityPortal({
     } finally {
       setWidgetSaving(false);
     }
+  }
+
+  function extractColorsFromImage(file: File) {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    setLogoPreview(url);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const size = 64;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+
+      // Bucket colors, skip near-white and near-black
+      const buckets = new Map<string, number>();
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+        if (a < 128) continue; // skip transparent
+        const lum = (r * 0.299 + g * 0.587 + b * 0.114);
+        if (lum > 240 || lum < 15) continue; // skip near-white/black
+        // Quantize to reduce noise
+        const qr = Math.round(r / 32) * 32;
+        const qg = Math.round(g / 32) * 32;
+        const qb = Math.round(b / 32) * 32;
+        const key = `${qr},${qg},${qb}`;
+        buckets.set(key, (buckets.get(key) || 0) + 1);
+      }
+
+      // Sort by frequency, pick top color as accent
+      const sorted = [...buckets.entries()].sort((a, b) => b[1] - a[1]);
+      if (sorted.length > 0) {
+        const [r, g, b] = sorted[0][0].split(',').map(Number);
+        const hex = '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+        // Determine if logo is light or dark overall to pick bg/text
+        const accentLum = r * 0.299 + g * 0.587 + b * 0.114;
+        setWidgetColors({
+          accent: hex,
+          bg: accentLum > 128 ? '#1a1a1a' : '#ffffff',
+          text: accentLum > 128 ? '#ffffff' : '#1a1a1a',
+        });
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
   }
 
   const snippetCode = status
@@ -314,6 +363,48 @@ export function ConnectivityPortal({
 
                           <div className="flex flex-col gap-2">
                             <label className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Colors</label>
+                            {/* Logo drop zone */}
+                            <div
+                              onDragOver={(e) => { e.preventDefault(); setLogoDragging(true); }}
+                              onDragLeave={() => setLogoDragging(false)}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                setLogoDragging(false);
+                                const file = e.dataTransfer.files[0];
+                                if (file && file.type.startsWith('image/')) extractColorsFromImage(file);
+                              }}
+                              onClick={() => {
+                                const input = document.createElement('input');
+                                input.type = 'file';
+                                input.accept = 'image/*';
+                                input.onchange = () => {
+                                  const file = input.files?.[0];
+                                  if (file) extractColorsFromImage(file);
+                                };
+                                input.click();
+                              }}
+                              className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all"
+                              style={{
+                                border: `2px dashed ${logoDragging ? '#9B7ED8' : 'var(--border)'}`,
+                                background: logoDragging ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                              }}
+                            >
+                              {logoPreview ? (
+                                <img src={logoPreview} alt="Logo" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'contain' }} />
+                              ) : (
+                                <div style={{ width: 32, height: 32, borderRadius: 6, background: 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                                </div>
+                              )}
+                              <div>
+                                <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                                  Drop a logo to extract brand colors
+                                </span>
+                                <span className="text-[10px] block" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
+                                  or click to browse
+                                </span>
+                              </div>
+                            </div>
                             {[
                               { label: 'Accent', key: 'accent' as const },
                               { label: 'Background', key: 'bg' as const },
