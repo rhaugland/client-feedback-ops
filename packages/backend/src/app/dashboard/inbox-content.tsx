@@ -769,7 +769,7 @@ export function InboxContent({
       {/* Left: message list */}
       <div style={{ width: 380, flexShrink: 0, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column' }}>
         {/* Filters bar */}
-        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg-card) 80%, var(--bg))' }}>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>
               Inbox
@@ -1237,7 +1237,7 @@ export function InboxContent({
         </div>
 
         {/* List footer */}
-        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
+        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg-card) 80%, var(--bg))' }}>
           <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
             {displayItems.length} {displayItems.length === 1 ? 'item' : 'items'}
             {activeTab === 'queued' && queueLimit > 0 && sorted.length > queueLimit && (
@@ -1266,7 +1266,7 @@ export function InboxContent({
         ) : (
           <>
             {/* Detail header */}
-            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg-card) 80%, var(--bg))' }}>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
                   {selected.projectName}
@@ -1385,7 +1385,7 @@ export function InboxContent({
             </div>
 
             {/* Bottom action area */}
-            <div style={{ borderTop: '1px solid var(--border)', background: 'rgba(250, 248, 245, 0.5)' }}>
+            <div style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg-card) 80%, var(--bg))' }}>
               {selected.type === 'alert' ? (
                 <div style={{ padding: '12px 24px' }} className="flex items-center gap-3">
                   <button
