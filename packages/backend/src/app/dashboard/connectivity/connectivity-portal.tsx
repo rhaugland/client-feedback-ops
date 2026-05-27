@@ -163,7 +163,7 @@ export function ConnectivityPortal({
       await fetch('/api/v1/projects/widget', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ widgetShape, widgetColors, widgetModes }),
+        body: JSON.stringify({ projectId: selectedProjectId, widgetShape, widgetColors, widgetModes }),
       });
       fetchStatus(selectedProjectId);
     } finally {
@@ -429,23 +429,6 @@ export function ConnectivityPortal({
                                   style={{ background: 'var(--bg)', border: '1px solid var(--border)', width: 80 }}
                                 />
                               </div>
-                            ))}
-                          </div>
-
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Modes</label>
-                            {[
-                              { key: 'feedback' as const, label: 'Feedback' },
-                              { key: 'support' as const, label: 'Support' },
-                            ].map((m) => (
-                              <label key={m.key} className="flex items-center gap-2 text-[12px] cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={(widgetModes as any)[m.key] ?? true}
-                                  onChange={(e) => setWidgetModes((prev) => ({ ...prev, [m.key]: e.target.checked }))}
-                                />
-                                {m.label}
-                              </label>
                             ))}
                           </div>
 
