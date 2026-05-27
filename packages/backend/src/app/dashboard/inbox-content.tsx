@@ -154,9 +154,12 @@ export function InboxContent({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkActing, setBulkActing] = useState(false);
 
-  // Queued tab: drag-and-drop order + limit
+  // Queued tab: drag-and-drop order + limit + sort + focus
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const [queueLimit, setQueueLimit] = useState<number>(0); // 0 = all
+  const [queueSort, setQueueSort] = useState<'manual' | 'angriest' | 'happiest'>('manual');
+  const [focusIds, setFocusIds] = useState<Set<string>>(new Set());
+  const [focusMode, setFocusMode] = useState(false);
   const [dragItemId, setDragItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
 
@@ -227,8 +230,15 @@ export function InboxContent({
   const unqueuedItems = filtered.filter((item) => !item.stage && !stagedIds.has(item.id));
   const queuedItems = filtered.filter((item) => item.stage || stagedIds.has(item.id));
 
-  // For queued tab: apply custom drag order, then limit
+  // For queued tab: apply sort (sentiment or manual drag order), then limit
   const orderedQueuedItems = (() => {
+    if (queueSort === 'angriest') {
+      return [...queuedItems].sort((a, b) => a.sentiment - b.sentiment);
+    }
+    if (queueSort === 'happiest') {
+      return [...queuedItems].sort((a, b) => b.sentiment - a.sentiment);
+    }
+    // manual mode: use drag order if available
     if (queueOrder.length === 0) return queuedItems;
     const orderMap = new Map(queueOrder.map((id, i) => [id, i]));
     return [...queuedItems].sort((a, b) => {
@@ -241,16 +251,23 @@ export function InboxContent({
   const notStaged = activeTab === 'unqueued' ? unqueuedItems : orderedQueuedItems;
 
   const sorted = [...notStaged].sort((a, b) => {
-    if (activeTab === 'queued' && queueOrder.length > 0) return 0; // preserve drag order
+    if (activeTab === 'queued') return 0; // queued sort is handled by orderedQueuedItems
     if (sortBy === 'most_voted') return b.votes - a.votes;
     if (sortBy === 'least_voted') return a.votes - b.votes;
     if (sortBy === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
-  const displayItems = activeTab === 'queued' && queueLimit > 0
-    ? sorted.slice(0, queueLimit)
-    : sorted;
+  // In focus mode, only show focused items; otherwise show all (or limited)
+  const displayItems = (() => {
+    if (activeTab === 'queued' && focusMode && focusIds.size > 0) {
+      return sorted.filter((i) => focusIds.has(i.id));
+    }
+    if (activeTab === 'queued' && queueLimit > 0) {
+      return sorted.slice(0, queueLimit);
+    }
+    return sorted;
+  })();
 
   const selected = displayItems.find((i) => i.id === selectedId) || sorted.find((i) => i.id === selectedId) || null;
 
@@ -745,93 +762,7 @@ export function InboxContent({
         )}
       </div>
 
-      {/* Two Cents — AI suggestions */}
-      {(() => {
-        const unowned = items.filter((i) => !i.owner && !i.status && i.type === 'feedback');
-        const scored = unowned.map((i) => {
-          let score = 0;
-          if (i.aiDifficulty === 'easy') score += 30;
-          else if (i.aiDifficulty === 'medium') score += 15;
-          if (i.aiRisk === 'low') score += 20;
-          if (i.aiAgentCodeable) score += 10;
-          score += Math.min(i.votes * 2, 20);
-          if (i.cluster && i.cluster.count > 1) score += Math.min(i.cluster.count * 3, 15);
-          if (!i.readAt) score += 5;
-          return { item: i, score };
-        });
-        scored.sort((a, b) => b.score - a.score);
-        const top3 = scored.slice(0, 3);
-
-        const difficultyColors: Record<string, { bg: string; text: string }> = {
-          easy: { bg: '#ECFDF5', text: '#059669' },
-          medium: { bg: '#FFF7ED', text: '#D97706' },
-          hard: { bg: '#FEF2F2', text: '#DC2626' },
-        };
-        const riskColors: Record<string, { bg: string; text: string }> = {
-          low: { bg: '#ECFDF5', text: '#059669' },
-          high: { bg: '#FEF2F2', text: '#DC2626' },
-        };
-
-        return (
-          <div className="mb-4">
-            <div className="flex items-center gap-2 mb-2">
-              <span style={{ fontSize: 14, fontWeight: 700, fontFamily: 'var(--font-heading)' }}>
-                <span style={{ color: 'var(--accent)' }}>Two</span>{' '}
-                <span style={{ color: '#6B6560' }}>Cents</span>
-              </span>
-              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                — AI&apos;s opinion on what needs to be done
-              </span>
-            </div>
-            {top3.length > 0 ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-                {top3.map(({ item }, idx) => {
-                  const dc = difficultyColors[item.aiDifficulty || ''] || difficultyColors.medium;
-                  const rc = riskColors[item.aiRisk || ''] || riskColors.high;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => { setSelectedId(item.id); }}
-                      className="text-left rounded-xl transition-all"
-                      style={{
-                        padding: '14px 16px',
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border)',
-                        borderTop: `3px solid ${idx === 0 ? 'var(--accent)' : idx === 1 ? '#D4956B' : 'var(--pill-green-text)'}`,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div className="flex items-center gap-1.5 mb-1.5">
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                          style={{ background: '#9B7ED812', color: 'var(--accent)' }}>
-                          #{idx + 1}
-                        </span>
-                        {item.votes > 0 && (
-                          <span className="text-[10px]" style={{ color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                            {'\u25B2'} {item.votes}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs" style={{ color: 'var(--text-primary, #2D2A26)', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {item.responses.primary}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-xl text-center py-4" style={{
-                background: 'var(--bg-card)',
-                border: '1px dashed var(--border)',
-              }}>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Suggestions will appear here as feedback comes in
-                </p>
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      {/* AI suggestions removed — queued tab with sentiment sort replaces this */}
 
       {(
     <div style={{ display: 'flex', height: 'calc(100vh - 110px)', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
@@ -882,45 +813,69 @@ export function InboxContent({
               ))}
             </div>
           )}
-          {/* Queue limit selector (queued tab only) */}
+          {/* Sort + Focus controls (queued tab only) */}
           {activeTab === 'queued' && queuedItems.length > 0 && (
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Show:</span>
-              {([
-                [3, '3'],
-                [5, '5'],
-                [10, '10'],
-                [0, 'All'],
-              ] as [number, string][]).map(([val, label]) => (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
+                {([
+                  ['angriest', '\u{1F624} Angriest'],
+                  ['happiest', '\u{1F60D} Happiest'],
+                  ['manual', '\u2756 Manual'],
+                ] as [string, string][]).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setQueueSort(key as typeof queueSort)}
+                    className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
+                    style={{
+                      border: 'none',
+                      background: queueSort === key ? 'var(--accent-light)' : 'transparent',
+                      color: queueSort === key ? 'var(--accent)' : 'var(--text-muted)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {queueSort === 'manual' && queueOrder.length > 0 && (
+                  <button
+                    onClick={() => setQueueOrder([])}
+                    className="text-[10px] font-medium px-2 py-0.5 rounded transition-all ml-1"
+                    style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
+                    title="Reset to default order"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
                 <button
-                  key={val}
-                  onClick={() => setQueueLimit(val)}
-                  className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
+                  onClick={() => setFocusMode(!focusMode)}
+                  className="text-[11px] font-medium px-2 py-0.5 rounded transition-all flex items-center gap-1"
                   style={{
                     border: 'none',
-                    background: queueLimit === val ? 'var(--accent-light)' : 'transparent',
-                    color: queueLimit === val ? 'var(--accent)' : 'var(--text-muted)',
+                    background: focusMode ? 'var(--accent-light)' : 'transparent',
+                    color: focusMode ? 'var(--accent)' : 'var(--text-muted)',
                     cursor: 'pointer',
                   }}
+                  title={focusMode ? 'Show all queued items' : 'Focus on selected items'}
                 >
-                  {label}
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                    <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                    <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                  </svg>
+                  Focus{focusIds.size > 0 ? ` (${focusIds.size})` : ''}
                 </button>
-              ))}
-              {queueOrder.length > 0 && (
-                <button
-                  onClick={() => setQueueOrder([])}
-                  className="text-[10px] font-medium px-2 py-0.5 rounded transition-all ml-1"
-                  style={{
-                    border: '1px solid var(--border)',
-                    background: 'transparent',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                  }}
-                  title="Reset to default order"
-                >
-                  Reset order
-                </button>
-              )}
+                {focusMode && focusIds.size > 0 && (
+                  <button
+                    onClick={() => { setFocusIds(new Set()); setFocusMode(false); }}
+                    className="text-[10px] font-medium px-2 py-0.5 rounded transition-all"
+                    style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
+                  >
+                    Clear focus
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1004,7 +959,7 @@ export function InboxContent({
                 <button
                   key={item.id}
                   onClick={() => selectItem(item)}
-                  draggable={activeTab === 'queued'}
+                  draggable={activeTab === 'queued' && queueSort === 'manual'}
                   onDragStart={() => handleDragStart(item.id)}
                   onDragOver={(e) => handleDragOverItem(e, item.id)}
                   onDrop={() => handleDropOnItem(item.id)}
@@ -1013,7 +968,7 @@ export function InboxContent({
                   style={{
                     padding: '12px 16px',
                     background: isSelected ? 'var(--accent-light)' : 'transparent',
-                    cursor: activeTab === 'queued' ? 'grab' : 'pointer',
+                    cursor: activeTab === 'queued' && queueSort === 'manual' ? 'grab' : 'pointer',
                     border: 'none',
                     borderBlockEnd: '1px solid var(--border)',
                     borderLeft: `3px solid ${typeColor}`,
@@ -1023,11 +978,37 @@ export function InboxContent({
                   }}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    {/* Drag grip for queued items */}
+                    {/* Drag grip + focus eye for queued items */}
                     {activeTab === 'queued' && (
-                      <span style={{ color: 'var(--text-muted)', opacity: 0.3, cursor: 'grab', fontSize: 10, lineHeight: 1, flexShrink: 0 }}>
-                        ⠿
-                      </span>
+                      <>
+                        <span style={{ color: 'var(--text-muted)', opacity: 0.3, cursor: 'grab', fontSize: 10, lineHeight: 1, flexShrink: 0 }}>
+                          ⠿
+                        </span>
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFocusIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(item.id)) next.delete(item.id);
+                              else next.add(item.id);
+                              return next;
+                            });
+                          }}
+                          title={focusIds.has(item.id) ? 'Remove from focus' : 'Add to focus'}
+                          style={{
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                            opacity: focusIds.has(item.id) ? 1 : 0.25,
+                            color: focusIds.has(item.id) ? 'var(--accent)' : 'var(--text-muted)',
+                            transition: 'opacity 0.15s',
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                            <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                            <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                          </svg>
+                        </span>
+                      </>
                     )}
                     {/* Checkbox (hover/active) or Unread dot (default) */}
                     <div
