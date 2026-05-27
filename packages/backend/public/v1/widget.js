@@ -287,7 +287,7 @@ function H(t, e, r) {
   function m() {
     n.innerHTML = "";
     const u = document.createElement("div");
-    u.className = "tc-heading", u.textContent = "Give your 2 cents", n.appendChild(u);
+    u.className = "tc-heading", u.textContent = "Give your Two Cents", n.appendChild(u);
     let y = 0;
     if (j(n, (d) => {
       y = d;
@@ -297,23 +297,23 @@ function H(t, e, r) {
         b.innerHTML = "";
         const N = document.createElement("div");
         N.className = "tc-tab-question", N.textContent = a.question, b.appendChild(N);
-        const w = document.createElement("textarea");
-        w.className = "tc-textarea", w.placeholder = "Type here...", b.appendChild(w);
+        const v = document.createElement("textarea");
+        v.className = "tc-textarea", v.placeholder = "Type here...", b.appendChild(v);
         const $ = document.createElement("button");
         $.className = "tc-submit", $.type = "button", $.textContent = "Send", $.addEventListener("click", () => {
-          const E = w.value.trim();
+          const E = v.value.trim();
           E && r({
             type: h,
             sentiment: y,
             responses: { primary: E }
           });
-        }), b.appendChild($), setTimeout(() => w.focus(), 50);
+        }), b.appendChild($), setTimeout(() => v.focus(), 50);
       }, f = function() {
         k.innerHTML = "";
         for (const h of p) {
           const a = document.createElement("button");
-          a.className = "tc-tab-btn" + (h.key === v ? " active" : ""), a.type = "button", a.textContent = h.label, a.addEventListener("click", () => {
-            v = h.key, f(), d(h.key);
+          a.className = "tc-tab-btn" + (h.key === w ? " active" : ""), a.type = "button", a.textContent = h.label, a.addEventListener("click", () => {
+            w = h.key, f(), d(h.key);
           }), k.appendChild(a);
         }
       };
@@ -321,8 +321,8 @@ function H(t, e, r) {
       k.className = "tc-tab-bar";
       const b = document.createElement("div");
       b.className = "tc-tab-content";
-      let v = p[0].key;
-      f(), d(v), n.appendChild(k), n.appendChild(b);
+      let w = p[0].key;
+      f(), d(w), n.appendChild(k), n.appendChild(b);
     }
     {
       const d = document.createElement("a");
@@ -409,10 +409,10 @@ function B(t, e, r, n, i) {
     }).catch(() => {
     }), i();
   }), o.appendChild(b);
-  let v = !1;
+  let w = !1;
   function h() {
     const a = f.value.trim();
-    !a || v || (v = !0, fetch(`${s}/api/v1/portal/name-ticket`, {
+    !a || w || (w = !0, fetch(`${s}/api/v1/portal/name-ticket`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: r, name: a })
