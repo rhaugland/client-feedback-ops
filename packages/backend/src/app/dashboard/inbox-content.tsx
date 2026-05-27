@@ -1042,6 +1042,9 @@ export function InboxContent({
                         </>
                       )}
                     </div>
+                    {item.sentiment > 0 && (
+                      <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{sentimentEmojis[item.sentiment]}</span>
+                    )}
                     <span
                       className="text-[11px] font-medium flex-1 truncate"
                       style={{
