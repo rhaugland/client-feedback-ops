@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Fetch all integration data in parallel
-  const [project, costCount] = await Promise.all([
+  const [project, costCount, feedbackCount] = await Promise.all([
     db.project.findUnique({
       where: { id: projectId },
       select: {
@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
       },
     }),
     db.costEntry.count({ where: { projectId } }),
+    db.feedback.count({ where: { projectId }, take: 1 }),
   ]);
 
   if (!project) {
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     widget: {
-      connected: true,
+      connected: feedbackCount > 0,
       apiKeyPublic: project.apiKeyPublic,
       apiKeySecret: project.apiKeySecret,
       widgetShape: project.widgetShape,
