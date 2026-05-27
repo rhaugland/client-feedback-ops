@@ -39,7 +39,7 @@ export function renderPanel(
     // Heading
     const heading = document.createElement('div');
     heading.className = 'tc-heading';
-    heading.textContent = 'Give your 2 cents';
+    heading.textContent = 'Give your Two Cents';
     panel.appendChild(heading);
 
     // Emoji sentiment picker
