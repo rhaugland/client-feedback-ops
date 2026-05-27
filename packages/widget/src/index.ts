@@ -112,12 +112,29 @@ export type { FeedbackData } from './panel';
 export type { FeedbackPayload, FeedbackResponse } from './api';
 export type { Metadata } from './metadata';
 
-// Auto-init from script tag data attributes
+// Auto-init from script tag data attributes, fetching server-side config
 if (typeof document !== 'undefined') {
   const script = document.currentScript as HTMLScriptElement | null;
   if (script?.dataset.key) {
     const scriptUrl = new URL(script.src);
     const apiUrl = scriptUrl.origin;
-    init({ key: script.dataset.key, apiUrl });
+    const key = script.dataset.key;
+    fetch(`${apiUrl}/api/v1/widget-config?key=${encodeURIComponent(key)}`)
+      .then((r) => r.ok ? r.json() : null)
+      .then((cfg) => {
+        init({
+          key,
+          apiUrl,
+          ...(cfg ? {
+            triggerShape: cfg.shape,
+            theme: cfg.theme,
+            modes: cfg.modes,
+          } : {}),
+        });
+      })
+      .catch(() => {
+        // Fallback to defaults if config fetch fails
+        init({ key, apiUrl });
+      });
   }
 }
