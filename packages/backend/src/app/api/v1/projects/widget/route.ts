@@ -9,10 +9,18 @@ export async function PATCH(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const membership = await getSelectedProject(session.userId);
-  if (!membership) return NextResponse.json({ error: 'No project' }, { status: 404 });
-
   const body = await req.json();
+
+  // Use explicit projectId if provided, otherwise fall back to cookie-based selection
+  let membership;
+  if (body.projectId) {
+    membership = await db.projectMember.findUnique({
+      where: { projectId_userId: { projectId: body.projectId, userId: session.userId } },
+    });
+  } else {
+    membership = await getSelectedProject(session.userId);
+  }
+  if (!membership) return NextResponse.json({ error: 'No project' }, { status: 404 });
   const data: Record<string, any> = {};
 
   if (body.widgetShape !== undefined) {
