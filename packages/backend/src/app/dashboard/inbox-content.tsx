@@ -158,8 +158,7 @@ export function InboxContent({
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const [queueLimit, setQueueLimit] = useState<number>(0); // 0 = all
   const [queueSort, setQueueSort] = useState<'manual' | '1' | '2' | '3' | '4' | '5'>('manual');
-  const [focusIds, setFocusIds] = useState<Set<string>>(new Set());
-  const [focusMode, setFocusMode] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
   const [dragItemId, setDragItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
 
@@ -261,11 +260,8 @@ export function InboxContent({
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
-  // In focus mode, only show focused items; otherwise show all (or limited)
+  // Limit visible items in queued tab when focus limit is set
   const displayItems = (() => {
-    if (activeTab === 'queued' && focusMode && focusIds.size > 0) {
-      return sorted.filter((i) => focusIds.has(i.id));
-    }
     if (activeTab === 'queued' && queueLimit > 0) {
       return sorted.slice(0, queueLimit);
     }
@@ -858,30 +854,40 @@ export function InboxContent({
               </div>
               <div className="flex items-center gap-1">
                 <button
-                  onClick={() => setFocusMode(!focusMode)}
+                  onClick={() => setFocusOpen(!focusOpen)}
                   className="text-[11px] font-medium px-2 py-0.5 rounded transition-all flex items-center gap-1"
                   style={{
                     border: 'none',
-                    background: focusMode ? 'var(--accent-light)' : 'transparent',
-                    color: focusMode ? 'var(--accent)' : 'var(--text-muted)',
+                    background: queueLimit > 0 ? 'var(--accent-light)' : 'transparent',
+                    color: queueLimit > 0 ? 'var(--accent)' : 'var(--text-muted)',
                     cursor: 'pointer',
                   }}
-                  title={focusMode ? 'Show all queued items' : 'Focus on selected items'}
+                  title="Limit visible cards"
                 >
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                     <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
                     <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
                   </svg>
-                  Focus{focusIds.size > 0 ? ` (${focusIds.size})` : ''}
+                  Focus{queueLimit > 0 ? ` (${queueLimit})` : ''}
                 </button>
-                {focusMode && focusIds.size > 0 && (
-                  <button
-                    onClick={() => { setFocusIds(new Set()); setFocusMode(false); }}
-                    className="text-[10px] font-medium px-2 py-0.5 rounded transition-all"
-                    style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
-                  >
-                    Clear focus
-                  </button>
+                {focusOpen && (
+                  <div className="flex items-center gap-0.5">
+                    {([1, 3, 5, 10, 0] as number[]).map((n) => (
+                      <button
+                        key={n}
+                        onClick={() => { setQueueLimit(n); setFocusOpen(false); }}
+                        className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
+                        style={{
+                          border: 'none',
+                          background: queueLimit === n ? 'var(--accent-light)' : 'transparent',
+                          color: queueLimit === n ? 'var(--accent)' : 'var(--text-muted)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {n === 0 ? 'All' : n}
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
@@ -988,35 +994,9 @@ export function InboxContent({
                   <div className="flex items-center gap-2 mb-1">
                     {/* Drag grip + focus eye for queued items */}
                     {activeTab === 'queued' && (
-                      <>
-                        <span style={{ color: 'var(--text-muted)', opacity: 0.3, cursor: 'grab', fontSize: 10, lineHeight: 1, flexShrink: 0 }}>
-                          ⠿
-                        </span>
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setFocusIds((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(item.id)) next.delete(item.id);
-                              else next.add(item.id);
-                              return next;
-                            });
-                          }}
-                          title={focusIds.has(item.id) ? 'Remove from focus' : 'Add to focus'}
-                          style={{
-                            cursor: 'pointer',
-                            flexShrink: 0,
-                            opacity: focusIds.has(item.id) ? 1 : 0.25,
-                            color: focusIds.has(item.id) ? 'var(--accent)' : 'var(--text-muted)',
-                            transition: 'opacity 0.15s',
-                          }}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                            <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                            <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                          </svg>
-                        </span>
-                      </>
+                      <span style={{ color: 'var(--text-muted)', opacity: 0.3, cursor: 'grab', fontSize: 10, lineHeight: 1, flexShrink: 0 }}>
+                        ⠿
+                      </span>
                     )}
                     {/* Checkbox (hover/active) or Unread dot (default) */}
                     <div
