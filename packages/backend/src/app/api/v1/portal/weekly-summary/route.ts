@@ -98,34 +98,46 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Project not found' }, { status: 404 });
   }
 
-  // Query ActivityLog for stage changes this week
-  const activityLogs = await db.activityLog.findMany({
-    where: {
-      projectId: project.id,
-      action: 'stage_changed',
-      createdAt: { gte: range.start, lt: range.end },
-    },
-    select: {
-      feedbackId: true,
-      details: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: 'asc' },
-  });
-
-  // Query new feedback items created this week
-  const newFeedback = await db.feedback.findMany({
-    where: {
-      projectId: project.id,
-      createdAt: { gte: range.start, lt: range.end },
-    },
-    select: {
-      id: true,
-      responses: true,
-    },
-    orderBy: { createdAt: 'asc' },
-    take: 50,
-  });
+  // Query ActivityLog for stage changes and new feedback this week
+  let activityLogs: any[] = [];
+  let newFeedback: any[] = [];
+  try {
+    const [logs, fb] = await Promise.all([
+      db.activityLog.findMany({
+        where: {
+          projectId: project.id,
+          action: 'stage_changed',
+          createdAt: { gte: range.start, lt: range.end },
+        },
+        select: {
+          feedbackId: true,
+          details: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      db.feedback.findMany({
+        where: {
+          projectId: project.id,
+          createdAt: { gte: range.start, lt: range.end },
+        },
+        select: {
+          id: true,
+          responses: true,
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 50,
+      }),
+    ]);
+    activityLogs = logs;
+    newFeedback = fb;
+  } catch (err) {
+    console.error('Weekly summary DB query failed:', err);
+    return new Response(
+      'Quiet week — check back soon for updates!',
+      { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
+    );
+  }
 
   // Deduplicate: use the LAST stage change per feedback item (most recent state)
   const lastChangePerItem = new Map<string, { fromStage: string | null; toStage: string; text: string }>();
@@ -198,6 +210,10 @@ export async function POST(req: NextRequest) {
       messages: [{ role: 'user', content: userMessage }],
     });
 
+    const fallbackText = `Here's what happened this week:\n${dataSection}`;
+    const encoder = new TextEncoder();
+    let sentAnyText = false;
+
     const readable = new ReadableStream({
       async start(controller) {
         try {
@@ -206,12 +222,18 @@ export async function POST(req: NextRequest) {
               chunk.type === 'content_block_delta' &&
               chunk.delta.type === 'text_delta'
             ) {
-              controller.enqueue(new TextEncoder().encode(chunk.delta.text));
+              sentAnyText = true;
+              controller.enqueue(encoder.encode(chunk.delta.text));
             }
           }
           controller.close();
         } catch (err) {
-          controller.error(err);
+          console.error('Weekly summary stream error mid-flight:', err);
+          // If we haven't sent any text yet, send fallback; otherwise close gracefully
+          if (!sentAnyText) {
+            controller.enqueue(encoder.encode(fallbackText));
+          }
+          controller.close();
         }
       },
     });

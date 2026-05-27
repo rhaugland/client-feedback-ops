@@ -1,5 +1,5 @@
-import { createAiClient } from './client';
-import { logAnthropicCost } from '@/lib/cost-logger';
+import { aiChat } from './client';
+import { logAiCost } from '@/lib/cost-logger';
 
 interface TriageResult {
   difficulty: 'easy' | 'medium' | 'hard';
@@ -15,11 +15,7 @@ export async function triageFeedback(text: string, type: string, projectId: stri
   const defaults: TriageResult = { difficulty: 'medium', risk: 'high', agentCodeable: false, reasoning: 'AI classification unavailable' };
 
   try {
-    const ai = await createAiClient();
-    if (!ai) return defaults;
-
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 300,
       messages: [
         {
@@ -45,13 +41,11 @@ RULES:
         },
       ],
     });
+    if (!result) return defaults;
 
-    const raw = (response.content[0] as { text: string }).text.trim();
+    logAiCost(projectId, result);
 
-    // Log cost
-    logAnthropicCost(projectId, response);
-
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(result.text);
 
     const difficulty = VALID_DIFFICULTIES.includes(parsed.difficulty) ? parsed.difficulty : 'medium';
     const risk = VALID_RISKS.includes(parsed.risk) ? parsed.risk : 'high';

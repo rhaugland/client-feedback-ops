@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAiClient } from '@/lib/ai/client';
+import { aiChat } from '@/lib/ai/client';
 import { getSession, getSessionOrApiKey } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { notifySubscribers, notifySupportReply, notifyShipped } from '@/lib/email';
 import { notifySlackSupportReply } from '@/lib/slack';
-import { logAnthropicCost } from '@/lib/cost-logger';
+import { logAiCost } from '@/lib/cost-logger';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionOrApiKey(req);
@@ -134,20 +134,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const category = feedback.category || 'update';
     const responses = (feedback.responses as any) || {};
 
-    const aiRoadmap = await createAiClient();
-    if (aiRoadmap && feedbackText && !responses.roadmap) {
+    if (feedbackText && !responses.roadmap) {
       try {
         const statusLabel = body.status === 'waiting' ? 'planned' : 'in progress';
-        const resp = await aiRoadmap.client.messages.create({
-          model: aiRoadmap.model,
+        const result = await aiChat({
           max_tokens: 100,
           messages: [{
             role: 'user',
             content: `Rewrite this user feedback as a simple, friendly roadmap item that anyone can understand. Category: ${category}. Status: ${statusLabel}. Original: "${feedbackText}". Write one plain sentence from the product team's perspective, present tense. No jargon, no quotes, no prefix.`,
           }],
         });
-        logAnthropicCost(feedback.projectId, resp as any);
-        const roadmapText = (resp.content[0] as { text: string }).text.trim();
+        if (result) logAiCost(feedback.projectId, result);
+        const roadmapText = result?.text || feedbackText;
         await db.feedback.update({
           where: { id },
           data: { responses: { ...responses, roadmap: roadmapText } },
@@ -162,24 +160,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.status === 'shipped' && feedback.status !== 'shipped') {
     const feedbackText = (feedback.responses as any)?.primary || '';
     const category = feedback.category || 'update';
-    const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://two-cents-xi.vercel.app';
+    const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
     const changelogUrl = `${APP_URL}/changelog/${feedback.project.apiKeyPublic}`;
 
     // Generate AI changelog entry
     let changelogText = feedbackText;
-    const aiChangelog = await createAiClient();
-    if (aiChangelog && feedbackText) {
+    if (feedbackText) {
       try {
-        const resp = await aiChangelog.client.messages.create({
-          model: aiChangelog.model,
+        const result = await aiChat({
           max_tokens: 150,
           messages: [{
             role: 'user',
             content: `Write a one-sentence changelog entry for a product update. Category: ${category}. Original user feedback: "${feedbackText}". Write from the product team's perspective, past tense, friendly. Just the sentence, no quotes or prefix.`,
           }],
         });
-        logAnthropicCost(feedback.projectId, resp as any);
-        changelogText = (resp.content[0] as { text: string }).text.trim();
+        if (result) {
+          logAiCost(feedback.projectId, result);
+          changelogText = result.text;
+        }
       } catch (err) {
         console.error('AI changelog generation failed:', err);
       }

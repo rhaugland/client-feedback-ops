@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     where: {
       projectId: project.id,
       stage: { not: null },
-      NOT: { status: 'delete' },
+      OR: [{ status: null }, { status: { notIn: ['delete'] } }],
     },
     select: {
       id: true,

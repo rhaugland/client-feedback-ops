@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { createAiClient } from '@/lib/ai/client';
+import { aiChat } from '@/lib/ai/client';
 import { ActionItemsClient } from './action-items-client';
 
 interface LinkedItem {
@@ -54,15 +54,13 @@ Priority guide:
 - low = quick win, easy to do, nice quality-of-life boost`;
 
   try {
-    const ai = await createAiClient();
-    if (!ai) return [];
-    const response = await ai.client.messages.create({
-      model: ai.model,
+    const result = await aiChat({
       max_tokens: 1200,
       messages: [{ role: 'user', content: prompt }],
     });
+    if (!result) return [];
 
-    const text = (response.content[0] as { text: string }).text;
+    const text = result.text;
     const parsed = JSON.parse(text);
     return parsed
       .filter((s: any) => s.priority && s.title && s.action && s.impact && Array.isArray(s.itemIndices))
@@ -117,7 +115,7 @@ export async function ActionItemsContent({ userId }: { userId: string }) {
     memberships.map(async (m) => {
       const [feedbackRaw, supportRaw] = await Promise.all([
         db.feedback.findMany({
-          where: { projectId: m.projectId, type: 'feedback', status: { not: 'delete' } },
+          where: { projectId: m.projectId, type: 'feedback', OR: [{ status: null }, { status: { notIn: ['delete'] } }] },
           select: { id: true, responses: true, category: true, votes: true, status: true, sentiment: true, createdAt: true },
           orderBy: { votes: 'desc' }, take: 40,
         }),
