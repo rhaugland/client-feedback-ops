@@ -129,7 +129,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
     return `Week of ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
   }
 
-  // Render markdown-ish summary (bold, bullets, paragraphs)
+  // Render markdown-ish summary with styled sections
   function renderSummary(text: string) {
     const lines = text.split('\n');
     const elements: React.ReactNode[] = [];
@@ -138,27 +138,53 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) {
-        elements.push(<div key={key++} style={{ height: 12 }} />);
-      } else if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
-        // Bold header
+        elements.push(<div key={key++} style={{ height: 8 }} />);
+      } else if (trimmed.startsWith('[sentiment]') && trimmed.endsWith('[/sentiment]')) {
+        const inner = trimmed.slice(11, -12);
         elements.push(
-          <h3 key={key++} style={{ fontSize: 16, fontWeight: 700, color: '#2D2A26', marginTop: 16, marginBottom: 8 }}>
+          <div key={key++} style={{
+            display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
+            background: '#FAF8F5', borderRadius: 10, marginTop: 8, marginBottom: 8,
+            border: '1px solid #EDE9E4',
+          }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#8A8580', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Sentiment</span>
+            <span style={{ fontSize: 18, letterSpacing: 4 }}>{inner}</span>
+          </div>,
+        );
+      } else if (trimmed.startsWith('[stat]') && trimmed.endsWith('[/stat]')) {
+        const inner = trimmed.slice(6, -7);
+        elements.push(
+          <div key={key++} style={{
+            display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px',
+            background: accent + '10', borderRadius: 10, marginTop: 4, marginBottom: 8,
+            border: `1px solid ${accent}25`,
+          }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: accent }}>{inner}</span>
+          </div>,
+        );
+      } else if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
+        elements.push(
+          <div key={key++} style={{
+            fontSize: 11, fontWeight: 700, color: '#8A8580', marginTop: 20, marginBottom: 8,
+            letterSpacing: '1px', textTransform: 'uppercase',
+          }}>
             {trimmed.replace(/\*\*/g, '')}
-          </h3>,
+          </div>,
         );
       } else if (trimmed.startsWith('- ')) {
-        // Bullet point
         const bulletText = trimmed.slice(2);
         elements.push(
-          <div key={key++} style={{ display: 'flex', gap: 8, marginBottom: 6, paddingLeft: 4 }}>
-            <span style={{ color: accent, fontWeight: 700, flexShrink: 0 }}>-</span>
-            <span style={{ fontSize: 15, lineHeight: '1.6', color: '#3D3A36' }}>{bulletText}</span>
+          <div key={key++} style={{
+            display: 'flex', gap: 10, padding: '8px 12px', marginBottom: 4,
+            background: '#fff', borderRadius: 8, border: '1px solid #EDE9E4',
+          }}>
+            <span style={{ color: accent, fontSize: 16, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>&#x2022;</span>
+            <span style={{ fontSize: 14, lineHeight: '1.5', color: '#3D3A36' }}>{bulletText}</span>
           </div>,
         );
       } else {
-        // Paragraph text
         elements.push(
-          <p key={key++} style={{ fontSize: 16, lineHeight: '1.7', color: '#3D3A36', marginBottom: 8 }}>
+          <p key={key++} style={{ fontSize: 15, lineHeight: '1.7', color: '#3D3A36', marginBottom: 6 }}>
             {trimmed}
           </p>,
         );
