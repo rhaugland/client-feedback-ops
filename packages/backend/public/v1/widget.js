@@ -15,7 +15,7 @@ const z = {
     radius: "8px"
   }
 };
-function L(t) {
+function I(t) {
   if (!t.key) throw new Error("key is required");
   return {
     ...z,
@@ -24,15 +24,15 @@ function L(t) {
     modes: { ...z.modes, ...t.modes }
   };
 }
-const I = "twocents-widget-host";
-let a = null, S = null;
-function U() {
-  return a ? { host: a, shadowRoot: S } : (a = document.createElement("div"), a.id = I, a.style.position = "fixed", a.style.zIndex = "2147483647", a.style.top = "0", a.style.left = "0", a.style.width = "0", a.style.height = "0", a.style.overflow = "visible", S = a.attachShadow({ mode: "open" }), document.body.appendChild(a), { host: a, shadowRoot: S });
-}
+const U = "twocents-widget-host";
+let c = null, S = null;
 function _() {
-  a && document.body.contains(a) && document.body.removeChild(a), a = null, S = null;
+  return c ? { host: c, shadowRoot: S } : (c = document.createElement("div"), c.id = U, c.style.position = "fixed", c.style.zIndex = "2147483647", c.style.top = "0", c.style.left = "0", c.style.width = "0", c.style.height = "0", c.style.overflow = "visible", S = c.attachShadow({ mode: "open" }), document.body.appendChild(c), { host: c, shadowRoot: S });
 }
-function F(t) {
+function F() {
+  c && document.body.contains(c) && document.body.removeChild(c), c = null, S = null;
+}
+function q(t) {
   return `
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .tc-trigger {
@@ -248,24 +248,24 @@ function F(t) {
     }
   `;
 }
-function q(t, e, r) {
+function D(t, e, r) {
   if (e.mode === "manual") return;
   if (e.mode === "tab") {
     const o = document.createElement("button");
     o.className = "tc-tab", o.textContent = "Feedback", o.style.position = "fixed", o.style[e.position === "bottom-right" ? "right" : "left"] = "0", o.style.bottom = "50%", o.addEventListener("click", r), t.appendChild(o);
     return;
   }
-  const n = document.createElement("button"), c = e.triggerShape || "pill";
-  c === "pill" ? (n.className = "tc-trigger tc-trigger-pill", n.textContent = "Two Cents") : c === "coin" ? (n.className = "tc-trigger tc-trigger-coin", n.textContent = "2C") : (n.className = "tc-trigger tc-trigger-square", n.textContent = "2C"), n.style.position = "fixed", n.style.bottom = "20px", n.style[e.position === "bottom-right" ? "right" : "left"] = "20px", n.addEventListener("click", r), t.appendChild(n), setTimeout(() => n.classList.add("visible"), e.delay);
+  const n = document.createElement("button"), i = e.triggerShape || "pill";
+  i === "pill" ? (n.className = "tc-trigger tc-trigger-pill", n.textContent = "Two Cents") : i === "coin" ? (n.className = "tc-trigger tc-trigger-coin", n.textContent = "2C") : (n.className = "tc-trigger tc-trigger-square", n.textContent = "2C"), n.style.position = "fixed", n.style.bottom = "20px", n.style[e.position === "bottom-right" ? "right" : "left"] = "20px", n.addEventListener("click", r), t.appendChild(n), setTimeout(() => n.classList.add("visible"), e.delay);
 }
-const D = ["😤", "😕", "😐", "🙂", "😍"], T = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
-function M(t, e) {
+const M = ["😤", "😕", "😐", "🙂", "😍"], T = ["Frustrated", "Disappointed", "Meh", "Happy", "Love it"];
+function j(t, e) {
   const r = document.createElement("div");
   r.className = "tc-sentiments";
   const n = document.createElement("div");
-  n.className = "tc-sentiment-label", D.forEach((c, o) => {
+  n.className = "tc-sentiment-label", M.forEach((i, o) => {
     const s = document.createElement("button");
-    s.className = "tc-sentiment-btn", s.textContent = c, s.setAttribute("aria-label", T[o]), s.addEventListener("mouseenter", () => {
+    s.className = "tc-sentiment-btn", s.textContent = i, s.setAttribute("aria-label", T[o]), s.addEventListener("mouseenter", () => {
       r.querySelector(".tc-sentiment-btn.selected") || (n.textContent = T[o]);
     }), s.addEventListener("mouseleave", () => {
       r.querySelector(".tc-sentiment-btn.selected") || (n.textContent = "");
@@ -274,14 +274,14 @@ function M(t, e) {
     }), r.appendChild(s);
   }), t.appendChild(r), t.appendChild(n);
 }
-function j(t, e, r) {
+function H(t, e, r) {
   var x, C, g;
   const n = document.createElement("div");
   n.className = "tc-panel", n.style[e.position === "bottom-right" ? "right" : "left"] = "20px", n.style.bottom = "72px";
-  const c = ((x = e.modes) == null ? void 0 : x.feedback) !== !1, o = ((C = e.modes) == null ? void 0 : C.support) !== !1;
+  const i = ((x = e.modes) == null ? void 0 : x.feedback) !== !1, o = ((C = e.modes) == null ? void 0 : C.support) !== !1;
   (g = e.modes) == null || g.client;
   const s = `${e.apiUrl}/my/${e.key}`, l = [
-    { key: "feedback", label: "Feedback", question: e.feedbackQuestion || "What could we do better?", enabled: c },
+    { key: "feedback", label: "Feedback", question: e.feedbackQuestion || "What could we do better?", enabled: i },
     { key: "support", label: "Support", question: "What do you need help understanding?", enabled: o }
   ], p = l.filter((u) => u.enabled);
   function m() {
@@ -289,14 +289,14 @@ function j(t, e, r) {
     const u = document.createElement("div");
     u.className = "tc-heading", u.textContent = "Give your 2 cents", n.appendChild(u);
     let y = 0;
-    if (M(n, (d) => {
+    if (j(n, (d) => {
       y = d;
     }), p.length > 0) {
       let d = function(h) {
-        const i = l.find((E) => E.key === h);
+        const a = l.find((E) => E.key === h);
         b.innerHTML = "";
         const N = document.createElement("div");
-        N.className = "tc-tab-question", N.textContent = i.question, b.appendChild(N);
+        N.className = "tc-tab-question", N.textContent = a.question, b.appendChild(N);
         const w = document.createElement("textarea");
         w.className = "tc-textarea", w.placeholder = "Type here...", b.appendChild(w);
         const $ = document.createElement("button");
@@ -311,10 +311,10 @@ function j(t, e, r) {
       }, f = function() {
         k.innerHTML = "";
         for (const h of p) {
-          const i = document.createElement("button");
-          i.className = "tc-tab-btn" + (h.key === v ? " active" : ""), i.type = "button", i.textContent = h.label, i.addEventListener("click", () => {
+          const a = document.createElement("button");
+          a.className = "tc-tab-btn" + (h.key === v ? " active" : ""), a.type = "button", a.textContent = h.label, a.addEventListener("click", () => {
             v = h.key, f(), d(h.key);
-          }), k.appendChild(i);
+          }), k.appendChild(a);
         }
       };
       const k = document.createElement("div");
@@ -336,14 +336,14 @@ function j(t, e, r) {
     close: () => n.classList.remove("open")
   };
 }
-function H(t) {
+function O(t) {
   const e = {
     url: window.location.href,
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
   };
-  return t || (e.viewport = `${window.innerWidth}x${window.innerHeight}`, e.userAgent = navigator.userAgent, e.sessionId = O()), e;
+  return t || (e.viewport = `${window.innerWidth}x${window.innerHeight}`, e.userAgent = navigator.userAgent, e.sessionId = R()), e;
 }
-function O() {
+function R() {
   const t = "__tc_sid";
   let e = null;
   try {
@@ -359,7 +359,7 @@ function O() {
   }
   return e;
 }
-async function R(t, e, r) {
+async function A(t, e, r) {
   return (await fetch(`${t}/api/v1/feedback`, {
     method: "POST",
     headers: {
@@ -370,7 +370,7 @@ async function R(t, e, r) {
     body: JSON.stringify(r)
   })).json();
 }
-function A(t, e, r, n, c) {
+function B(t, e, r, n, i) {
   const o = t.querySelector(".tc-panel");
   if (!o) return;
   const s = e.apiUrl, l = `${s}/my/${e.key}?track=${encodeURIComponent(r)}&tab=tickets`, p = n.slice(0, 50);
@@ -401,41 +401,41 @@ function A(t, e, r, n, c) {
   k.className = "tc-confirm-auto-name", k.textContent = p, o.appendChild(k);
   const b = document.createElement("button");
   b.type = "button", b.className = "tc-submit", b.textContent = "Done", b.addEventListener("click", () => {
-    const i = f.value.trim() || p;
+    const a = f.value.trim() || p;
     fetch(`${s}/api/v1/portal/name-ticket`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: r, name: i })
+      body: JSON.stringify({ token: r, name: a })
     }).catch(() => {
-    }), c();
+    }), i();
   }), o.appendChild(b);
   let v = !1;
   function h() {
-    const i = f.value.trim();
-    !i || v || (v = !0, fetch(`${s}/api/v1/portal/name-ticket`, {
+    const a = f.value.trim();
+    !a || v || (v = !0, fetch(`${s}/api/v1/portal/name-ticket`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: r, name: i })
+      body: JSON.stringify({ token: r, name: a })
     }).catch(() => {
     }));
   }
-  f.addEventListener("blur", h), f.addEventListener("keydown", (i) => {
-    i.key === "Enter" && (i.preventDefault(), h(), f.blur());
-  }), fetch(`${s}/api/v1/portal/ticket-status?token=${encodeURIComponent(r)}`).then((i) => i.ok ? i.json() : null).then((i) => {
-    i && i.position > 0 ? x.innerHTML = `Your ticket is <strong>#${i.position}</strong> in line out of ${i.total}` : i && (x.textContent = "Your ticket has been submitted");
+  f.addEventListener("blur", h), f.addEventListener("keydown", (a) => {
+    a.key === "Enter" && (a.preventDefault(), h(), f.blur());
+  }), fetch(`${s}/api/v1/portal/ticket-status?token=${encodeURIComponent(r)}`).then((a) => a.ok ? a.json() : null).then((a) => {
+    a && a.position > 0 ? x.innerHTML = `Your ticket is <strong>#${a.position}</strong> in line out of ${a.total}` : a && (x.textContent = "Your ticket has been submitted");
   }).catch(() => {
     x.textContent = "Your ticket has been submitted";
   });
 }
-function B(t) {
-  const e = L(t), { shadowRoot: r } = U(), n = document.createElement("style");
-  n.textContent = F(e.theme), r.appendChild(n);
-  const c = document.createElement("div");
-  r.appendChild(c);
+function L(t) {
+  const e = I(t), { shadowRoot: r } = _(), n = document.createElement("style");
+  n.textContent = q(e.theme), r.appendChild(n);
+  const i = document.createElement("div");
+  r.appendChild(i);
   let o = {};
-  const s = e.respectDNT && navigator.doNotTrack === "1", l = j(c, e, async (m) => {
+  const s = e.respectDNT && navigator.doNotTrack === "1", l = H(i, e, async (m) => {
     var u;
-    const x = H(s), C = crypto.randomUUID(), g = await R(e.apiUrl, e.key, {
+    const x = O(s), C = crypto.randomUUID(), g = await A(e.apiUrl, e.key, {
       type: m.type,
       supportCategory: m.supportCategory,
       sentiment: m.sentiment,
@@ -444,12 +444,12 @@ function B(t) {
       idempotencyKey: C,
       customMetadata: e.metadata
     });
-    (u = e.onSubmit) == null || u.call(e, m), g.replyToken ? A(c, e, g.replyToken, m.responses.primary, () => {
+    (u = e.onSubmit) == null || u.call(e, m), g.replyToken ? B(i, e, g.replyToken, m.responses.primary, () => {
       l.close(), p = !1, sessionStorage.removeItem("tc_widget_open");
-    }) : (l.close(), p = !1, sessionStorage.removeItem("tc_widget_open"), P(c));
+    }) : (l.close(), p = !1, sessionStorage.removeItem("tc_widget_open"), P(i));
   });
   let p = !1;
-  return q(c, e, () => {
+  return D(i, e, () => {
     p ? (l.close(), p = !1, sessionStorage.removeItem("tc_widget_open")) : (l.open(), p = !0, sessionStorage.setItem("tc_widget_open", "1"));
   }), sessionStorage.getItem("tc_widget_open") === "1" && (l.open(), p = !0), {
     open: () => {
@@ -459,7 +459,7 @@ function B(t) {
       l.close(), p = !1, sessionStorage.removeItem("tc_widget_open");
     },
     destroy: () => {
-      _(), sessionStorage.removeItem("tc_widget_open");
+      F(), sessionStorage.removeItem("tc_widget_open");
     },
     setUser: (m) => {
       o = { ...o, ...m };
@@ -472,28 +472,40 @@ function P(t) {
 }
 function Y(t, e) {
   import("./client-portal-DMxuJnDG.js").then(({ renderClientPortal: r }) => {
-    const n = L({
+    const n = I({
       key: e.key,
       apiUrl: e.apiUrl,
       theme: e.theme
-    }), c = document.createElement("style");
-    c.textContent = `
+    }), i = document.createElement("style");
+    i.textContent = `
       * { box-sizing: border-box; }
       body { font-family: 'DM Sans', system-ui, sans-serif; }
       .tc-back-btn { background:none;border:none;cursor:pointer;font-size:12px;color:#888;padding:4px 0;margin-bottom:8px;font-family:inherit; }
       .tc-heading { font-size:16px;font-weight:600;text-align:center;margin-bottom:8px; }
-    `, document.head.appendChild(c), r(t, n, () => {
+    `, document.head.appendChild(i), r(t, n, () => {
     });
   });
 }
 if (typeof document < "u") {
   const t = document.currentScript;
   if (t != null && t.dataset.key) {
-    const r = new URL(t.src).origin;
-    B({ key: t.dataset.key, apiUrl: r });
+    const r = new URL(t.src).origin, n = t.dataset.key;
+    fetch(`${r}/api/v1/widget-config?key=${encodeURIComponent(n)}`).then((i) => i.ok ? i.json() : null).then((i) => {
+      L({
+        key: n,
+        apiUrl: r,
+        ...i ? {
+          triggerShape: i.shape,
+          theme: i.theme,
+          modes: i.modes
+        } : {}
+      });
+    }).catch(() => {
+      L({ key: n, apiUrl: r });
+    });
   }
 }
 export {
   Y as _renderClientPortal,
-  B as init
+  L as init
 };
