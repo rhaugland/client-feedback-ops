@@ -23,48 +23,67 @@ interface ChangeItem {
   toStage: string;
 }
 
+const SENTIMENT_LABELS: Record<number, string> = { 1: '\u{1F624}', 2: '\u{1F615}', 3: '\u{1F610}', 4: '\u{1F642}', 5: '\u{1F60D}' };
+
 function buildPrompt(
   projectName: string,
   shipped: ChangeItem[],
   inProgress: ChangeItem[],
   considering: ChangeItem[],
   newSubmissions: string[],
+  queueCount: number,
+  sentimentCounts: Record<number, number>,
+  totalFeedbackThisWeek: number,
 ): string {
   let dataSection = '';
 
   if (shipped.length > 0) {
-    dataSection += '\nSHIPPED/COMPLETED THIS WEEK:\n';
+    dataSection += '\nCOMPLETED THIS WEEK:\n';
     dataSection += shipped.map((i) => `- ${i.text}`).join('\n');
   }
   if (inProgress.length > 0) {
-    dataSection += '\nSTARTED WORKING ON THIS WEEK:\n';
+    dataSection += '\nIN PROGRESS:\n';
     dataSection += inProgress.map((i) => `- ${i.text}`).join('\n');
   }
   if (considering.length > 0) {
-    dataSection += '\nNOW CONSIDERING THIS WEEK:\n';
+    dataSection += '\nUNDER REVIEW:\n';
     dataSection += considering.map((i) => `- ${i.text}`).join('\n');
   }
   if (newSubmissions.length > 0) {
-    dataSection += '\nNEW FEEDBACK RECEIVED THIS WEEK:\n';
+    dataSection += '\nNEW IN QUEUE:\n';
     dataSection += newSubmissions.map((s) => `- ${s}`).join('\n');
+  }
+  if (queueCount > 0) {
+    dataSection += `\nTOTAL ITEMS IN QUEUE: ${queueCount}`;
+  }
+  const sentimentEntries = Object.entries(sentimentCounts).filter(([, count]) => count > 0);
+  if (sentimentEntries.length > 0 && totalFeedbackThisWeek > 0) {
+    dataSection += `\nUSER SENTIMENT THIS WEEK (${totalFeedbackThisWeek} responses): `;
+    dataSection += sentimentEntries
+      .sort(([a], [b]) => Number(b) - Number(a))
+      .map(([s, count]) => `${SENTIMENT_LABELS[Number(s)] || s} x${count}`)
+      .join(', ');
   }
 
   return dataSection;
 }
 
-const SYSTEM_PROMPT = `You are a friendly project update writer for a software team. You write weekly summaries that even a middle schooler could understand.
+const SYSTEM_PROMPT = `You are writing a weekly progress update for a client who wants to know what their agency team is doing. This is their portal — they want to feel informed, not overwhelmed.
 
 Rules:
-- Write in "we" voice, speaking as the team
-- Use simple, everyday language. No technical jargon. No words like "deployed", "implemented", "resolved", "iteration", "infrastructure".
-- Instead say things like "finished", "fixed", "started working on", "thinking about", "built", "added"
-- Start with a short paragraph (2-3 sentences) summarizing the overall week
-- Then list bullet points grouped under bold headers: **Shipped**, **In progress**, **Now considering**
-- Only include sections that have items. Skip empty sections.
-- Each bullet should be ONE simple sentence
-- Do NOT mention feedback IDs, categories, stages, or any internal labels
-- Do NOT add introductions or sign-offs
-- Keep it warm and human. Like you're telling a friend what you worked on this week.
+- Write in "we" voice, speaking as the team to the client
+- Use simple, warm language. No jargon. Say "finished", "working on", "looking into" — not "deployed", "implemented", "resolved"
+- Structure the update with these bold headers (only include sections that have items):
+  **Completed this week** — what got done
+  **In progress** — what's actively being worked on
+  **Coming up** — what's been triaged or is under review
+  **Your users this week** — sentiment snapshot (use the emoji counts naturally, like "Most feedback was positive — 8 happy, 2 neutral")
+  **Queue status** — one line like "4 items in the queue"
+- Start with 1-2 sentences summarizing the week's progress at a high level
+- Each bullet should be ONE clear sentence
+- Do NOT mention feedback IDs, categories, internal stages, or technical labels
+- Do NOT add introductions, sign-offs, or greetings
+- Keep it concise. The client wants a quick pulse, not an essay.
 - Use markdown formatting (bold headers, bullet points)`;
 
 export async function POST(req: NextRequest) {
@@ -98,22 +117,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Project not found' }, { status: 404 });
   }
 
-  // Query ActivityLog for stage changes and new feedback this week
+  // Query stage changes, new feedback, current queue state, and sentiment
   let activityLogs: any[] = [];
   let newFeedback: any[] = [];
+  let queueCount = 0;
+  let sentimentCounts: Record<number, number> = {};
   try {
-    const [logs, fb] = await Promise.all([
+    const [logs, fb, queue, allFeedbackThisWeek] = await Promise.all([
       db.activityLog.findMany({
         where: {
           projectId: project.id,
           action: 'stage_changed',
           createdAt: { gte: range.start, lt: range.end },
         },
-        select: {
-          feedbackId: true,
-          details: true,
-          createdAt: true,
-        },
+        select: { feedbackId: true, details: true, createdAt: true },
         orderBy: { createdAt: 'asc' },
       }),
       db.feedback.findMany({
@@ -121,16 +138,32 @@ export async function POST(req: NextRequest) {
           projectId: project.id,
           createdAt: { gte: range.start, lt: range.end },
         },
-        select: {
-          id: true,
-          responses: true,
-        },
+        select: { id: true, responses: true, sentiment: true },
         orderBy: { createdAt: 'asc' },
         take: 50,
+      }),
+      db.feedback.count({
+        where: {
+          projectId: project.id,
+          stage: { in: ['working', 'pondering'] },
+          OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+        },
+      }),
+      db.feedback.findMany({
+        where: {
+          projectId: project.id,
+          createdAt: { gte: range.start, lt: range.end },
+          sentiment: { gt: 0 },
+        },
+        select: { sentiment: true },
       }),
     ]);
     activityLogs = logs;
     newFeedback = fb;
+    queueCount = queue;
+    for (const f of allFeedbackThisWeek) {
+      sentimentCounts[f.sentiment] = (sentimentCounts[f.sentiment] || 0) + 1;
+    }
   } catch (err) {
     console.error('Weekly summary DB query failed:', err);
     return new Response(
@@ -139,7 +172,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Deduplicate: use the LAST stage change per feedback item (most recent state)
+  // Deduplicate: use the LAST stage change per feedback item
   const lastChangePerItem = new Map<string, { fromStage: string | null; toStage: string; text: string }>();
   for (const log of activityLogs) {
     const details = log.details as { fromStage?: string; toStage?: string; itemPreview?: string } | null;
@@ -174,7 +207,8 @@ export async function POST(req: NextRequest) {
     .map((f) => ((f.responses as { primary?: string } | null)?.primary || '').slice(0, 200))
     .filter((text) => text.length > 0);
 
-  const hasActivity = shipped.length > 0 || inProgress.length > 0 || considering.length > 0 || newSubmissions.length > 0;
+  const totalFeedbackThisWeek = newFeedback.length;
+  const hasActivity = shipped.length > 0 || inProgress.length > 0 || considering.length > 0 || newSubmissions.length > 0 || totalFeedbackThisWeek > 0;
 
   // Empty week — return static message without calling AI
   if (!hasActivity) {
@@ -189,7 +223,7 @@ export async function POST(req: NextRequest) {
 
   // No API key — return raw bullet points without AI
   if (!client) {
-    const dataSection = buildPrompt(project.name, shipped, inProgress, considering, newSubmissions);
+    const dataSection = buildPrompt(project.name, shipped, inProgress, considering, newSubmissions, queueCount, sentimentCounts, totalFeedbackThisWeek);
     return new Response(
       `Here\'s what happened this week:\n${dataSection}`,
       {
@@ -199,7 +233,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const dataSection = buildPrompt(project.name, shipped, inProgress, considering, newSubmissions);
+  const dataSection = buildPrompt(project.name, shipped, inProgress, considering, newSubmissions, queueCount, sentimentCounts, totalFeedbackThisWeek);
   const userMessage = `Write a weekly update summary for the project "${project.name}". Here is what happened this week:\n${dataSection}`;
 
   try {
