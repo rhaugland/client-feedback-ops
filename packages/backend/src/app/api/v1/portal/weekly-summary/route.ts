@@ -221,16 +221,34 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // No API key — return raw bullet points without AI
+  // No API key — return well-formatted markdown without AI
   if (!client) {
-    const dataSection = buildPrompt(project.name, shipped, inProgress, considering, newSubmissions, queueCount, sentimentCounts, totalFeedbackThisWeek);
-    return new Response(
-      `Here\'s what happened this week:\n${dataSection}`,
-      {
-        status: 200,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      },
-    );
+    let fallback = '';
+    if (shipped.length > 0) {
+      fallback += '**Completed this week**\n' + shipped.map((i) => `- ${i.text}`).join('\n') + '\n\n';
+    }
+    if (inProgress.length > 0) {
+      fallback += '**In progress**\n' + inProgress.map((i) => `- ${i.text}`).join('\n') + '\n\n';
+    }
+    if (considering.length > 0) {
+      fallback += '**Coming up**\n' + considering.map((i) => `- ${i.text}`).join('\n') + '\n\n';
+    }
+    if (newSubmissions.length > 0) {
+      fallback += '**New in queue**\n' + newSubmissions.map((s) => `- ${s}`).join('\n') + '\n\n';
+    }
+    const sentimentEntries = Object.entries(sentimentCounts).filter(([, c]) => c > 0);
+    if (sentimentEntries.length > 0) {
+      const emojiLine = sentimentEntries
+        .sort(([a], [b]) => Number(b) - Number(a))
+        .map(([s, c]) => `${SENTIMENT_LABELS[Number(s)] || s} ${c}`)
+        .join('  ');
+      fallback += `[sentiment]${emojiLine}[/sentiment]\n\n`;
+    }
+    if (queueCount > 0) {
+      fallback += `[stat]${queueCount} item${queueCount !== 1 ? 's' : ''} in the queue[/stat]\n`;
+    }
+    if (!fallback.trim()) fallback = 'Quiet week — nothing new to report, but we\'ll have updates soon!';
+    return new Response(fallback, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 
   const dataSection = buildPrompt(project.name, shipped, inProgress, considering, newSubmissions, queueCount, sentimentCounts, totalFeedbackThisWeek);
