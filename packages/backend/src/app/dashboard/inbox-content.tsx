@@ -157,7 +157,7 @@ export function InboxContent({
   // Queued tab: drag-and-drop order + limit + sort + focus
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const [queueLimit, setQueueLimit] = useState<number>(0); // 0 = all
-  const [queueSort, setQueueSort] = useState<'manual' | 'angriest' | 'happiest'>('manual');
+  const [queueSort, setQueueSort] = useState<'manual' | '1' | '2' | '3' | '4' | '5'>('manual');
   const [focusIds, setFocusIds] = useState<Set<string>>(new Set());
   const [focusMode, setFocusMode] = useState(false);
   const [dragItemId, setDragItemId] = useState<string | null>(null);
@@ -232,11 +232,14 @@ export function InboxContent({
 
   // For queued tab: apply sort (sentiment or manual drag order), then limit
   const orderedQueuedItems = (() => {
-    if (queueSort === 'angriest') {
-      return [...queuedItems].sort((a, b) => a.sentiment - b.sentiment);
-    }
-    if (queueSort === 'happiest') {
-      return [...queuedItems].sort((a, b) => b.sentiment - a.sentiment);
+    if (['1', '2', '3', '4', '5'].includes(queueSort)) {
+      const target = Number(queueSort);
+      return [...queuedItems].sort((a, b) => {
+        const aMatch = a.sentiment === target ? 0 : 1;
+        const bMatch = b.sentiment === target ? 0 : 1;
+        if (aMatch !== bMatch) return aMatch - bMatch;
+        return a.sentiment - b.sentiment;
+      });
     }
     // manual mode: use drag order if available
     if (queueOrder.length === 0) return queuedItems;
@@ -819,8 +822,11 @@ export function InboxContent({
               <div className="flex items-center gap-1">
                 <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
                 {([
-                  ['angriest', '\u{1F624} Angriest'],
-                  ['happiest', '\u{1F60D} Happiest'],
+                  ['1', '\u{1F624}'],
+                  ['2', '\u{1F615}'],
+                  ['3', '\u{1F610}'],
+                  ['4', '\u{1F642}'],
+                  ['5', '\u{1F60D}'],
                   ['manual', '\u2756 Manual'],
                 ] as [string, string][]).map(([key, label]) => (
                   <button
@@ -832,7 +838,9 @@ export function InboxContent({
                       background: queueSort === key ? 'var(--accent-light)' : 'transparent',
                       color: queueSort === key ? 'var(--accent)' : 'var(--text-muted)',
                       cursor: 'pointer',
+                      fontSize: key !== 'manual' ? '16px' : undefined,
                     }}
+                    title={key !== 'manual' ? `Sort by sentiment ${key}` : 'Manual drag order'}
                   >
                     {label}
                   </button>
