@@ -107,9 +107,12 @@ function buildFallback(feedbackItems: LinkedItem[], supportItems: LinkedItem[], 
   return actions.slice(0, 6);
 }
 
-export async function ActionItemsContent({ userId }: { userId: string }) {
+export async function ActionItemsContent({ userId, projectIds }: { userId: string; projectIds?: string[] }) {
   const now = new Date();
-  const memberships = await db.projectMember.findMany({ where: { userId }, include: { project: { select: { id: true, name: true } } } });
+  const memberships = await db.projectMember.findMany({
+    where: projectIds ? { userId, projectId: { in: projectIds } } : { userId },
+    include: { project: { select: { id: true, name: true } } },
+  });
 
   const projects = await Promise.all(
     memberships.map(async (m) => {
