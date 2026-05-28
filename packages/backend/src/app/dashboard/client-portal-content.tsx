@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PortalTabs } from '@/app/my/[key]/portal-tabs';
 import type { PortalTicket } from '@/app/my/[key]/portal-tickets';
+import type { PortalStats } from '@/app/my/[key]/portal-tabs';
 
 interface PortalProject {
   id: string;
@@ -49,10 +50,12 @@ export function ClientPortalContent({
   projects,
   appUrl,
   ticketsByProject,
+  statsByProject,
 }: {
   projects: PortalProject[];
   appUrl: string;
   ticketsByProject: Record<string, { tickets: PortalTicket[]; totalInQueue: number }>;
+  statsByProject?: Record<string, PortalStats>;
 }) {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const activeProject = activeProjectId
@@ -111,6 +114,7 @@ export function ClientPortalContent({
             weeks={weeks}
             tickets={ticketsByProject[activeProject.id]?.tickets || []}
             totalInQueue={ticketsByProject[activeProject.id]?.totalInQueue || 0}
+            stats={statsByProject?.[activeProject.id]}
           />
         </div>
       </>

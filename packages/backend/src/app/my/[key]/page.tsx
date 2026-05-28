@@ -62,22 +62,31 @@ export default async function MyPortalPage({
 
   const weeks = generateWeeks(project.createdAt);
 
-  const ticketItems = await db.feedback.findMany({
-    where: {
-      projectId: project.id,
-      stage: { not: null },
-      OR: [{ status: null }, { status: { notIn: ['delete'] } }],
-    },
-    select: {
-      id: true,
-      ticketName: true,
-      responses: true,
-      stage: true,
-      replyToken: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: 'asc' },
-  });
+  const [ticketItems, totalSubmitted] = await Promise.all([
+    db.feedback.findMany({
+      where: {
+        projectId: project.id,
+        stage: { not: null },
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+      },
+      select: {
+        id: true,
+        ticketName: true,
+        responses: true,
+        stage: true,
+        replyToken: true,
+        createdAt: true,
+        completedStageAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+    db.feedback.count({
+      where: {
+        projectId: project.id,
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+      },
+    }),
+  ]);
 
   let position = 0;
   const tickets = ticketItems.map((item) => {
@@ -94,10 +103,28 @@ export default async function MyPortalPage({
       position: isInQueue ? position : 0,
       replyToken: item.replyToken,
       createdAt: item.createdAt.toISOString(),
+      completedAt: item.completedStageAt?.toISOString() || null,
     };
   });
 
   const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
+  const completedTickets = ticketItems.filter((t) => t.stage === 'completed');
+  const completedCount = completedTickets.length;
+
+  // Avg resolution time in days
+  let avgDays = 0;
+  if (completedTickets.length > 0) {
+    const totalMs = completedTickets.reduce((sum, t) => {
+      if (!t.completedStageAt) return sum;
+      return sum + (t.completedStageAt.getTime() - t.createdAt.getTime());
+    }, 0);
+    const withDates = completedTickets.filter((t) => t.completedStageAt);
+    if (withDates.length > 0) {
+      avgDays = Math.round(totalMs / withDates.length / (1000 * 60 * 60 * 24));
+    }
+  }
+
+  const stats = { totalSubmitted, completedCount, avgDays };
 
   const internalKey = process.env.TC_INTERNAL_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
@@ -136,6 +163,7 @@ export default async function MyPortalPage({
             weeks={weeks}
             tickets={tickets}
             totalInQueue={totalInQueue}
+            stats={stats}
           />
         </div>
         {internalKey && (
