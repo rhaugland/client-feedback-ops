@@ -363,6 +363,23 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
       };
     };
 
+    // Flat tickets list for Tickets tab
+    let pos = 0;
+    const flatTickets = projectTickets.map((item) => {
+      const responses = item.responses as { primary?: string } | null;
+      const isInQueue = item.stage !== 'completed';
+      if (isInQueue) pos++;
+      return {
+        id: item.id,
+        ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
+        preview: (responses?.primary || '').slice(0, 80),
+        stage: item.stage!,
+        position: isInQueue ? pos : 0,
+        replyToken: item.replyToken,
+        createdAt: item.createdAt.toISOString(),
+      };
+    });
+
     portalDataByProject[projectId] = {
       avgSentiment,
       sentimentItems,
@@ -376,6 +393,8 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
       pastTickets: past
         .map((item) => mapTicket(item, 0))
         .sort((a, b) => new Date(b.completedAt || b.createdAt).getTime() - new Date(a.completedAt || a.createdAt).getTime()),
+      tickets: flatTickets,
+      totalInQueue: flatTickets.filter((t) => t.stage !== 'completed').length,
     };
   }
 

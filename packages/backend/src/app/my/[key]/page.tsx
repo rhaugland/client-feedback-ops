@@ -132,6 +132,24 @@ export default async function MyPortalPage({
     .map((item) => mapTicket(item, 0))
     .sort((a, b) => new Date(b.completedAt || b.createdAt).getTime() - new Date(a.completedAt || a.createdAt).getTime());
 
+  // Flat tickets list for Tickets tab (position only for non-completed)
+  let pos = 0;
+  const tickets = stagedTickets.map((item) => {
+    const responses = item.responses as { primary?: string } | null;
+    const isInQueue = item.stage !== 'completed';
+    if (isInQueue) pos++;
+    return {
+      id: item.id,
+      ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
+      preview: (responses?.primary || '').slice(0, 80),
+      stage: item.stage!,
+      position: isInQueue ? pos : 0,
+      replyToken: item.replyToken,
+      createdAt: item.createdAt.toISOString(),
+    };
+  });
+  const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
+
   const activity = {
     totalSubmitted: allFeedback.length,
     totalResolved: past.length,
@@ -177,6 +195,8 @@ export default async function MyPortalPage({
             activity={activity}
             outstandingTickets={outstandingTickets}
             pastTickets={pastTickets}
+            tickets={tickets}
+            totalInQueue={totalInQueue}
           />
         </div>
         {internalKey && (
