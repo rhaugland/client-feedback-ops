@@ -5,6 +5,46 @@ import { RateLimiter } from '@/lib/rate-limit';
 
 const limiter = new RateLimiter(1, 10_000); // 1 batch per 10 seconds per API key
 
+interface MonitorSchedule {
+  enabled: boolean;
+  timezone: string;
+  windows: { days: number[]; start: string; end: string }[];
+}
+
+function isWithinSchedule(schedule: unknown): boolean {
+  if (!schedule || typeof schedule !== 'object') return true; // no schedule = always on
+  const s = schedule as MonitorSchedule;
+  if (!s.enabled || !s.windows?.length) return true; // schedule disabled or empty = always on
+
+  const now = new Date();
+  // Get current time in the configured timezone
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: s.timezone || 'America/Chicago',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(now);
+  const dayName = parts.find((p) => p.type === 'weekday')?.value || '';
+  const hour = parseInt(parts.find((p) => p.type === 'hour')?.value || '0');
+  const minute = parseInt(parts.find((p) => p.type === 'minute')?.value || '0');
+  const currentMinutes = hour * 60 + minute;
+
+  const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const currentDay = dayMap[dayName] ?? now.getDay();
+
+  for (const w of s.windows) {
+    if (!w.days.includes(currentDay)) continue;
+    const [sh, sm] = w.start.split(':').map(Number);
+    const [eh, em] = w.end.split(':').map(Number);
+    const startMin = sh * 60 + sm;
+    const endMin = eh * 60 + em;
+    if (currentMinutes >= startMin && currentMinutes < endMin) return true;
+  }
+  return false;
+}
+
 interface ErrorReport {
   message: string;
   pageUrl: string;
@@ -73,6 +113,11 @@ export async function POST(req: Request) {
   // Check if monitor is enabled for this project
   if (!project.monitorEnabled) {
     return NextResponse.json({ error: 'Site monitoring not enabled for this project' }, { status: 403 });
+  }
+
+  // Check schedule — if schedule is active, only accept errors during scheduled windows
+  if (!isWithinSchedule(project.monitorSchedule)) {
+    return NextResponse.json({ error: 'Outside monitoring schedule' }, { status: 403 });
   }
 
   // Rate limiting per API key
