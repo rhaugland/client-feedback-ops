@@ -536,6 +536,7 @@ export function InboxContent({
     { key: 'working' as const, label: 'Working', color: 'var(--accent)', bg: '#F3F0FA' },
     { key: 'pondering' as const, label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
     { key: 'completed' as const, label: 'Completed', color: 'var(--pill-green-text)', bg: 'var(--pill-green-bg)' },
+    { key: 'dismiss' as const, label: 'Dismiss', color: 'var(--text-muted)', bg: 'var(--bg)' },
   ] as const;
 
   // Track local stage changes for mine items
@@ -904,7 +905,7 @@ export function InboxContent({
                   >
                     All
                   </button>
-                  {STAGES.map((s) => (
+                  {STAGES.filter((s) => s.key !== 'dismiss').map((s) => (
                     <button
                       key={s.key}
                       onClick={() => { setStageFilter(s.key); setFilterOpen(false); }}
@@ -1146,14 +1147,19 @@ export function InboxContent({
                               key={s.key}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                if (s.key !== currentStage) setStage(item.id, s.key);
+                                if (s.key === 'dismiss') {
+                                  if (item.type === 'alert') dismissAlert(item.id);
+                                  else dismissItem(item.id);
+                                } else if (s.key !== currentStage) {
+                                  setStage(item.id, s.key);
+                                }
                                 setCardStageMenuId(null);
                               }}
                               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full transition-all"
                               style={{
                                 background: s.key === currentStage ? s.color : s.bg,
                                 color: s.key === currentStage ? '#fff' : s.color,
-                                border: 'none',
+                                border: s.key === 'dismiss' ? '1px solid var(--border)' : 'none',
                                 cursor: 'pointer',
                               }}
                             >
@@ -1272,10 +1278,20 @@ export function InboxContent({
                             { key: 'working' as const, label: 'Working', color: 'var(--text)' },
                             { key: 'pondering' as const, label: 'Pondering', color: 'var(--text)' },
                             { key: 'completed' as const, label: 'Completed', color: 'var(--accent)' },
+                            { key: 'dismiss' as const, label: 'Dismiss', color: 'var(--text-muted)' },
                           ]).map((s) => (
                             <button
                               key={s.key}
-                              onClick={(e) => { e.stopPropagation(); setStage(item.id, s.key); }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (s.key === 'dismiss') {
+                                  if (item.type === 'alert') dismissAlert(item.id);
+                                  else dismissItem(item.id);
+                                  setStageMenuId(null);
+                                } else {
+                                  setStage(item.id, s.key);
+                                }
+                              }}
                               disabled={stagingId === item.id}
                               className="flex items-center gap-2 px-2 py-1.5 rounded text-[11px] font-medium text-left w-full hover:bg-gray-50"
                               style={{ background: 'none', border: 'none', cursor: 'pointer', color: s.color }}
@@ -1311,24 +1327,6 @@ export function InboxContent({
                               {stagingId === item.id ? '...' : 'Queue'}
                             </button>
                           )}
-                          {/* Dismiss button */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (item.type === 'alert') dismissAlert(item.id);
-                              else dismissItem(item.id);
-                            }}
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold transition-all"
-                            style={{
-                              background: 'var(--bg)',
-                              color: 'var(--text-muted)',
-                              border: '1px solid var(--border)',
-                              cursor: 'pointer',
-                            }}
-                            title="Dismiss"
-                          >
-                            Dismiss
-                          </button>
                           {/* More options (stage picker) */}
                           <button
                             onClick={(e) => { e.stopPropagation(); setStageMenuId(item.id); }}
