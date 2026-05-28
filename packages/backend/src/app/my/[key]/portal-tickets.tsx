@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export interface PortalTicket {
   id: string;
@@ -19,6 +19,8 @@ const STAGE_COLORS: Record<string, string> = {
   pondering: '#D4956B',
   completed: '#B4A0D6',
 };
+
+const EMAIL_STORAGE_KEY = 'tc_portal_email';
 
 function timeAgo(dateStr: string): string {
   const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
@@ -52,42 +54,25 @@ export function PortalTickets({
   const [tickets, setTickets] = useState(initialTickets);
   const [search, setSearch] = useState('');
   const [myOnly, setMyOnly] = useState(false);
-  const [emailInput, setEmailInput] = useState(userEmail);
-  const [emailSaved, setEmailSaved] = useState(!!userEmail);
-
-  // Sync when parent email changes
-  useEffect(() => {
-    setEmailInput(userEmail);
-    setEmailSaved(!!userEmail);
-  }, [userEmail]);
-
-  function saveEmail() {
-    const val = emailInput.trim().toLowerCase();
-    if (!val || !val.includes('@')) return;
-    onEmailChange(val);
-    setEmailSaved(true);
-  }
-
-  function clearEmail() {
-    onEmailChange('');
-    setEmailInput('');
-    setEmailSaved(false);
-    setMyOnly(false);
-  }
 
   const normalizedEmail = userEmail.toLowerCase();
 
-  async function toggleWatch(ticketId: string, currentlyWatching: boolean) {
-    if (!normalizedEmail) return;
+  async function watchTicket(ticketId: string, email: string, watch: boolean) {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes('@')) return;
+
+    // Save email globally for future use
+    onEmailChange(trimmed);
+
     // Optimistic update
     setTickets((prev) =>
       prev.map((t) =>
         t.id === ticketId
           ? {
               ...t,
-              watchers: currentlyWatching
-                ? t.watchers.filter((e) => e !== normalizedEmail)
-                : [...t.watchers, normalizedEmail],
+              watchers: watch
+                ? [...t.watchers.filter((e) => e !== trimmed), trimmed]
+                : t.watchers.filter((e) => e !== trimmed),
             }
           : t,
       ),
@@ -97,12 +82,7 @@ export function PortalTickets({
       await fetch('/api/v1/portal/watch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          key: apiKey,
-          feedbackId: ticketId,
-          email: normalizedEmail,
-          watch: !currentlyWatching,
-        }),
+        body: JSON.stringify({ key: apiKey, feedbackId: ticketId, email: trimmed, watch }),
       });
     } catch {
       // Revert on failure
@@ -111,9 +91,9 @@ export function PortalTickets({
           t.id === ticketId
             ? {
                 ...t,
-                watchers: currentlyWatching
-                  ? [...t.watchers, normalizedEmail]
-                  : t.watchers.filter((e) => e !== normalizedEmail),
+                watchers: watch
+                  ? t.watchers.filter((e) => e !== trimmed)
+                  : [...t.watchers, trimmed],
               }
             : t,
         ),
@@ -123,18 +103,8 @@ export function PortalTickets({
 
   if (initialTickets.length === 0) {
     return (
-      <div>
-        <EmailBar
-          emailInput={emailInput}
-          emailSaved={emailSaved}
-          accent={accent}
-          onInputChange={setEmailInput}
-          onSave={saveEmail}
-          onClear={clearEmail}
-        />
-        <div style={{ textAlign: 'center', padding: '48px 24px', color: '#8A8580' }}>
-          <p style={{ fontSize: 15 }}>No tickets yet.</p>
-        </div>
+      <div style={{ textAlign: 'center', padding: '48px 24px', color: '#8A8580' }}>
+        <p style={{ fontSize: 15 }}>No tickets yet.</p>
       </div>
     );
   }
@@ -167,15 +137,6 @@ export function PortalTickets({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <EmailBar
-        emailInput={emailInput}
-        emailSaved={emailSaved}
-        accent={accent}
-        onInputChange={setEmailInput}
-        onSave={saveEmail}
-        onClear={clearEmail}
-      />
-
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1, position: 'relative' }}>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
@@ -242,85 +203,10 @@ export function PortalTickets({
             accent={accent}
             defaultOpen={group.defaultOpen}
             userEmail={normalizedEmail}
-            onToggleWatch={toggleWatch}
+            onWatch={watchTicket}
           />
         ))
       )}
-    </div>
-  );
-}
-
-function EmailBar({
-  emailInput,
-  emailSaved,
-  accent,
-  onInputChange,
-  onSave,
-  onClear,
-}: {
-  emailInput: string;
-  emailSaved: boolean;
-  accent: string;
-  onInputChange: (v: string) => void;
-  onSave: () => void;
-  onClear: () => void;
-}) {
-  if (emailSaved) {
-    return (
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        padding: '10px 14px', background: '#FAF8F5', borderRadius: 10,
-        border: '1px solid #EDE9E4', marginBottom: 4,
-      }}>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
-          <rect x="1.5" y="3" width="13" height="10" rx="2" stroke={accent} strokeWidth="1.3" />
-          <path d="M1.5 5l6.5 4 6.5-4" stroke={accent} strokeWidth="1.3" strokeLinecap="round" />
-        </svg>
-        <span style={{ fontSize: 12, color: '#2D2A26', flex: 1, fontWeight: 500 }}>
-          {emailInput}
-        </span>
-        <button
-          onClick={onClear}
-          style={{
-            fontSize: 11, color: '#B0ACA7', background: 'none', border: 'none',
-            cursor: 'pointer', fontFamily: 'inherit', padding: 0,
-          }}
-        >
-          Change
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{
-      display: 'flex', gap: 8, marginBottom: 4,
-    }}>
-      <input
-        type="email"
-        value={emailInput}
-        onChange={(e) => onInputChange(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && onSave()}
-        placeholder="Enter your email to track & watch tickets"
-        style={{
-          flex: 1, fontSize: 13, padding: '8px 12px',
-          border: '1px solid #EDE9E4', borderRadius: 8,
-          background: '#fff', outline: 'none', fontFamily: 'inherit',
-          color: '#2D2A26',
-        }}
-      />
-      <button
-        onClick={onSave}
-        style={{
-          fontSize: 12, fontWeight: 600, padding: '8px 14px',
-          border: 'none', borderRadius: 8,
-          background: accent, color: '#fff',
-          cursor: 'pointer', fontFamily: 'inherit',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        Save
-      </button>
     </div>
   );
 }
@@ -333,7 +219,7 @@ function TicketGroup({
   accent,
   defaultOpen,
   userEmail,
-  onToggleWatch,
+  onWatch,
 }: {
   label: string;
   icon: string;
@@ -342,7 +228,7 @@ function TicketGroup({
   accent: string;
   defaultOpen: boolean;
   userEmail: string;
-  onToggleWatch: (ticketId: string, currentlyWatching: boolean) => void;
+  onWatch: (ticketId: string, email: string, watch: boolean) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -378,7 +264,7 @@ function TicketGroup({
               trackToken={trackToken}
               accent={accent}
               userEmail={userEmail}
-              onToggleWatch={onToggleWatch}
+              onWatch={onWatch}
             />
           ))}
         </div>
@@ -392,18 +278,50 @@ function TicketCard({
   trackToken,
   accent,
   userEmail,
-  onToggleWatch,
+  onWatch,
 }: {
   ticket: PortalTicket;
   trackToken: string | null;
   accent: string;
   userEmail: string;
-  onToggleWatch: (ticketId: string, currentlyWatching: boolean) => void;
+  onWatch: (ticketId: string, email: string, watch: boolean) => void;
 }) {
   const stageColor = STAGE_COLORS[ticket.stage] || accent;
   const isTracked = trackToken && ticket.replyToken === trackToken;
   const isWatching = userEmail ? ticket.watchers.includes(userEmail) : false;
   const isMine = isTracked || isWatching;
+
+  const [showEmailInput, setShowEmailInput] = useState(false);
+  const [localEmail, setLocalEmail] = useState(userEmail);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (showEmailInput && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [showEmailInput]);
+
+  // Update local email when global email changes
+  useEffect(() => {
+    setLocalEmail(userEmail);
+  }, [userEmail]);
+
+  function handleNotifyClick() {
+    if (userEmail) {
+      // Already have email, toggle watch directly
+      onWatch(ticket.id, userEmail, !isWatching);
+    } else {
+      // Show inline email input
+      setShowEmailInput(true);
+    }
+  }
+
+  function handleEmailSubmit() {
+    const trimmed = localEmail.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes('@')) return;
+    onWatch(ticket.id, trimmed, true);
+    setShowEmailInput(false);
+  }
 
   return (
     <div
@@ -431,42 +349,88 @@ function TicketCard({
           {ticket.stage === 'completed' ? 'Done' : `#${ticket.position} in line`}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {userEmail && (
-            <button
-              onClick={() => onToggleWatch(ticket.id, isWatching)}
-              title={isWatching ? 'Stop watching' : 'Watch for updates'}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 4,
-                fontSize: 11, fontWeight: 500,
-                padding: '3px 8px', borderRadius: 99,
-                border: `1px solid ${isWatching ? accent : '#EDE9E4'}`,
-                background: isWatching ? `${accent}12` : 'transparent',
-                color: isWatching ? accent : '#B0ACA7',
-                cursor: 'pointer', fontFamily: 'inherit',
-                transition: 'all 0.15s',
-              }}
-            >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                {isWatching ? (
-                  <>
-                    <path d="M1 8s3-5.5 7-5.5S15 8 15 8s-3 5.5-7 5.5S1 8 1 8z" stroke="currentColor" strokeWidth="1.3" />
-                    <circle cx="8" cy="8" r="2.5" fill="currentColor" />
-                  </>
-                ) : (
-                  <>
-                    <path d="M1 8s3-5.5 7-5.5S15 8 15 8s-3 5.5-7 5.5S1 8 1 8z" stroke="currentColor" strokeWidth="1.3" />
-                    <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                  </>
-                )}
-              </svg>
-              {isWatching ? 'Watching' : 'Watch'}
-            </button>
-          )}
+          <button
+            onClick={handleNotifyClick}
+            title={isWatching ? 'Stop watching' : 'Get notified of updates'}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 4,
+              fontSize: 11, fontWeight: 500,
+              padding: '3px 8px', borderRadius: 99,
+              border: `1px solid ${isWatching ? accent : '#EDE9E4'}`,
+              background: isWatching ? `${accent}12` : 'transparent',
+              color: isWatching ? accent : '#B0ACA7',
+              cursor: 'pointer', fontFamily: 'inherit',
+              transition: 'all 0.15s',
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              {isWatching ? (
+                <>
+                  <path d="M1 8s3-5.5 7-5.5S15 8 15 8s-3 5.5-7 5.5S1 8 1 8z" stroke="currentColor" strokeWidth="1.3" />
+                  <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+                </>
+              ) : (
+                <>
+                  <rect x="1.5" y="4" width="13" height="9" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                  <path d="M1.5 6l6.5 3.5L14.5 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                </>
+              )}
+            </svg>
+            {isWatching ? 'Watching' : 'Notify me'}
+          </button>
           <span style={{ fontSize: 11, color: '#B0ACA7' }}>
             {timeAgo(ticket.createdAt)}
           </span>
         </div>
       </div>
+
+      {/* Inline email input */}
+      {showEmailInput && (
+        <div style={{
+          display: 'flex', gap: 6, marginTop: 10,
+          padding: '8px 10px', background: '#FAF8F5', borderRadius: 8,
+          border: '1px solid #EDE9E4',
+        }}>
+          <input
+            ref={inputRef}
+            type="email"
+            value={localEmail}
+            onChange={(e) => setLocalEmail(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleEmailSubmit()}
+            placeholder="your@email.com"
+            style={{
+              flex: 1, fontSize: 12, padding: '6px 8px',
+              border: '1px solid #EDE9E4', borderRadius: 6,
+              background: '#fff', outline: 'none', fontFamily: 'inherit',
+              color: '#2D2A26',
+            }}
+          />
+          <button
+            onClick={handleEmailSubmit}
+            style={{
+              fontSize: 11, fontWeight: 600, padding: '6px 12px',
+              border: 'none', borderRadius: 6,
+              background: accent, color: '#fff',
+              cursor: 'pointer', fontFamily: 'inherit',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Watch
+          </button>
+          <button
+            onClick={() => setShowEmailInput(false)}
+            style={{
+              fontSize: 11, padding: '6px 8px',
+              border: '1px solid #EDE9E4', borderRadius: 6,
+              background: '#fff', color: '#8A8580',
+              cursor: 'pointer', fontFamily: 'inherit',
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
       {isMine && (
         <span
           style={{
