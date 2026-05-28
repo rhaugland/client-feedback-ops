@@ -26,20 +26,27 @@ interface ConnectivityStatus {
     connected: boolean;
     webhookUrl: string;
   };
+  monitor: {
+    connected: boolean;
+    enabled: boolean;
+    errorCount: number;
+  };
 }
 
-type CardKey = 'widget' | 'costs' | 'slack';
+type CardKey = 'widget' | 'costs' | 'slack' | 'monitor';
 
 const CARD_ICONS: Record<CardKey, React.ReactNode> = {
   widget: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
   costs: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1v14M5.5 3.5C5.5 3.5 6.5 2.5 8 2.5s3 1 3 2.25S9.5 7 8 7s-3 .75-3 2.25S6.5 13.5 8 13.5s2.5-1 2.5-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   slack: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  monitor: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z" stroke="currentColor" strokeWidth="1.3" /><path d="M8 4v4l2.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M12.5 2.5l1 1M3.5 2.5l-1 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
 };
 
 const CARDS: { key: CardKey; label: string; description: string }[] = [
   { key: 'widget', label: 'Widget', description: 'Feedback & support widget for your website' },
   { key: 'costs', label: 'Cost Analysis', description: 'Track AI, API, and hosting costs' },
   { key: 'slack', label: 'Slack', description: 'Get notified when feedback arrives' },
+  { key: 'monitor', label: 'Site Monitor', description: 'Capture JS errors and failed requests from your site' },
 ];
 
 export function ConnectivityPortal({
@@ -69,6 +76,10 @@ export function ConnectivityPortal({
   const [logoDragging, setLogoDragging] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
+  // Monitor inline state
+  const [monitorEnabled, setMonitorEnabled] = useState(false);
+  const [monitorSaving, setMonitorSaving] = useState(false);
+
   const fetchStatus = useCallback(async (projectId: string) => {
     if (!projectId) return;
     setLoading(true);
@@ -82,6 +93,9 @@ export function ConnectivityPortal({
         setWidgetColors(data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' });
         const m = data.widget.widgetModes;
         setWidgetModes({ feedback: m.feedback, support: m.support, onboarding: m.onboarding ?? false, client: m.client ?? false });
+        if (data.monitor) {
+          setMonitorEnabled(data.monitor.enabled);
+        }
       }
     } catch {
       setStatus(null);
@@ -298,11 +312,23 @@ export function ConnectivityPortal({
                       <span
                         className="text-[10px] font-medium px-2 py-0.5 rounded-full"
                         style={{
-                          background: connected ? '#DCFCE7' : '#F3F4F6',
-                          color: connected ? '#166534' : '#6B7280',
+                          background: connected
+                            ? '#DCFCE7'
+                            : card.key === 'monitor' && status?.monitor?.enabled
+                            ? '#EFF6FF'
+                            : '#F3F4F6',
+                          color: connected
+                            ? '#166534'
+                            : card.key === 'monitor' && status?.monitor?.enabled
+                            ? '#1D4ED8'
+                            : '#6B7280',
                         }}
                       >
-                        {connected ? 'Connected' : 'Not Connected'}
+                        {connected
+                          ? 'Connected'
+                          : card.key === 'monitor' && status?.monitor?.enabled
+                          ? 'Enabled'
+                          : 'Not Connected'}
                       </span>
                     </div>
                     <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted, #9B9690)' }}>{card.description}</p>
@@ -534,6 +560,80 @@ tc.hosting('Vercel', 20.00);`}
                               {slackMessage.text}
                             </div>
                           )}
+                        </div>
+                      )}
+
+                      {/* ── Site Monitor expanded ── */}
+                      {card.key === 'monitor' && (
+                        <div className="flex flex-col gap-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-[12px] font-medium" style={{ color: 'var(--text)' }}>
+                                Error Monitoring
+                              </p>
+                              <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                                {monitorEnabled
+                                  ? 'Errors are being captured and will appear in your inbox'
+                                  : 'Enable to start capturing errors from your site'}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => setMonitorEnabled(!monitorEnabled)}
+                              className="relative rounded-full transition-colors"
+                              style={{
+                                width: 40,
+                                height: 22,
+                                background: monitorEnabled ? '#9B7ED8' : 'var(--border)',
+                                border: 'none',
+                                cursor: 'pointer',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <span
+                                className="absolute rounded-full bg-white transition-transform"
+                                style={{
+                                  width: 16,
+                                  height: 16,
+                                  top: 3,
+                                  left: monitorEnabled ? 21 : 3,
+                                }}
+                              />
+                            </button>
+                          </div>
+
+                          {monitorEnabled && status?.monitor && status.monitor.errorCount > 0 && (
+                            <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                              {status.monitor.errorCount} error{status.monitor.errorCount === 1 ? '' : 's'} captured.{' '}
+                              <a href="/dashboard" className="font-medium" style={{ color: '#9B7ED8' }}>
+                                View in Inbox &rarr;
+                              </a>
+                            </p>
+                          )}
+
+                          <p className="text-[11px]" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
+                            No additional installation required &mdash; monitoring uses your existing widget script tag.
+                          </p>
+
+                          <button
+                            onClick={async () => {
+                              setMonitorSaving(true);
+                              try {
+                                await fetch('/api/v1/projects/widget', {
+                                  method: 'PATCH',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ projectId: selectedProjectId, monitorEnabled }),
+                                });
+                                fetchStatus(selectedProjectId);
+                              } finally {
+                                setMonitorSaving(false);
+                              }
+                            }}
+                            disabled={monitorSaving}
+                            className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
+                            style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: monitorSaving ? 0.6 : 1 }}
+                          >
+                            {monitorSaving ? 'Saving...' : 'Save'}
+                          </button>
                         </div>
                       )}
 
