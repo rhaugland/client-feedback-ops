@@ -848,19 +848,21 @@ function ReceiptSection({
     <div className="card mt-2 p-5" style={{ borderRadius: '12px' }}>
       {/* Controls */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <div>
-          <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Client</label>
-          <select
-            value={receiptProject}
-            onChange={(e) => setReceiptProject(e.target.value)}
-            className="text-[12px] rounded-lg px-2.5 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
-          >
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
+        {projects.length > 1 && (
+          <div>
+            <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Client</label>
+            <select
+              value={receiptProject}
+              onChange={(e) => setReceiptProject(e.target.value)}
+              className="text-[12px] rounded-lg px-2.5 py-1.5"
+              style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label className="text-[11px] font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Month</label>
           <select

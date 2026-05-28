@@ -153,13 +153,17 @@ export function InboxContent({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkActing, setBulkActing] = useState(false);
 
-  // Queued tab: drag-and-drop order + limit + sort + focus
+  // Queued tab: drag-and-drop order + limit + sort + focus + filter
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
   const [queueLimit, setQueueLimit] = useState<number>(0); // 0 = all
   const [queueSort, setQueueSort] = useState<'manual' | '1' | '2' | '3' | '4' | '5'>('manual');
+  const [sortOpen, setSortOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [stageFilter, setStageFilter] = useState<string>('all');
   const [focusOpen, setFocusOpen] = useState(false);
   const [dragItemId, setDragItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
+  const [cardStageMenuId, setCardStageMenuId] = useState<string | null>(null);
 
   // Assign to member
   const [assigningId, setAssigningId] = useState<string | null>(null);
@@ -238,7 +242,12 @@ export function InboxContent({
     });
   })();
 
-  const notStaged = activeTab === 'unqueued' ? unqueuedItems : orderedQueuedItems;
+  // Apply stage filter to queued items
+  const filteredQueuedItems = stageFilter === 'all'
+    ? orderedQueuedItems
+    : orderedQueuedItems.filter((item) => (item.stage || 'working') === stageFilter);
+
+  const notStaged = activeTab === 'unqueued' ? unqueuedItems : filteredQueuedItems;
 
   const sorted = [...notStaged].sort((a, b) => {
     if (activeTab === 'queued') return 0; // queued sort is handled by orderedQueuedItems
@@ -800,84 +809,157 @@ export function InboxContent({
               ))}
             </div>
           )}
-          {/* Sort + Focus controls (queued tab only) */}
+          {/* Sort / Filter / Focus icons (queued tab only) */}
           {activeTab === 'queued' && queuedItems.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-1">
-                <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>Sort:</span>
-                {([
-                  ['1', '\u{1F624}'],
-                  ['2', '\u{1F615}'],
-                  ['3', '\u{1F610}'],
-                  ['4', '\u{1F642}'],
-                  ['5', '\u{1F60D}'],
-                  ['manual', '\u2756 Manual'],
-                ] as [string, string][]).map(([key, label]) => (
+            <div className="flex items-center gap-1" style={{ position: 'relative' }}>
+              {/* Sort icon */}
+              <button
+                onClick={() => { setSortOpen(!sortOpen); setFilterOpen(false); setFocusOpen(false); }}
+                className="p-1.5 rounded transition-all flex items-center gap-1"
+                style={{
+                  border: 'none',
+                  background: sortOpen || queueSort !== 'manual' ? 'var(--accent-light)' : 'transparent',
+                  color: sortOpen || queueSort !== 'manual' ? 'var(--accent)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                }}
+                title="Sort"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+              </button>
+              {sortOpen && (
+                <div
+                  className="flex items-center gap-0.5 p-1.5 rounded-lg shadow-lg"
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', position: 'absolute', top: '100%', left: 0, zIndex: 50, marginTop: 4, whiteSpace: 'nowrap' }}
+                >
+                  {([
+                    ['1', String.fromCodePoint(0x1F624)],
+                    ['2', String.fromCodePoint(0x1F615)],
+                    ['3', String.fromCodePoint(0x1F610)],
+                    ['4', String.fromCodePoint(0x1F642)],
+                    ['5', String.fromCodePoint(0x1F60D)],
+                    ['manual', String.fromCodePoint(0x2756)],
+                  ] as [string, string][]).map(([key, label]) => (
+                    <button
+                      key={key}
+                      onClick={() => { setQueueSort(key as typeof queueSort); if (key !== 'manual') setSortOpen(false); }}
+                      className="px-2 py-1 rounded transition-all"
+                      style={{
+                        border: 'none',
+                        background: queueSort === key ? 'var(--accent-light)' : 'transparent',
+                        color: queueSort === key ? 'var(--accent)' : 'var(--text-muted)',
+                        cursor: 'pointer',
+                        fontSize: key !== 'manual' ? '16px' : '14px',
+                      }}
+                      title={key !== 'manual' ? `Sort by sentiment ${key}` : 'Manual drag order'}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  {queueSort === 'manual' && queueOrder.length > 0 && (
+                    <button
+                      onClick={() => setQueueOrder([])}
+                      className="text-[10px] font-medium px-2 py-0.5 rounded ml-1"
+                      style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Filter icon */}
+              <button
+                onClick={() => { setFilterOpen(!filterOpen); setSortOpen(false); setFocusOpen(false); }}
+                className="p-1.5 rounded transition-all flex items-center gap-1"
+                style={{
+                  border: 'none',
+                  background: filterOpen || stageFilter !== 'all' ? 'var(--accent-light)' : 'transparent',
+                  color: filterOpen || stageFilter !== 'all' ? 'var(--accent)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                }}
+                title="Filter by stage"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M1.5 3h13L9 9v4l-2 1V9L1.5 3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {filterOpen && (
+                <div
+                  className="flex items-center gap-0.5 p-1.5 rounded-lg shadow-lg"
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', position: 'absolute', top: '100%', left: 28, zIndex: 50, marginTop: 4, whiteSpace: 'nowrap' }}
+                >
                   <button
-                    key={key}
-                    onClick={() => setQueueSort(key as typeof queueSort)}
-                    className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
+                    onClick={() => { setStageFilter('all'); setFilterOpen(false); }}
+                    className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
                     style={{
                       border: 'none',
-                      background: queueSort === key ? 'var(--accent-light)' : 'transparent',
-                      color: queueSort === key ? 'var(--accent)' : 'var(--text-muted)',
+                      background: stageFilter === 'all' ? 'var(--accent-light)' : 'transparent',
+                      color: stageFilter === 'all' ? 'var(--accent)' : 'var(--text-muted)',
                       cursor: 'pointer',
-                      fontSize: key !== 'manual' ? '16px' : undefined,
                     }}
-                    title={key !== 'manual' ? `Sort by sentiment ${key}` : 'Manual drag order'}
                   >
-                    {label}
+                    All
                   </button>
-                ))}
-                {queueSort === 'manual' && queueOrder.length > 0 && (
-                  <button
-                    onClick={() => setQueueOrder([])}
-                    className="text-[10px] font-medium px-2 py-0.5 rounded transition-all ml-1"
-                    style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}
-                    title="Reset to default order"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setFocusOpen(!focusOpen)}
-                  className="text-[11px] font-medium px-2 py-0.5 rounded transition-all flex items-center gap-1"
-                  style={{
-                    border: 'none',
-                    background: queueLimit > 0 ? 'var(--accent-light)' : 'transparent',
-                    color: queueLimit > 0 ? 'var(--accent)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                  }}
-                  title="Limit visible cards"
+                  {STAGES.map((s) => (
+                    <button
+                      key={s.key}
+                      onClick={() => { setStageFilter(s.key); setFilterOpen(false); }}
+                      className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
+                      style={{
+                        border: 'none',
+                        background: stageFilter === s.key ? s.bg : 'transparent',
+                        color: stageFilter === s.key ? s.color : 'var(--text-muted)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Focus icon */}
+              <button
+                onClick={() => { setFocusOpen(!focusOpen); setSortOpen(false); setFilterOpen(false); }}
+                className="p-1.5 rounded transition-all flex items-center gap-1"
+                style={{
+                  border: 'none',
+                  background: focusOpen || queueLimit > 0 ? 'var(--accent-light)' : 'transparent',
+                  color: focusOpen || queueLimit > 0 ? 'var(--accent)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                }}
+                title="Focus — limit visible cards"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                  <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+                </svg>
+                {queueLimit > 0 && <span className="text-[10px] font-semibold">{queueLimit}</span>}
+              </button>
+              {focusOpen && (
+                <div
+                  className="flex items-center gap-0.5 p-1.5 rounded-lg shadow-lg"
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', position: 'absolute', top: '100%', right: 0, zIndex: 50, marginTop: 4, whiteSpace: 'nowrap' }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                    <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                    <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.3" />
-                  </svg>
-                  Focus{queueLimit > 0 ? ` (${queueLimit})` : ''}
-                </button>
-                {focusOpen && (
-                  <div className="flex items-center gap-0.5">
-                    {([1, 3, 5, 10, 0] as number[]).map((n) => (
-                      <button
-                        key={n}
-                        onClick={() => { setQueueLimit(n); setFocusOpen(false); }}
-                        className="text-[11px] font-medium px-2 py-0.5 rounded transition-all"
-                        style={{
-                          border: 'none',
-                          background: queueLimit === n ? 'var(--accent-light)' : 'transparent',
-                          color: queueLimit === n ? 'var(--accent)' : 'var(--text-muted)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {n === 0 ? 'All' : n}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                  {([1, 3, 5, 10, 0] as number[]).map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => { setQueueLimit(n); setFocusOpen(false); }}
+                      className="text-[11px] font-medium px-2.5 py-1 rounded transition-all"
+                      style={{
+                        border: 'none',
+                        background: queueLimit === n ? 'var(--accent-light)' : 'transparent',
+                        color: queueLimit === n ? 'var(--accent)' : 'var(--text-muted)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {n === 0 ? 'All' : n}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1047,6 +1129,52 @@ export function InboxContent({
                     >
                       {item.projectName}
                     </span>
+                    {/* Clickable stage pill for queued items */}
+                    {(item.stage || stagedIds.has(item.id)) && (() => {
+                      const currentStage = item.stage || 'working';
+                      const stageInfo = STAGES.find((s) => s.key === currentStage) || STAGES[0];
+                      return cardStageMenuId === item.id ? (
+                        <div
+                          className="flex items-center gap-0.5"
+                          style={{ position: 'relative', zIndex: 50 }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {STAGES.map((s) => (
+                            <button
+                              key={s.key}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (s.key !== currentStage) setStage(item.id, s.key);
+                                setCardStageMenuId(null);
+                              }}
+                              className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full transition-all"
+                              style={{
+                                background: s.key === currentStage ? s.color : s.bg,
+                                color: s.key === currentStage ? '#fff' : s.color,
+                                border: 'none',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setCardStageMenuId(item.id); }}
+                          className="text-[9px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 transition-all"
+                          style={{
+                            background: stageInfo.bg,
+                            color: stageInfo.color,
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
+                          title="Change stage"
+                        >
+                          {stageInfo.label}
+                        </button>
+                      );
+                    })()}
                     <span className="text-[11px]" style={{ color: 'var(--text-muted)', opacity: 0.7, flexShrink: 0 }}>
                       {timeAgo(item.createdAt)}
                     </span>
@@ -1163,22 +1291,24 @@ export function InboxContent({
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {/* Queue button — sends to Working */}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setStage(item.id, 'working'); }}
-                            disabled={stagingId === item.id}
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold transition-all"
-                            style={{
-                              background: 'var(--accent)',
-                              color: '#fff',
-                              border: 'none',
-                              cursor: 'pointer',
-                              opacity: stagingId === item.id ? 0.5 : 1,
-                            }}
-                            title="Queue — move to Working"
-                          >
-                            {stagingId === item.id ? '...' : 'Queue'}
-                          </button>
+                          {/* Queue button — only show if not already staged */}
+                          {!(item.stage || stagedIds.has(item.id)) && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setStage(item.id, 'working'); }}
+                              disabled={stagingId === item.id}
+                              className="px-2 py-0.5 rounded text-[10px] font-semibold transition-all"
+                              style={{
+                                background: 'var(--accent)',
+                                color: '#fff',
+                                border: 'none',
+                                cursor: 'pointer',
+                                opacity: stagingId === item.id ? 0.5 : 1,
+                              }}
+                              title="Queue — move to Working"
+                            >
+                              {stagingId === item.id ? '...' : 'Queue'}
+                            </button>
+                          )}
                           {/* Dismiss button */}
                           <button
                             onClick={(e) => {
@@ -1520,7 +1650,7 @@ export function InboxContent({
               ) : (
                 <div style={{ padding: '12px 24px' }}>
                   {/* Stage controls for queued items */}
-                  {activeTab === 'queued' && selected.stage ? (
+                  {selected.stage || stagedIds.has(selected.id) ? (
                     <div className="flex items-center gap-2 mb-3">
                       <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Stage:</span>
                       {STAGES.map((s) => {

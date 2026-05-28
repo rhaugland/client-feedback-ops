@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -13,8 +14,17 @@ export default async function InsightsPage() {
     orderBy: { project: { createdAt: 'asc' } },
   });
 
-  const projects = memberships.map((m) => m.project);
-  const projectIds = projects.map((p) => p.id);
+  const allProjects = memberships.map((m) => m.project);
+  const allProjectIds = allProjects.map((p) => p.id);
+
+  // Read project filter from cookie (same as main dashboard)
+  const cookieStore = await cookies();
+  const cookieProjectId = cookieStore.get('tc_project')?.value || 'all';
+  const filtered = cookieProjectId === 'all'
+    ? allProjectIds
+    : allProjectIds.filter((id) => id === cookieProjectId);
+  const projectIds = filtered.length > 0 ? filtered : allProjectIds;
+  const projects = allProjects.filter((p) => projectIds.includes(p.id));
 
   const [costEntries, costAlerts] = await Promise.all([
     db.costEntry.findMany({

@@ -1,31 +1,42 @@
 'use client';
 
 import { useState } from 'react';
-import { PortalBook } from './portal-book';
+import {
+  PortalDashboard,
+  type SentimentItem,
+  type ActivityStats,
+  type PortalTicketFull,
+} from './portal-dashboard';
 import { PortalTickets, type PortalTicket } from './portal-tickets';
 
-interface PortalTabsProps {
+export interface PortalTabsProps {
   project: { name: string; logoUrl: string | null };
   accent: string;
-  apiKey: string;
   trackToken: string | null;
-  weeks: string[];
+  avgSentiment: number;
+  sentimentItems: SentimentItem[];
+  activity: ActivityStats;
+  outstandingTickets: PortalTicketFull[];
+  pastTickets: PortalTicketFull[];
   tickets: PortalTicket[];
   totalInQueue: number;
 }
 
-type Tab = 'updates' | 'tickets';
+type Tab = 'overview' | 'tickets';
 
 export function PortalTabs({
   project,
   accent,
-  apiKey,
   trackToken,
-  weeks,
+  avgSentiment,
+  sentimentItems,
+  activity,
+  outstandingTickets,
+  pastTickets,
   tickets,
   totalInQueue,
 }: PortalTabsProps) {
-  const defaultTab: Tab = trackToken ? 'tickets' : 'updates';
+  const defaultTab: Tab = trackToken ? 'tickets' : 'overview';
   const [activeTab, setActiveTab] = useState<Tab>(defaultTab);
 
   return (
@@ -61,10 +72,10 @@ export function PortalTabs({
 
       <div className="pt-tab-bar">
         <button
-          className={`pt-tab-btn${activeTab === 'updates' ? ' active' : ''}`}
-          onClick={() => setActiveTab('updates')}
+          className={`pt-tab-btn${activeTab === 'overview' ? ' active' : ''}`}
+          onClick={() => setActiveTab('overview')}
         >
-          Weekly Updates
+          Overview
         </button>
         <button
           className={`pt-tab-btn${activeTab === 'tickets' ? ' active' : ''}`}
@@ -74,14 +85,15 @@ export function PortalTabs({
         </button>
       </div>
 
-      {activeTab === 'updates' ? (
-        <PortalBook
-          project={project}
+      {activeTab === 'overview' ? (
+        <PortalDashboard
           accent={accent}
-          apiKey={apiKey}
-          trackToken={null}
-          weeks={weeks}
-          hideHeader
+          avgSentiment={avgSentiment}
+          sentimentItems={sentimentItems}
+          activity={activity}
+          outstandingTickets={outstandingTickets}
+          pastTickets={pastTickets}
+          trackToken={trackToken}
         />
       ) : (
         <PortalTickets

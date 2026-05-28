@@ -76,6 +76,20 @@ export function showTicketConfirmation(
   autoNameHint.textContent = autoName;
   panel.appendChild(autoNameHint);
 
+  // Email section
+  const emailLabel = document.createElement('div');
+  emailLabel.className = 'tc-confirm-label';
+  emailLabel.style.marginTop = '12px';
+  emailLabel.textContent = 'Get notified when it updates';
+  panel.appendChild(emailLabel);
+
+  const emailInput = document.createElement('input');
+  emailInput.type = 'email';
+  emailInput.className = 'tc-confirm-name-input';
+  emailInput.placeholder = 'your@email.com (optional)';
+  emailInput.maxLength = 254;
+  panel.appendChild(emailInput);
+
   // Done button
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
@@ -83,10 +97,11 @@ export function showTicketConfirmation(
   doneBtn.textContent = 'Done';
   doneBtn.addEventListener('click', () => {
     const name = nameInput.value.trim() || autoName;
+    const email = emailInput.value.trim();
     fetch(`${apiUrl}/api/v1/portal/name-ticket`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: replyToken, name }),
+      body: JSON.stringify({ token: replyToken, name, ...(email ? { email } : {}) }),
     }).catch(() => {});
     onDone();
   });
