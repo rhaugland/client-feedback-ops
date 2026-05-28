@@ -6,8 +6,6 @@ import { categorizeFeedback } from '@/lib/ai/categorize';
 import { extractTags } from '@/lib/ai/tag';
 import { findOrCreateCluster } from '@/lib/ai/dedup';
 import { triageFeedback } from '@/lib/ai/triage';
-import { classifyDomain } from '@/lib/ai/domain';
-import { autoAssign } from '@/lib/auto-assign';
 import { dispatchWebhooks } from '@/lib/webhook';
 import { notifySlackNewFeedback } from '@/lib/slack';
 
@@ -141,9 +139,6 @@ async function processAsync(projectId: string, feedbackId: string, webhookUrls: 
         },
       });
 
-      // 5. Domain classification + auto-assign
-      const domain = await classifyDomain(text, projectId);
-      await autoAssign(projectId, feedbackId, domain);
     }
 
     // 6. Webhooks (always run if configured, regardless of AI)

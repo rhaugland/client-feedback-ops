@@ -74,7 +74,6 @@ export default async function MembersPage() {
     name: string | null;
     role: 'owner' | 'admin' | 'member';
     projects: { id: string; name: string; role: string }[];
-    domains: string[];
   }> = {};
 
   const roleRank = (r: string) => r === 'owner' ? 3 : r === 'admin' ? 2 : 1;
@@ -87,7 +86,6 @@ export default async function MembersPage() {
         name: m.user.name,
         role: m.role as 'owner' | 'admin' | 'member',
         projects: [],
-        domains: m.domains ?? [],
       };
     }
     memberMap[m.userId].projects.push({
@@ -95,12 +93,6 @@ export default async function MembersPage() {
       name: m.project.name,
       role: m.role,
     });
-    // Merge domains from all project memberships (deduplicated)
-    for (const d of (m.domains ?? [])) {
-      if (!memberMap[m.userId].domains.includes(d)) {
-        memberMap[m.userId].domains.push(d);
-      }
-    }
   }
 
   // Set role: if viewing a single project, use the user's role on that project
