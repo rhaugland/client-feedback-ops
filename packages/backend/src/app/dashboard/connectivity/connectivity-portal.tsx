@@ -7,6 +7,18 @@ interface Project {
   name: string;
 }
 
+interface ScheduleWindow {
+  days: number[];
+  start: string;
+  end: string;
+}
+
+interface MonitorSchedule {
+  enabled: boolean;
+  timezone: string;
+  windows: ScheduleWindow[];
+}
+
 interface ConnectivityStatus {
   widget: {
     connected: boolean;
@@ -29,6 +41,7 @@ interface ConnectivityStatus {
   monitor: {
     connected: boolean;
     enabled: boolean;
+    schedule: MonitorSchedule | null;
     errorCount: number;
   };
 }
@@ -56,6 +69,7 @@ interface ProjectState {
   widgetModes: { feedback: boolean; support: boolean; onboarding: boolean; client: boolean };
   widgetSaving: boolean;
   monitorEnabled: boolean;
+  monitorSchedule: MonitorSchedule;
   monitorSaving: boolean;
 }
 
@@ -69,6 +83,7 @@ function defaultState(): ProjectState {
     widgetModes: { feedback: true, support: true, onboarding: false, client: false },
     widgetSaving: false,
     monitorEnabled: false,
+    monitorSchedule: { enabled: false, timezone: 'America/Chicago', windows: [] },
     monitorSaving: false,
   };
 }
@@ -107,6 +122,7 @@ export function ConnectivityPortal({
           widgetColors: data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
           widgetModes: { feedback: m.feedback, support: m.support, onboarding: m.onboarding ?? false, client: m.client ?? false },
           monitorEnabled: data.monitor?.enabled ?? false,
+          monitorSchedule: data.monitor?.schedule ?? { enabled: false, timezone: 'America/Chicago', windows: [] },
         });
       } else {
         updateState(projectId, { status: null, loading: false });
@@ -471,6 +487,138 @@ tc.hosting('Vercel', 20.00);`}
                                   No additional installation required &mdash; monitoring uses your existing widget script tag.
                                 </p>
 
+                                {/* Schedule section */}
+                                {ps.monitorEnabled && (
+                                  <div className="pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+                                    <div className="flex items-center justify-between mb-3">
+                                      <div>
+                                        <p className="text-[12px] font-medium" style={{ color: 'var(--text)' }}>Schedule</p>
+                                        <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                                          {ps.monitorSchedule.enabled
+                                            ? 'Monitor runs only during scheduled windows'
+                                            : 'Monitor runs 24/7 — enable to set specific hours'}
+                                        </p>
+                                      </div>
+                                      <button
+                                        onClick={() => {
+                                          const sched = { ...ps.monitorSchedule, enabled: !ps.monitorSchedule.enabled };
+                                          if (sched.enabled && sched.windows.length === 0) {
+                                            sched.windows = [{ days: [1, 2, 3, 4, 5], start: '08:00', end: '17:00' }];
+                                          }
+                                          updateState(project.id, { monitorSchedule: sched });
+                                        }}
+                                        className="relative rounded-full transition-colors"
+                                        style={{ width: 40, height: 22, background: ps.monitorSchedule.enabled ? '#9B7ED8' : 'var(--border)', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                                      >
+                                        <span className="absolute rounded-full bg-white transition-transform" style={{ width: 16, height: 16, top: 3, left: ps.monitorSchedule.enabled ? 21 : 3 }} />
+                                      </button>
+                                    </div>
+
+                                    {ps.monitorSchedule.enabled && (
+                                      <div className="flex flex-col gap-3">
+                                        {/* Timezone */}
+                                        <div className="flex items-center gap-2">
+                                          <label className="text-[11px] font-medium" style={{ color: 'var(--text-muted)', width: 60 }}>Timezone</label>
+                                          <select
+                                            value={ps.monitorSchedule.timezone}
+                                            onChange={(e) => updateState(project.id, { monitorSchedule: { ...ps.monitorSchedule, timezone: e.target.value } })}
+                                            className="text-[12px] px-2 py-1.5 rounded-lg flex-1"
+                                            style={{ border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', maxWidth: 240 }}
+                                          >
+                                            {['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Australia/Sydney', 'UTC'].map((tz) => (
+                                              <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>
+                                            ))}
+                                          </select>
+                                        </div>
+
+                                        {/* Windows */}
+                                        {ps.monitorSchedule.windows.map((w, wi) => (
+                                          <div key={wi} className="p-3 rounded-lg" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                                            {/* Days */}
+                                            <div className="flex items-center gap-1.5 mb-2.5">
+                                              {(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).map((day, di) => {
+                                                const active = w.days.includes(di);
+                                                return (
+                                                  <button
+                                                    key={day}
+                                                    onClick={() => {
+                                                      const newDays = active ? w.days.filter((d) => d !== di) : [...w.days, di].sort();
+                                                      const windows = [...ps.monitorSchedule.windows];
+                                                      windows[wi] = { ...w, days: newDays };
+                                                      updateState(project.id, { monitorSchedule: { ...ps.monitorSchedule, windows } });
+                                                    }}
+                                                    className="text-[10px] font-semibold rounded-md"
+                                                    style={{
+                                                      width: 34, height: 28,
+                                                      background: active ? '#9B7ED8' : 'transparent',
+                                                      color: active ? '#fff' : 'var(--text-muted)',
+                                                      border: active ? 'none' : '1px solid var(--border)',
+                                                      cursor: 'pointer',
+                                                    }}
+                                                  >
+                                                    {day}
+                                                  </button>
+                                                );
+                                              })}
+                                            </div>
+                                            {/* Time range */}
+                                            <div className="flex items-center gap-2">
+                                              <input
+                                                type="time"
+                                                value={w.start}
+                                                onChange={(e) => {
+                                                  const windows = [...ps.monitorSchedule.windows];
+                                                  windows[wi] = { ...w, start: e.target.value };
+                                                  updateState(project.id, { monitorSchedule: { ...ps.monitorSchedule, windows } });
+                                                }}
+                                                className="text-[12px] px-2 py-1.5 rounded-lg"
+                                                style={{ border: '1px solid var(--border)', background: 'var(--bg-card, #fff)', outline: 'none' }}
+                                              />
+                                              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>to</span>
+                                              <input
+                                                type="time"
+                                                value={w.end}
+                                                onChange={(e) => {
+                                                  const windows = [...ps.monitorSchedule.windows];
+                                                  windows[wi] = { ...w, end: e.target.value };
+                                                  updateState(project.id, { monitorSchedule: { ...ps.monitorSchedule, windows } });
+                                                }}
+                                                className="text-[12px] px-2 py-1.5 rounded-lg"
+                                                style={{ border: '1px solid var(--border)', background: 'var(--bg-card, #fff)', outline: 'none' }}
+                                              />
+                                              {ps.monitorSchedule.windows.length > 1 && (
+                                                <button
+                                                  onClick={() => {
+                                                    const windows = ps.monitorSchedule.windows.filter((_, i) => i !== wi);
+                                                    updateState(project.id, { monitorSchedule: { ...ps.monitorSchedule, windows } });
+                                                  }}
+                                                  className="text-[11px] px-2 py-1 rounded"
+                                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--pill-red-text, #DC2626)' }}
+                                                  title="Remove window"
+                                                >
+                                                  &times;
+                                                </button>
+                                              )}
+                                            </div>
+                                          </div>
+                                        ))}
+
+                                        {/* Add window */}
+                                        <button
+                                          onClick={() => {
+                                            const windows = [...ps.monitorSchedule.windows, { days: [1, 2, 3, 4, 5], start: '08:00', end: '17:00' }];
+                                            updateState(project.id, { monitorSchedule: { ...ps.monitorSchedule, windows } });
+                                          }}
+                                          className="text-[11px] font-medium self-start px-3 py-1.5 rounded-lg"
+                                          style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)' }}
+                                        >
+                                          + Add window
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
                                 <button
                                   onClick={async () => {
                                     updateState(project.id, { monitorSaving: true });
@@ -478,7 +626,11 @@ tc.hosting('Vercel', 20.00);`}
                                       await fetch('/api/v1/projects/widget', {
                                         method: 'PATCH',
                                         headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({ projectId: project.id, monitorEnabled: ps.monitorEnabled }),
+                                        body: JSON.stringify({
+                                          projectId: project.id,
+                                          monitorEnabled: ps.monitorEnabled,
+                                          monitorSchedule: ps.monitorSchedule.enabled ? ps.monitorSchedule : null,
+                                        }),
                                       });
                                       fetchStatus(project.id);
                                     } finally {
