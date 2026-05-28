@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { Sidebar } from './sidebar';
+import { ProjectSelector } from './project-selector';
 import { SentimentIndicator } from './sentiment-indicator';
 import { DarkModeToggle } from './dark-mode-toggle';
 import { HeaderNav } from './header-nav';
@@ -29,8 +30,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const projects = memberships.map((m) => m.project);
   const isAdmin = memberships.some((m) => m.role === 'owner' || m.role === 'admin');
-  const selectedProjectId = cookieStore.get('tc_project')?.value || projects[0]?.id || '';
-  const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
+  const cookieProjectId = cookieStore.get('tc_project')?.value || 'all';
+  const selectedProjectId = cookieProjectId;
+  const selectedProject = cookieProjectId === 'all' ? projects[0] : (projects.find((p) => p.id === cookieProjectId) || projects[0]);
 
   const brandColors = (selectedProject?.brandColors as { primary: string; secondary: string; bg?: string; text?: string } | null) || null;
 
@@ -39,7 +41,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     '--accent-light': brandColors.primary + '12',
   } as React.CSSProperties : {};
 
-  const projectIds = projects.map((p) => p.id);
+  const allProjectIds = projects.map((p) => p.id);
+  const projectIds = cookieProjectId === 'all' ? allProjectIds : allProjectIds.filter((id) => id === cookieProjectId);
 
   // Run ALL data queries in a single parallel batch
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
@@ -148,6 +151,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <span style={{ color: 'var(--accent)' }}>Two</span>{' '}
               <span style={{ color: '#6B6560' }}>Cents</span>
             </a>
+            <span style={{ width: 1, height: 20, background: 'var(--border)' }} />
+            <ProjectSelector
+              projects={projects.map((p) => ({ id: p.id, name: p.name }))}
+              selectedId={selectedProjectId}
+            />
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />

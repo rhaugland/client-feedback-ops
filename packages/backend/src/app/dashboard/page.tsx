@@ -1,6 +1,6 @@
+import { cookies } from 'next/headers';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
-import { getSelectedProject } from '@/lib/project';
 import { ActionItemsContent } from './action-items-content';
 import { InboxContent } from './inbox-content';
 import { CostsContent } from './costs-content';
@@ -16,9 +16,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   const session = await getSession();
   if (!session) return null;
 
-  const membership = await getSelectedProject(session.userId);
+  const memberships = await db.projectMember.findMany({
+    where: { userId: session.userId },
+    include: { project: true },
+    orderBy: { project: { createdAt: 'asc' } },
+  });
 
-  if (!membership) return <DemoInbox />;
+  if (memberships.length === 0) return <DemoInbox />;
+
+  const allProjects = memberships.map((m) => m.project);
+  const allProjectIds = allProjects.map((p) => p.id);
+
+  // Read project filter from cookie
+  const cookieStore = await cookies();
+  const cookieProjectId = cookieStore.get('tc_project')?.value || 'all';
+  const projectIds = cookieProjectId === 'all'
+    ? allProjectIds
+    : allProjectIds.filter((id) => id === cookieProjectId);
+
+  // If filtered to a single project that doesn't exist in memberships, fall back to all
+  const filteredProjectIds = projectIds.length > 0 ? projectIds : allProjectIds;
 
   const allTabs: Tab[] = ['inbox', 'feedback', 'support', 'client', 'actions', 'builds', 'builds-ai', 'builds-team', 'costs', 'activity', 'stage-pondering', 'stage-working', 'stage-completed', 'stage-dismissed'];
   const tab: Tab = allTabs.includes(params.tab as Tab) ? (params.tab as Tab) : 'inbox';
@@ -26,36 +43,36 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   return (
     <div>
       {(tab === 'feedback' || tab === 'support') && (
-        <FeedbackSupportTab tab={tab} membership={membership} />
+        <FeedbackSupportTab tab={tab} projectIds={filteredProjectIds} />
       )}
-      {tab === 'client' && <ClientPortalTab userId={session.userId} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'} />}
-      {tab === 'actions' && <ActionItemsTab userId={session.userId} />}
-      {tab === 'inbox' && <InboxTab userId={session.userId} />}
-      {tab === 'builds' && <BuildsTab userId={session.userId} source="all" />}
-      {tab === 'builds-ai' && <BuildsTab userId={session.userId} source="ai" />}
-      {tab === 'builds-team' && <BuildsTab userId={session.userId} source="team" />}
-      {tab === 'costs' && <CostsTab userId={session.userId} />}
-      {tab === 'activity' && <ActivityTab userId={session.userId} />}
-      {tab === 'stage-pondering' && <StageTab userId={session.userId} stage="pondering" />}
-      {tab === 'stage-working' && <StageTab userId={session.userId} stage="working" />}
-      {tab === 'stage-completed' && <StageTab userId={session.userId} stage="completed" />}
-      {tab === 'stage-dismissed' && <DismissedTab userId={session.userId} />}
+      {tab === 'client' && <ClientPortalTab projectIds={filteredProjectIds} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'} />}
+      {tab === 'actions' && <ActionItemsTab userId={session.userId} projectIds={filteredProjectIds} />}
+      {tab === 'inbox' && <InboxTab userId={session.userId} projectIds={filteredProjectIds} />}
+      {tab === 'builds' && <BuildsTab projectIds={filteredProjectIds} source="all" />}
+      {tab === 'builds-ai' && <BuildsTab projectIds={filteredProjectIds} source="ai" />}
+      {tab === 'builds-team' && <BuildsTab projectIds={filteredProjectIds} source="team" />}
+      {tab === 'costs' && <CostsTab projectIds={filteredProjectIds} />}
+      {tab === 'activity' && <ActivityTab projectIds={filteredProjectIds} />}
+      {tab === 'stage-pondering' && <StageTab projectIds={filteredProjectIds} stage="pondering" />}
+      {tab === 'stage-working' && <StageTab projectIds={filteredProjectIds} stage="working" />}
+      {tab === 'stage-completed' && <StageTab projectIds={filteredProjectIds} stage="completed" />}
+      {tab === 'stage-dismissed' && <DismissedTab projectIds={filteredProjectIds} />}
     </div>
   );
 }
 
-async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'support'; membership: any }) {
+async function FeedbackSupportTab({ tab, projectIds }: { tab: 'feedback' | 'support'; projectIds: string[] }) {
   // Clean up + fetch members in parallel (cleanup is fire-and-forget)
   const [, projectMembers] = await Promise.all([
     db.feedback.deleteMany({
       where: {
-        projectId: membership.projectId,
+        projectId: { in: projectIds },
         status: 'delete',
         deletedAt: { lt: new Date(Date.now() - 72 * 60 * 60 * 1000) },
       },
     }),
     db.projectMember.findMany({
-      where: { projectId: membership.projectId },
+      where: { projectId: { in: projectIds } },
       include: { user: { select: { id: true, email: true, name: true } } },
     }),
   ]);
@@ -67,10 +84,9 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
 
   // Support uses inbox-style split pane layout
   if (tab === 'support') {
-    const project = membership.project;
     const feedback = await db.feedback.findMany({
       where: {
-        projectId: membership.projectId,
+        projectId: { in: projectIds },
         type: 'support',
         OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
       },
@@ -140,9 +156,10 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
       createdAt: fb.createdAt.toISOString(),
     }));
 
+    const supportProjects = [...new Map(feedback.map((fb) => [fb.project.id, fb.project])).values()];
     return (
       <InboxContent
-        projects={[{ id: project.id, name: project.name }]}
+        projects={supportProjects}
         items={serialized}
         members={members}
       />
@@ -150,10 +167,9 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
   }
 
   // Feedback tab — inbox-style split pane
-  const project = membership.project;
-  const feedback = await db.feedback.findMany({
+  const feedbackItems = await db.feedback.findMany({
     where: {
-      projectId: membership.projectId,
+      projectId: { in: projectIds },
       type: 'feedback',
       OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }],
     },
@@ -168,7 +184,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     take: 200,
   });
 
-  if (feedback.length === 0) {
+  if (feedbackItems.length === 0) {
     return (
       <div className="card p-12 text-center">
         <div className="text-5xl mb-4">{'\u{1F4AC}'}</div>
@@ -189,7 +205,7 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     );
   }
 
-  const serialized = feedback.map((fb) => ({
+  const serialized = feedbackItems.map((fb) => ({
     id: fb.id,
     projectId: fb.project.id,
     projectName: fb.project.name,
@@ -223,16 +239,17 @@ async function FeedbackSupportTab({ tab, membership }: { tab: 'feedback' | 'supp
     createdAt: fb.createdAt.toISOString(),
   }));
 
+  const feedbackProjects = [...new Map(feedbackItems.map((fb) => [fb.project.id, fb.project])).values()];
   return (
     <InboxContent
-      projects={[{ id: project.id, name: project.name }]}
+      projects={feedbackProjects}
       items={serialized}
       members={members}
     />
   );
 }
 
-async function ActionItemsTab({ userId }: { userId: string }) {
+async function ActionItemsTab({ userId, projectIds }: { userId: string; projectIds: string[] }) {
   return (
     <>
       <div className="mb-6">
@@ -243,14 +260,14 @@ async function ActionItemsTab({ userId }: { userId: string }) {
           High-impact improvements to make this week, generated from your real feedback and support data.
         </p>
       </div>
-      <ActionItemsContent userId={userId} />
+      <ActionItemsContent userId={userId} projectIds={projectIds} />
     </>
   );
 }
 
-async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: string }) {
+async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; appUrl: string }) {
   const memberships = await db.projectMember.findMany({
-    where: { userId },
+    where: { projectId: { in: projectIds } },
     include: {
       project: {
         select: {
@@ -265,8 +282,6 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
     },
     orderBy: { project: { createdAt: 'asc' } },
   });
-
-  const projectIds = memberships.map((m) => m.project.id);
 
   const [, ticketItems] = await Promise.all([
     Promise.resolve(), // placeholder for parallel fetch pattern
@@ -326,19 +341,16 @@ async function ClientPortalTab({ userId, appUrl }: { userId: string; appUrl: str
   return <ClientPortalContent projects={projects} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
 }
 
-async function InboxTab({ userId }: { userId: string }) {
-  const [currentUser, memberships] = await Promise.all([
+async function InboxTab({ userId, projectIds }: { userId: string; projectIds: string[] }) {
+  const [currentUser, projects] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
-    db.projectMember.findMany({
-      where: { userId },
-      include: { project: { select: { id: true, name: true } } },
-      orderBy: { project: { createdAt: 'asc' } },
+    db.project.findMany({
+      where: { id: { in: projectIds } },
+      select: { id: true, name: true },
+      orderBy: { createdAt: 'asc' },
     }),
   ]);
   const userName = currentUser?.name || currentUser?.email || '';
-
-  const projects = memberships.map((m) => m.project);
-  const projectIds = projects.map((p) => p.id);
 
   // Run all queries in parallel (fan mail and alerts live in header dropdowns, not inbox)
   const [allMembers, feedback, myItems, emailAccount] = await Promise.all([
@@ -534,14 +546,7 @@ async function InboxTab({ userId }: { userId: string }) {
   );
 }
 
-async function BuildsTab({ userId, source }: { userId: string; source: 'all' | 'ai' | 'team' }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    select: { projectId: true, project: { select: { name: true } } },
-  });
-
-  const projectIds = memberships.map((m) => m.projectId);
-
+async function BuildsTab({ projectIds, source }: { projectIds: string[]; source: 'all' | 'ai' | 'team' }) {
   const where: any = { projectId: { in: projectIds } };
   if (source !== 'all') where.source = source;
 
@@ -655,14 +660,11 @@ async function BuildsTab({ userId, source }: { userId: string; source: 'all' | '
   );
 }
 
-async function CostsTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
+async function CostsTab({ projectIds }: { projectIds: string[] }) {
+  const projects = await db.project.findMany({
+    where: { id: { in: projectIds } },
+    select: { id: true, name: true },
   });
-
-  const projects = memberships.map((m) => m.project);
-  const projectIds = projects.map((p) => p.id);
 
   const [entries, byProvider, byType, byProject] = await Promise.all([
     db.costEntry.findMany({
@@ -748,12 +750,7 @@ async function CostsTab({ userId }: { userId: string }) {
   );
 }
 
-async function ActivityTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    select: { projectId: true },
-  });
-  const projectIds = memberships.map((m) => m.projectId);
+async function ActivityTab({ projectIds }: { projectIds: string[] }) {
 
   const [logs, allMembers] = await Promise.all([
     db.activityLog.findMany({
@@ -788,12 +785,7 @@ async function ActivityTab({ userId }: { userId: string }) {
   return <ActivityContent items={serialized} users={users} />;
 }
 
-async function StageTab({ userId, stage }: { userId: string; stage: 'pondering' | 'working' | 'completed' }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
-  });
-  const projectIds = memberships.map((m) => m.projectId);
+async function StageTab({ projectIds, stage }: { projectIds: string[]; stage: 'pondering' | 'working' | 'completed' }) {
 
   const where: any = { projectId: { in: projectIds }, stage };
   if (stage === 'completed') {
@@ -992,12 +984,7 @@ function DemoInbox() {
   );
 }
 
-async function DismissedTab({ userId }: { userId: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { userId },
-    include: { project: { select: { id: true, name: true } } },
-  });
-  const projectIds = memberships.map((m) => m.projectId);
+async function DismissedTab({ projectIds }: { projectIds: string[] }) {
 
   const items = await db.feedback.findMany({
     where: { projectId: { in: projectIds }, status: 'delete' },
