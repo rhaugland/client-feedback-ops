@@ -62,6 +62,10 @@ export default async function MyPortalPage({
         replyToken: true,
         createdAt: true,
         completedStageAt: true,
+        subscriptions: {
+          where: { watching: true },
+          select: { email: true },
+        },
       },
       orderBy: { createdAt: 'asc' },
     }),
@@ -124,6 +128,7 @@ export default async function MyPortalPage({
       replyToken: item.replyToken,
       createdAt: item.createdAt.toISOString(),
       completedAt: item.completedStageAt?.toISOString() || null,
+      watchers: item.subscriptions.map((s) => s.email),
     };
   };
 
@@ -146,6 +151,7 @@ export default async function MyPortalPage({
       position: isInQueue ? pos : 0,
       replyToken: item.replyToken,
       createdAt: item.createdAt.toISOString(),
+      watchers: item.subscriptions.map((s) => s.email),
     };
   });
   const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
@@ -189,6 +195,7 @@ export default async function MyPortalPage({
           <PortalTabs
             project={{ name: project.name, logoUrl: project.logoUrl }}
             accent={accent}
+            apiKey={key}
             trackToken={trackToken}
             avgSentiment={avgSentiment}
             sentimentItems={sentimentItems}
