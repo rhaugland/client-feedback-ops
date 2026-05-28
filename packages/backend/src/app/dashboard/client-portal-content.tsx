@@ -92,6 +92,7 @@ export function ClientPortalContent({
             key={activeProject.id}
             project={{ name: activeProject.name, logoUrl: activeProject.logoUrl }}
             accent={accent}
+            apiKey={activeProject.apiKeyPublic}
             trackToken={null}
             avgSentiment={data?.avgSentiment || 0}
             sentimentItems={data?.sentimentItems || []}

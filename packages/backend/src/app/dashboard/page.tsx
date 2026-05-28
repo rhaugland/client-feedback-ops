@@ -311,6 +311,10 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
         replyToken: true,
         createdAt: true,
         completedStageAt: true,
+        subscriptions: {
+          where: { watching: true },
+          select: { email: true },
+        },
       },
       orderBy: { createdAt: 'asc' },
     }),
@@ -362,6 +366,7 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
         replyToken: item.replyToken,
         createdAt: item.createdAt.toISOString(),
         completedAt: item.completedStageAt?.toISOString() || null,
+        watchers: item.subscriptions.map((s) => s.email),
       };
     };
 
@@ -379,6 +384,7 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
         position: isInQueue ? pos : 0,
         replyToken: item.replyToken,
         createdAt: item.createdAt.toISOString(),
+        watchers: item.subscriptions.map((s) => s.email),
       };
     });
 

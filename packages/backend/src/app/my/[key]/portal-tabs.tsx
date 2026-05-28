@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   PortalDashboard,
   type SentimentItem,
@@ -12,6 +12,7 @@ import { PortalTickets, type PortalTicket } from './portal-tickets';
 export interface PortalTabsProps {
   project: { name: string; logoUrl: string | null };
   accent: string;
+  apiKey: string;
   trackToken: string | null;
   avgSentiment: number;
   sentimentItems: SentimentItem[];
@@ -24,9 +25,12 @@ export interface PortalTabsProps {
 
 type Tab = 'overview' | 'tickets';
 
+const EMAIL_STORAGE_KEY = 'tc_portal_email';
+
 export function PortalTabs({
   project,
   accent,
+  apiKey,
   trackToken,
   avgSentiment,
   sentimentItems,
@@ -38,6 +42,21 @@ export function PortalTabs({
 }: PortalTabsProps) {
   const defaultTab: Tab = trackToken ? 'tickets' : 'overview';
   const [activeTab, setActiveTab] = useState<Tab>(defaultTab);
+  const [userEmail, setUserEmail] = useState('');
+
+  useEffect(() => {
+    const stored = localStorage.getItem(EMAIL_STORAGE_KEY) || '';
+    if (stored) setUserEmail(stored);
+  }, []);
+
+  function handleEmailChange(email: string) {
+    setUserEmail(email);
+    if (email) {
+      localStorage.setItem(EMAIL_STORAGE_KEY, email);
+    } else {
+      localStorage.removeItem(EMAIL_STORAGE_KEY);
+    }
+  }
 
   return (
     <>
@@ -101,6 +120,9 @@ export function PortalTabs({
           total={totalInQueue}
           trackToken={trackToken}
           accent={accent}
+          apiKey={apiKey}
+          userEmail={userEmail}
+          onEmailChange={handleEmailChange}
         />
       )}
     </>
