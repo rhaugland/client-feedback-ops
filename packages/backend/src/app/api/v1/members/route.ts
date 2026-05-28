@@ -12,12 +12,19 @@ async function getManageableProjectIds(userId: string) {
   return memberships.map((p) => p.projectId);
 }
 
-// GET — list all members across user's manageable projects
+// GET — list members for a specific project (via ?projectId= query param)
 export async function GET(req: NextRequest) {
   const session = await getSessionOrApiKey(req);
   if (!session) return new NextResponse('Unauthorized', { status: 401 });
 
-  const projectIds = await getManageableProjectIds(session.userId);
+  const manageableIds = await getManageableProjectIds(session.userId);
+
+  // If projectId specified, filter to just that project
+  const requestedProjectId = req.nextUrl.searchParams.get('projectId');
+
+  const projectIds = requestedProjectId && manageableIds.includes(requestedProjectId)
+    ? [requestedProjectId]
+    : manageableIds;
 
   // Get all members of those projects
   const memberships = await db.projectMember.findMany({
@@ -28,7 +35,7 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  // Group by user
+  // Group by user — show per-project role info
   const memberMap: Record<string, {
     id: string;
     email: string;
@@ -43,14 +50,9 @@ export async function GET(req: NextRequest) {
         id: m.user.id,
         email: m.user.email,
         name: m.user.name,
-        role: m.role, // highest role across projects
+        role: m.role, // will be set to project-specific role below
         projects: [],
       };
-    }
-    // Escalate role: owner > admin > member
-    const roleRank = (r: string) => r === 'owner' ? 3 : r === 'admin' ? 2 : 1;
-    if (roleRank(m.role) > roleRank(memberMap[m.userId].role)) {
-      memberMap[m.userId].role = m.role;
     }
     memberMap[m.userId].projects.push({
       id: m.project.id,
@@ -59,10 +61,25 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  // When viewing a single project, set the top-level role to the user's role on that project
+  // When viewing all projects, use highest role (for display purposes only)
+  const roleRank = (r: string) => r === 'owner' ? 3 : r === 'admin' ? 2 : 1;
+  for (const member of Object.values(memberMap)) {
+    if (requestedProjectId) {
+      const projectEntry = member.projects.find((p) => p.id === requestedProjectId);
+      member.role = projectEntry?.role || 'member';
+    } else {
+      member.role = member.projects.reduce(
+        (best, p) => roleRank(p.role) > roleRank(best) ? p.role : best,
+        'member',
+      );
+    }
+  }
+
   return NextResponse.json({
     members: Object.values(memberMap),
     projects: await db.project.findMany({
-      where: { id: { in: projectIds } },
+      where: { id: { in: manageableIds } },
       select: { id: true, name: true },
     }),
   });
@@ -72,11 +89,6 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return new NextResponse('Unauthorized', { status: 401 });
-
-  const manageableIds = await getManageableProjectIds(session.userId);
-  if (manageableIds.length === 0) {
-    return NextResponse.json({ error: 'Only owners and admins can add members' }, { status: 403 });
-  }
 
   const body = await req.json();
   const { email, name, role, projectIds } = body as {
@@ -90,24 +102,30 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Valid email required' }, { status: 400 });
   }
 
-  const assignRole = role === 'admin' ? 'admin' : 'member';
-
-  // Only owners can create admins
-  if (assignRole === 'admin') {
-    const isOwner = await db.projectMember.findFirst({
-      where: { userId: session.userId, role: 'owner' },
-    });
-    if (!isOwner) {
-      return NextResponse.json({ error: 'Only owners can assign admin role' }, { status: 403 });
-    }
+  if (!projectIds || projectIds.length === 0) {
+    return NextResponse.json({ error: 'At least one project required' }, { status: 400 });
   }
 
-  // Verify the caller can manage these projects
-  if (projectIds && projectIds.length > 0) {
-    const manageableSet = new Set(manageableIds);
-    const allManageable = projectIds.every((pid) => manageableSet.has(pid));
-    if (!allManageable) {
-      return NextResponse.json({ error: 'You can only assign projects you manage' }, { status: 403 });
+  // Verify caller can manage all specified projects
+  const manageableIds = await getManageableProjectIds(session.userId);
+  const manageableSet = new Set(manageableIds);
+  const allManageable = projectIds.every((pid) => manageableSet.has(pid));
+  if (!allManageable) {
+    return NextResponse.json({ error: 'You can only assign projects you manage' }, { status: 403 });
+  }
+
+  const assignRole = role === 'admin' ? 'admin' : 'member';
+
+  // Only owners can create admins — check ownership on target projects
+  if (assignRole === 'admin') {
+    const ownerOnTargets = await db.projectMember.findMany({
+      where: { userId: session.userId, projectId: { in: projectIds }, role: 'owner' },
+      select: { projectId: true },
+    });
+    const ownerSet = new Set(ownerOnTargets.map((o) => o.projectId));
+    const allOwner = projectIds.every((pid) => ownerSet.has(pid));
+    if (!allOwner) {
+      return NextResponse.json({ error: 'Only owners can assign admin role on a project' }, { status: 403 });
     }
   }
 
@@ -122,22 +140,18 @@ export async function POST(req: NextRequest) {
   }
 
   // Add to specified projects
-  if (projectIds && projectIds.length > 0) {
-    for (const pid of projectIds) {
-      await db.projectMember.upsert({
-        where: { projectId_userId: { projectId: pid, userId: user.id } },
-        create: { projectId: pid, userId: user.id, role: assignRole },
-        update: { role: assignRole },
-      });
-    }
+  for (const pid of projectIds) {
+    await db.projectMember.upsert({
+      where: { projectId_userId: { projectId: pid, userId: user.id } },
+      create: { projectId: pid, userId: user.id, role: assignRole },
+      update: { role: assignRole },
+    });
   }
 
   // Send invite email (fire-and-forget)
   const inviter = await db.user.findUnique({ where: { id: session.userId }, select: { name: true, email: true } });
   const inviterName = inviter?.name || inviter?.email || 'A teammate';
-  const projectNames = projectIds && projectIds.length > 0
-    ? await db.project.findMany({ where: { id: { in: projectIds } }, select: { name: true } })
-    : [];
+  const projectNames = await db.project.findMany({ where: { id: { in: projectIds } }, select: { name: true } });
   const projectLabel = projectNames.map((p) => p.name).join(', ') || 'your workspace';
   sendMemberInvite(user.email, user.name, inviterName, projectLabel, assignRole).catch(() => {});
 
@@ -149,7 +163,7 @@ export async function POST(req: NextRequest) {
   });
 }
 
-// PATCH — update member's project assignments, role, or name (owner/admin only)
+// PATCH — update member's role on a specific project (owner/admin only)
 export async function PATCH(req: NextRequest) {
   const session = await getSession();
   if (!session) return new NextResponse('Unauthorized', { status: 401 });
@@ -160,10 +174,11 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { userId, name, role, projectIds } = body as {
+  const { userId, name, role, projectId, projectIds } = body as {
     userId: string;
     name?: string;
     role?: string;
+    projectId?: string;
     projectIds?: string[];
   };
 
@@ -177,20 +192,23 @@ export async function PATCH(req: NextRequest) {
 
   const manageableSet = new Set(manageableIds);
 
-  // Only owners can promote to admin or change roles
-  if (role !== undefined) {
-    const isOwner = await db.projectMember.findFirst({
-      where: { userId: session.userId, role: 'owner' },
+  // Role change — now scoped to a specific project
+  if (role !== undefined && projectId) {
+    if (!manageableSet.has(projectId)) {
+      return NextResponse.json({ error: 'You cannot manage this project' }, { status: 403 });
+    }
+    // Only owners of this project can change roles on it
+    const isOwnerOnProject = await db.projectMember.findFirst({
+      where: { userId: session.userId, projectId, role: 'owner' },
     });
-    if (!isOwner) {
-      return NextResponse.json({ error: 'Only owners can change roles' }, { status: 403 });
+    if (!isOwnerOnProject) {
+      return NextResponse.json({ error: 'Only project owners can change roles' }, { status: 403 });
     }
     const validRole = role === 'admin' ? 'admin' : 'member';
-    // Update role on all manageable project memberships for this user
     await db.projectMember.updateMany({
       where: {
         userId,
-        projectId: { in: manageableIds },
+        projectId,
         role: { not: 'owner' },
       },
       data: { role: validRole },
@@ -201,6 +219,7 @@ export async function PATCH(req: NextRequest) {
     await db.user.update({ where: { id: userId }, data: { name } });
   }
 
+  // Project assignment changes
   if (projectIds !== undefined) {
     const validIds = projectIds.filter((pid) => manageableSet.has(pid));
     const assignRole = role === 'admin' ? 'admin' : 'member';
@@ -227,7 +246,7 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-// DELETE — remove a member (owner/admin only, admins can't remove other admins)
+// DELETE — remove a member from managed projects (owner/admin only)
 export async function DELETE(req: NextRequest) {
   const session = await getSession();
   if (!session) return new NextResponse('Unauthorized', { status: 401 });
@@ -237,28 +256,45 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'Only owners and admins can remove members' }, { status: 403 });
   }
 
-  const { userId } = await req.json();
+  const { userId, projectId } = await req.json();
   if (!userId || userId === session.userId) {
     return NextResponse.json({ error: 'Invalid userId' }, { status: 400 });
   }
 
-  // Check if caller is owner
-  const callerIsOwner = await db.projectMember.findFirst({
-    where: { userId: session.userId, role: 'owner' },
-  });
+  // If projectId specified, scope to just that project
+  const targetIds = projectId && manageableIds.includes(projectId)
+    ? [projectId]
+    : manageableIds;
 
-  // Admins can only remove members, not other admins
-  const rolesToRemove = callerIsOwner
-    ? { not: 'owner' as const }
-    : { equals: 'member' as const };
-
-  await db.projectMember.deleteMany({
-    where: {
-      userId,
-      projectId: { in: manageableIds },
-      role: rolesToRemove,
-    },
+  // Check if caller is owner on the target project(s)
+  const callerOwnerProjects = await db.projectMember.findMany({
+    where: { userId: session.userId, projectId: { in: targetIds }, role: 'owner' },
+    select: { projectId: true },
   });
+  const ownerProjectSet = new Set(callerOwnerProjects.map((o) => o.projectId));
+
+  // For projects where caller is owner, can remove admins and members
+  // For projects where caller is admin, can only remove members
+  if (ownerProjectSet.size > 0) {
+    await db.projectMember.deleteMany({
+      where: {
+        userId,
+        projectId: { in: Array.from(ownerProjectSet) },
+        role: { not: 'owner' },
+      },
+    });
+  }
+
+  const adminOnlyProjects = targetIds.filter((pid) => !ownerProjectSet.has(pid));
+  if (adminOnlyProjects.length > 0) {
+    await db.projectMember.deleteMany({
+      where: {
+        userId,
+        projectId: { in: adminOnlyProjects },
+        role: 'member',
+      },
+    });
+  }
 
   return NextResponse.json({ ok: true });
 }
