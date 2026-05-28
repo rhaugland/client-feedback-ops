@@ -47,6 +47,32 @@ const CARDS: { key: CardKey; label: string; description: string }[] = [
   { key: 'monitor', label: 'Site Monitor', description: 'Capture JS errors and failed requests from your site' },
 ];
 
+interface ProjectState {
+  status: ConnectivityStatus | null;
+  loading: boolean;
+  expandedCard: CardKey | null;
+  widgetShape: string;
+  widgetColors: { accent: string; bg: string; text: string };
+  widgetModes: { feedback: boolean; support: boolean; onboarding: boolean; client: boolean };
+  widgetSaving: boolean;
+  monitorEnabled: boolean;
+  monitorSaving: boolean;
+}
+
+function defaultState(): ProjectState {
+  return {
+    status: null,
+    loading: false,
+    expandedCard: null,
+    widgetShape: 'pill',
+    widgetColors: { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+    widgetModes: { feedback: true, support: true, onboarding: false, client: false },
+    widgetSaving: false,
+    monitorEnabled: false,
+    monitorSaving: false,
+  };
+}
+
 export function ConnectivityPortal({
   projects,
   appUrl,
@@ -54,50 +80,45 @@ export function ConnectivityPortal({
   projects: Project[];
   appUrl: string;
 }) {
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id || '');
-  const [status, setStatus] = useState<ConnectivityStatus | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [expandedCard, setExpandedCard] = useState<CardKey | null>(null);
-
-  // Widget inline state
-  const [widgetShape, setWidgetShape] = useState('pill');
-  const [widgetColors, setWidgetColors] = useState({ accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' });
-  const [widgetModes, setWidgetModes] = useState({ feedback: true, support: true, onboarding: false, client: false });
-  const [widgetSaving, setWidgetSaving] = useState(false);
+  const [states, setStates] = useState<Record<string, ProjectState>>(() => {
+    const initial: Record<string, ProjectState> = {};
+    for (const p of projects) initial[p.id] = defaultState();
+    return initial;
+  });
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [logoDragging, setLogoDragging] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
-  // Monitor inline state
-  const [monitorEnabled, setMonitorEnabled] = useState(false);
-  const [monitorSaving, setMonitorSaving] = useState(false);
+  function updateState(projectId: string, updates: Partial<ProjectState>) {
+    setStates((prev) => ({ ...prev, [projectId]: { ...prev[projectId], ...updates } }));
+  }
 
   const fetchStatus = useCallback(async (projectId: string) => {
-    if (!projectId) return;
-    setLoading(true);
+    updateState(projectId, { loading: true });
     try {
       const res = await fetch(`/api/v1/connectivity/status?projectId=${projectId}`);
       if (res.ok) {
         const data: ConnectivityStatus = await res.json();
-        setStatus(data);
-        setWidgetShape(data.widget.widgetShape || 'pill');
-        setWidgetColors(data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' });
         const m = data.widget.widgetModes;
-        setWidgetModes({ feedback: m.feedback, support: m.support, onboarding: m.onboarding ?? false, client: m.client ?? false });
-        if (data.monitor) {
-          setMonitorEnabled(data.monitor.enabled);
-        }
+        updateState(projectId, {
+          status: data,
+          loading: false,
+          widgetShape: data.widget.widgetShape || 'pill',
+          widgetColors: data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+          widgetModes: { feedback: m.feedback, support: m.support, onboarding: m.onboarding ?? false, client: m.client ?? false },
+          monitorEnabled: data.monitor?.enabled ?? false,
+        });
+      } else {
+        updateState(projectId, { status: null, loading: false });
       }
     } catch {
-      setStatus(null);
-    } finally {
-      setLoading(false);
+      updateState(projectId, { status: null, loading: false });
     }
   }, []);
 
   useEffect(() => {
-    if (selectedProjectId) fetchStatus(selectedProjectId);
-  }, [selectedProjectId, fetchStatus]);
+    for (const p of projects) fetchStatus(p.id);
+  }, [projects, fetchStatus]);
 
   function copyCode(text: string, field: string) {
     navigator.clipboard.writeText(text);
@@ -105,31 +126,7 @@ export function ConnectivityPortal({
     setTimeout(() => setCopiedField(null), 2000);
   }
 
-  function toggleCard(key: CardKey) {
-    setExpandedCard(expandedCard === key ? null : key);
-  }
-
-  function isConnected(key: CardKey): boolean {
-    if (!status) return false;
-    return status[key].connected;
-  }
-
-  // ── Widget actions ──
-  async function saveWidget() {
-    setWidgetSaving(true);
-    try {
-      await fetch('/api/v1/projects/widget', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId: selectedProjectId, widgetShape, widgetColors, widgetModes }),
-      });
-      fetchStatus(selectedProjectId);
-    } finally {
-      setWidgetSaving(false);
-    }
-  }
-
-  function extractColorsFromImage(file: File) {
+  function extractColorsFromImage(file: File, projectId: string) {
     const img = new Image();
     const url = URL.createObjectURL(file);
     setLogoPreview(url);
@@ -142,43 +139,35 @@ export function ConnectivityPortal({
       if (!ctx) return;
       ctx.drawImage(img, 0, 0, size, size);
       const data = ctx.getImageData(0, 0, size, size).data;
-
-      // Bucket colors, skip near-white and near-black
       const buckets = new Map<string, number>();
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
-        if (a < 128) continue; // skip transparent
+        if (a < 128) continue;
         const lum = (r * 0.299 + g * 0.587 + b * 0.114);
-        if (lum > 240 || lum < 15) continue; // skip near-white/black
-        // Quantize to reduce noise
+        if (lum > 240 || lum < 15) continue;
         const qr = Math.round(r / 32) * 32;
         const qg = Math.round(g / 32) * 32;
         const qb = Math.round(b / 32) * 32;
         const key = `${qr},${qg},${qb}`;
         buckets.set(key, (buckets.get(key) || 0) + 1);
       }
-
-      // Sort by frequency, pick top color as accent
       const sorted = [...buckets.entries()].sort((a, b) => b[1] - a[1]);
       if (sorted.length > 0) {
         const [r, g, b] = sorted[0][0].split(',').map(Number);
         const hex = '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
-        // Determine if logo is light or dark overall to pick bg/text
         const accentLum = r * 0.299 + g * 0.587 + b * 0.114;
-        setWidgetColors({
-          accent: hex,
-          bg: accentLum > 128 ? '#1a1a1a' : '#ffffff',
-          text: accentLum > 128 ? '#ffffff' : '#1a1a1a',
+        updateState(projectId, {
+          widgetColors: {
+            accent: hex,
+            bg: accentLum > 128 ? '#1a1a1a' : '#ffffff',
+            text: accentLum > 128 ? '#ffffff' : '#1a1a1a',
+          },
         });
       }
       URL.revokeObjectURL(url);
     };
     img.src = url;
   }
-
-  const snippetCode = status
-    ? `<script type="module" src="${appUrl}/v1/widget.js" data-key="${status.widget.apiKeyPublic}"></script>`
-    : '';
 
   if (projects.length === 0) {
     return (
@@ -194,241 +183,241 @@ export function ConnectivityPortal({
     );
   }
 
+  const showHeaders = projects.length > 1;
+
   return (
-    <div className="max-w-4xl">
-      {/* Project selector */}
-      <div className="mb-6">
-        <label className="text-xs font-semibold uppercase tracking-wider block mb-2" style={{ color: 'var(--text-muted)' }}>
-          Project
-        </label>
-        <select
-          value={selectedProjectId}
-          onChange={(e) => {
-            setSelectedProjectId(e.target.value);
-            setExpandedCard(null);
-          }}
-          className="px-4 py-2.5 rounded-xl text-sm font-medium w-full max-w-xs"
-          style={{
-            border: '1px solid var(--border)',
-            background: 'var(--card-bg, #fff)',
-            outline: 'none',
-            fontFamily: 'inherit',
-            color: 'var(--text)',
-          }}
-        >
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
-      </div>
+    <div className="max-w-4xl flex flex-col gap-8">
+      {projects.map((project) => {
+        const ps = states[project.id] || defaultState();
+        const { status } = ps;
 
-      {/* Loading state */}
-      {loading && (
-        <div className="flex items-center gap-2 py-8">
-          <div className="w-4 h-4 border-2 border-[#9B7ED8] border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading integrations...</span>
-        </div>
-      )}
+        const snippetCode = status
+          ? `<script type="module" src="${appUrl}/v1/widget.js" data-key="${status.widget.apiKeyPublic}"></script>`
+          : '';
 
-      {/* Product card grid */}
-      {!loading && status && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {CARDS.map((card) => {
-            const connected = isConnected(card.key);
-            const expanded = expandedCard === card.key;
-
-            return (
-              <div
-                key={card.key}
-                className={`rounded-xl transition-all ${expanded ? 'md:col-span-2 lg:col-span-3' : ''}`}
-                style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border, #E5E1DB)' }}
+        return (
+          <div key={project.id}>
+            {/* Project header when showing multiple */}
+            {showHeaders && (
+              <h2
+                className="text-lg font-bold mb-4 pb-2"
+                style={{ fontFamily: 'var(--font-heading)', color: 'var(--text)', borderBottom: '2px solid var(--border)' }}
               >
-                {/* Card header — always visible */}
-                <button
-                  onClick={() => toggleCard(card.key)}
-                  className="w-full p-5 flex items-center gap-4 text-left"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-                >
-                  <span style={{ color: 'var(--text-muted)' }}>{CARD_ICONS[card.key]}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold" style={{ color: '#6B6560' }}>{card.label}</h3>
-                      <span
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-full"
-                        style={{
-                          background: connected || (card.key === 'monitor' && status?.monitor?.enabled)
-                            ? '#DCFCE7'
-                            : '#F3F4F6',
-                          color: connected || (card.key === 'monitor' && status?.monitor?.enabled)
-                            ? '#166534'
-                            : '#6B7280',
-                        }}
+                {project.name}
+              </h2>
+            )}
+
+            {/* Loading */}
+            {ps.loading && (
+              <div className="flex items-center gap-2 py-8">
+                <div className="w-4 h-4 border-2 border-[#9B7ED8] border-t-transparent rounded-full animate-spin" />
+                <span className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading integrations...</span>
+              </div>
+            )}
+
+            {/* Cards grid */}
+            {!ps.loading && status && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {CARDS.map((card) => {
+                  const connected = status[card.key].connected;
+                  const expanded = ps.expandedCard === card.key;
+
+                  return (
+                    <div
+                      key={card.key}
+                      className={`rounded-xl transition-all ${expanded ? 'md:col-span-2 lg:col-span-3' : ''}`}
+                      style={{ background: 'var(--card-bg, #fff)', border: '1px solid var(--border, #E5E1DB)' }}
+                    >
+                      {/* Card header */}
+                      <button
+                        onClick={() => updateState(project.id, { expandedCard: expanded ? null : card.key })}
+                        className="w-full p-5 flex items-center gap-4 text-left"
+                        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
                       >
-                        {connected || (card.key === 'monitor' && status?.monitor?.enabled)
-                          ? 'Connected'
-                          : 'Not Connected'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted, #9B9690)' }}>{card.description}</p>
-                  </div>
-                  <svg
-                    width="12" height="12" viewBox="0 0 12 12" fill="none"
-                    style={{ transform: expanded ? 'rotate(90deg)' : '', transition: 'transform 0.15s', flexShrink: 0 }}
-                  >
-                    <path d="M4 2l4 4-4 4" stroke="var(--text-muted, #9B9690)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-
-                {/* Expanded content */}
-                {expanded && (
-                  <div className="px-5 pb-5" style={{ borderTop: '1px solid var(--border, #E5E1DB)' }}>
-                    <div className="pt-4">
-
-                      {/* ── Widget expanded ── */}
-                      {card.key === 'widget' && (
-                        <div className="flex flex-col gap-4">
-                          <div>
-                            <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Embed Code</label>
-                            <div className="relative">
-                              <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
-                                {snippetCode}
-                              </pre>
-                              <button
-                                onClick={() => copyCode(snippetCode, 'embed')}
-                                className="absolute top-2 right-2 text-[10px] font-medium px-2 py-1 rounded-lg"
-                                style={{ background: copiedField === 'embed' ? '#F0EBFF' : '#fff', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === 'embed' ? '#9B7ED8' : 'var(--text-muted)' }}
-                              >
-                                {copiedField === 'embed' ? 'Copied!' : 'Copy'}
-                              </button>
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Shape</label>
-                            <div className="flex gap-2">
-                              {(['pill', 'coin', 'square'] as const).map((s) => (
-                                <button
-                                  key={s}
-                                  onClick={() => setWidgetShape(s)}
-                                  className="text-[11px] font-medium px-3 py-1.5 rounded-lg"
-                                  style={{
-                                    border: 'none',
-                                    background: widgetShape === s ? '#9B7ED8' : 'var(--bg, #FAF8F5)',
-                                    color: widgetShape === s ? '#fff' : 'var(--text-muted)',
-                                    cursor: 'pointer',
-                                    boxShadow: widgetShape === s ? 'none' : 'inset 0 0 0 1px var(--border)',
-                                  }}
-                                >
-                                  {s.charAt(0).toUpperCase() + s.slice(1)}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col gap-2">
-                            <label className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Colors</label>
-                            {/* Logo drop zone */}
-                            <div
-                              onDragOver={(e) => { e.preventDefault(); setLogoDragging(true); }}
-                              onDragLeave={() => setLogoDragging(false)}
-                              onDrop={(e) => {
-                                e.preventDefault();
-                                setLogoDragging(false);
-                                const file = e.dataTransfer.files[0];
-                                if (file && file.type.startsWith('image/')) extractColorsFromImage(file);
-                              }}
-                              onClick={() => {
-                                const input = document.createElement('input');
-                                input.type = 'file';
-                                input.accept = 'image/*';
-                                input.onchange = () => {
-                                  const file = input.files?.[0];
-                                  if (file) extractColorsFromImage(file);
-                                };
-                                input.click();
-                              }}
-                              className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all"
+                        <span style={{ color: 'var(--text-muted)' }}>{CARD_ICONS[card.key]}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-bold" style={{ color: '#6B6560' }}>{card.label}</h3>
+                            <span
+                              className="text-[10px] font-medium px-2 py-0.5 rounded-full"
                               style={{
-                                border: `2px dashed ${logoDragging ? '#9B7ED8' : 'var(--border)'}`,
-                                background: logoDragging ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                                background: connected || (card.key === 'monitor' && status?.monitor?.enabled)
+                                  ? '#DCFCE7' : '#F3F4F6',
+                                color: connected || (card.key === 'monitor' && status?.monitor?.enabled)
+                                  ? '#166534' : '#6B7280',
                               }}
                             >
-                              {logoPreview ? (
-                                <img src={logoPreview} alt="Logo" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'contain' }} />
-                              ) : (
-                                <div style={{ width: 32, height: 32, borderRadius: 6, background: 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" /></svg>
-                                </div>
-                              )}
-                              <div>
-                                <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                                  Drop a logo to extract brand colors
-                                </span>
-                                <span className="text-[10px] block" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
-                                  or click to browse
-                                </span>
-                              </div>
-                            </div>
-                            {[
-                              { label: 'Accent', key: 'accent' as const },
-                              { label: 'Background', key: 'bg' as const },
-                              { label: 'Text', key: 'text' as const },
-                            ].map((c) => (
-                              <div key={c.key} className="flex items-center gap-3">
-                                <span className="text-[11px] w-20" style={{ color: 'var(--text-muted)' }}>{c.label}</span>
-                                <input
-                                  type="color"
-                                  value={widgetColors[c.key]}
-                                  onChange={(e) => setWidgetColors((prev) => ({ ...prev, [c.key]: e.target.value }))}
-                                  className="w-7 h-7 rounded cursor-pointer border-0 p-0"
-                                />
-                                <input
-                                  type="text"
-                                  value={widgetColors[c.key]}
-                                  onChange={(e) => {
-                                    const v = e.target.value;
-                                    if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setWidgetColors((prev) => ({ ...prev, [c.key]: v }));
-                                  }}
-                                  className="text-[11px] font-mono px-2 py-1 rounded"
-                                  style={{ background: 'var(--bg)', border: '1px solid var(--border)', width: 80 }}
-                                />
-                              </div>
-                            ))}
+                              {connected || (card.key === 'monitor' && status?.monitor?.enabled) ? 'Connected' : 'Not Connected'}
+                            </span>
                           </div>
-
-                          <button
-                            onClick={saveWidget}
-                            disabled={widgetSaving}
-                            className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
-                            style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: widgetSaving ? 0.6 : 1 }}
-                          >
-                            {widgetSaving ? 'Saving...' : 'Save'}
-                          </button>
+                          <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted, #9B9690)' }}>{card.description}</p>
                         </div>
-                      )}
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                          style={{ transform: expanded ? 'rotate(90deg)' : '', transition: 'transform 0.15s', flexShrink: 0 }}>
+                          <path d="M4 2l4 4-4 4" stroke="var(--text-muted, #9B9690)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
 
-                      {/* ── Cost Analysis expanded ── */}
-                      {card.key === 'costs' && (
-                        <div className="flex flex-col gap-4">
-                          <div>
-                            <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Secret API Key</label>
-                            <div className="flex items-center gap-2">
-                              <code className="text-[11px] px-3 py-2 rounded-lg flex-1" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace' }}>
-                                {status.costs.apiKeySecret.slice(0, 12)}...{status.costs.apiKeySecret.slice(-4)}
-                              </code>
-                              <button
-                                onClick={() => copyCode(status.costs.apiKeySecret, 'cost-key')}
-                                className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg"
-                                style={{ background: copiedField === 'cost-key' ? '#F0EBFF' : 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === 'cost-key' ? '#9B7ED8' : 'var(--text-muted)' }}
-                              >
-                                {copiedField === 'cost-key' ? 'Copied!' : 'Copy'}
-                              </button>
-                            </div>
-                          </div>
+                      {/* Expanded content */}
+                      {expanded && (
+                        <div className="px-5 pb-5" style={{ borderTop: '1px solid var(--border, #E5E1DB)' }}>
+                          <div className="pt-4">
 
-                          <div>
-                            <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Quick Start</label>
-                            <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
+                            {/* Widget */}
+                            {card.key === 'widget' && (
+                              <div className="flex flex-col gap-4">
+                                <div>
+                                  <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Embed Code</label>
+                                  <div className="relative">
+                                    <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                                      {snippetCode}
+                                    </pre>
+                                    <button
+                                      onClick={() => copyCode(snippetCode, `embed-${project.id}`)}
+                                      className="absolute top-2 right-2 text-[10px] font-medium px-2 py-1 rounded-lg"
+                                      style={{ background: copiedField === `embed-${project.id}` ? '#F0EBFF' : '#fff', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === `embed-${project.id}` ? '#9B7ED8' : 'var(--text-muted)' }}
+                                    >
+                                      {copiedField === `embed-${project.id}` ? 'Copied!' : 'Copy'}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Shape</label>
+                                  <div className="flex gap-2">
+                                    {(['pill', 'coin', 'square'] as const).map((s) => (
+                                      <button
+                                        key={s}
+                                        onClick={() => updateState(project.id, { widgetShape: s })}
+                                        className="text-[11px] font-medium px-3 py-1.5 rounded-lg"
+                                        style={{
+                                          border: 'none',
+                                          background: ps.widgetShape === s ? '#9B7ED8' : 'var(--bg, #FAF8F5)',
+                                          color: ps.widgetShape === s ? '#fff' : 'var(--text-muted)',
+                                          cursor: 'pointer',
+                                          boxShadow: ps.widgetShape === s ? 'none' : 'inset 0 0 0 1px var(--border)',
+                                        }}
+                                      >
+                                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                  <label className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Colors</label>
+                                  <div
+                                    onDragOver={(e) => { e.preventDefault(); setLogoDragging(true); }}
+                                    onDragLeave={() => setLogoDragging(false)}
+                                    onDrop={(e) => {
+                                      e.preventDefault();
+                                      setLogoDragging(false);
+                                      const file = e.dataTransfer.files[0];
+                                      if (file && file.type.startsWith('image/')) extractColorsFromImage(file, project.id);
+                                    }}
+                                    onClick={() => {
+                                      const input = document.createElement('input');
+                                      input.type = 'file';
+                                      input.accept = 'image/*';
+                                      input.onchange = () => {
+                                        const file = input.files?.[0];
+                                        if (file) extractColorsFromImage(file, project.id);
+                                      };
+                                      input.click();
+                                    }}
+                                    className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all"
+                                    style={{
+                                      border: `2px dashed ${logoDragging ? '#9B7ED8' : 'var(--border)'}`,
+                                      background: logoDragging ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                                    }}
+                                  >
+                                    {logoPreview ? (
+                                      <img src={logoPreview} alt="Logo" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'contain' }} />
+                                    ) : (
+                                      <div style={{ width: 32, height: 32, borderRadius: 6, background: 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                                      </div>
+                                    )}
+                                    <div>
+                                      <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                                        Drop a logo to extract brand colors
+                                      </span>
+                                      <span className="text-[10px] block" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
+                                        or click to browse
+                                      </span>
+                                    </div>
+                                  </div>
+                                  {[
+                                    { label: 'Accent', key: 'accent' as const },
+                                    { label: 'Background', key: 'bg' as const },
+                                    { label: 'Text', key: 'text' as const },
+                                  ].map((c) => (
+                                    <div key={c.key} className="flex items-center gap-3">
+                                      <span className="text-[11px] w-20" style={{ color: 'var(--text-muted)' }}>{c.label}</span>
+                                      <input
+                                        type="color"
+                                        value={ps.widgetColors[c.key]}
+                                        onChange={(e) => updateState(project.id, { widgetColors: { ...ps.widgetColors, [c.key]: e.target.value } })}
+                                        className="w-7 h-7 rounded cursor-pointer border-0 p-0"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={ps.widgetColors[c.key]}
+                                        onChange={(e) => {
+                                          const v = e.target.value;
+                                          if (/^#[0-9a-fA-F]{0,6}$/.test(v)) updateState(project.id, { widgetColors: { ...ps.widgetColors, [c.key]: v } });
+                                        }}
+                                        className="text-[11px] font-mono px-2 py-1 rounded"
+                                        style={{ background: 'var(--bg)', border: '1px solid var(--border)', width: 80 }}
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+
+                                <button
+                                  onClick={async () => {
+                                    updateState(project.id, { widgetSaving: true });
+                                    try {
+                                      await fetch('/api/v1/projects/widget', {
+                                        method: 'PATCH',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ projectId: project.id, widgetShape: ps.widgetShape, widgetColors: ps.widgetColors, widgetModes: ps.widgetModes }),
+                                      });
+                                      fetchStatus(project.id);
+                                    } finally {
+                                      updateState(project.id, { widgetSaving: false });
+                                    }
+                                  }}
+                                  disabled={ps.widgetSaving}
+                                  className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
+                                  style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: ps.widgetSaving ? 0.6 : 1 }}
+                                >
+                                  {ps.widgetSaving ? 'Saving...' : 'Save'}
+                                </button>
+                              </div>
+                            )}
+
+                            {/* Cost Analysis */}
+                            {card.key === 'costs' && (
+                              <div className="flex flex-col gap-4">
+                                <div>
+                                  <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Secret API Key</label>
+                                  <div className="flex items-center gap-2">
+                                    <code className="text-[11px] px-3 py-2 rounded-lg flex-1" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace' }}>
+                                      {status.costs.apiKeySecret.slice(0, 12)}...{status.costs.apiKeySecret.slice(-4)}
+                                    </code>
+                                    <button
+                                      onClick={() => copyCode(status.costs.apiKeySecret, `cost-key-${project.id}`)}
+                                      className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg"
+                                      style={{ background: copiedField === `cost-key-${project.id}` ? '#F0EBFF' : 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === `cost-key-${project.id}` ? '#9B7ED8' : 'var(--text-muted)' }}
+                                    >
+                                      {copiedField === `cost-key-${project.id}` ? 'Copied!' : 'Copy'}
+                                    </button>
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Quick Start</label>
+                                  <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
 {`import { TwoCents } from './two-cents-costs';
 const tc = new TwoCents('${status.costs.apiKeySecret.slice(0, 8)}...');
 
@@ -439,101 +428,83 @@ tc.anthropic(response);
 // API & hosting:
 tc.api('Stripe', '/api/charge', 0.03);
 tc.hosting('Vercel', 20.00);`}
-                            </pre>
-                          </div>
+                                  </pre>
+                                </div>
+                                {status.costs.entryCount > 0 && (
+                                  <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                                    {status.costs.entryCount} cost {status.costs.entryCount === 1 ? 'entry' : 'entries'} logged.{' '}
+                                    <a href="/dashboard?view=costs" className="font-medium" style={{ color: '#9B7ED8' }}>View Costs Dashboard &rarr;</a>
+                                  </p>
+                                )}
+                              </div>
+                            )}
 
-                          {status.costs.entryCount > 0 && (
-                            <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                              {status.costs.entryCount} cost {status.costs.entryCount === 1 ? 'entry' : 'entries'} logged.{' '}
-                              <a href="/dashboard?view=costs" className="font-medium" style={{ color: '#9B7ED8' }}>View Costs Dashboard →</a>
-                            </p>
-                          )}
+                            {/* Site Monitor */}
+                            {card.key === 'monitor' && (
+                              <div className="flex flex-col gap-4">
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <p className="text-[12px] font-medium" style={{ color: 'var(--text)' }}>Error Monitoring</p>
+                                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                                      {ps.monitorEnabled
+                                        ? 'Errors are being captured and will appear in your inbox'
+                                        : 'Enable to start capturing errors from your site'}
+                                    </p>
+                                  </div>
+                                  <button
+                                    onClick={() => updateState(project.id, { monitorEnabled: !ps.monitorEnabled })}
+                                    className="relative rounded-full transition-colors"
+                                    style={{ width: 40, height: 22, background: ps.monitorEnabled ? '#9B7ED8' : 'var(--border)', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                                  >
+                                    <span className="absolute rounded-full bg-white transition-transform" style={{ width: 16, height: 16, top: 3, left: ps.monitorEnabled ? 21 : 3 }} />
+                                  </button>
+                                </div>
+
+                                {ps.monitorEnabled && status?.monitor && status.monitor.errorCount > 0 && (
+                                  <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                                    {status.monitor.errorCount} error{status.monitor.errorCount === 1 ? '' : 's'} captured.{' '}
+                                    <a href="/dashboard" className="font-medium" style={{ color: '#9B7ED8' }}>View in Inbox &rarr;</a>
+                                  </p>
+                                )}
+
+                                <p className="text-[11px]" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
+                                  No additional installation required &mdash; monitoring uses your existing widget script tag.
+                                </p>
+
+                                <button
+                                  onClick={async () => {
+                                    updateState(project.id, { monitorSaving: true });
+                                    try {
+                                      await fetch('/api/v1/projects/widget', {
+                                        method: 'PATCH',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ projectId: project.id, monitorEnabled: ps.monitorEnabled }),
+                                      });
+                                      fetchStatus(project.id);
+                                    } finally {
+                                      updateState(project.id, { monitorSaving: false });
+                                    }
+                                  }}
+                                  disabled={ps.monitorSaving}
+                                  className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
+                                  style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: ps.monitorSaving ? 0.6 : 1 }}
+                                >
+                                  {ps.monitorSaving ? 'Saving...' : 'Save'}
+                                </button>
+                              </div>
+                            )}
+
+                          </div>
                         </div>
                       )}
-
-                      {/* ── Site Monitor expanded ── */}
-                      {card.key === 'monitor' && (
-                        <div className="flex flex-col gap-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="text-[12px] font-medium" style={{ color: 'var(--text)' }}>
-                                Error Monitoring
-                              </p>
-                              <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                                {monitorEnabled
-                                  ? 'Errors are being captured and will appear in your inbox'
-                                  : 'Enable to start capturing errors from your site'}
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => setMonitorEnabled(!monitorEnabled)}
-                              className="relative rounded-full transition-colors"
-                              style={{
-                                width: 40,
-                                height: 22,
-                                background: monitorEnabled ? '#9B7ED8' : 'var(--border)',
-                                border: 'none',
-                                cursor: 'pointer',
-                                flexShrink: 0,
-                              }}
-                            >
-                              <span
-                                className="absolute rounded-full bg-white transition-transform"
-                                style={{
-                                  width: 16,
-                                  height: 16,
-                                  top: 3,
-                                  left: monitorEnabled ? 21 : 3,
-                                }}
-                              />
-                            </button>
-                          </div>
-
-                          {monitorEnabled && status?.monitor && status.monitor.errorCount > 0 && (
-                            <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                              {status.monitor.errorCount} error{status.monitor.errorCount === 1 ? '' : 's'} captured.{' '}
-                              <a href="/dashboard" className="font-medium" style={{ color: '#9B7ED8' }}>
-                                View in Inbox &rarr;
-                              </a>
-                            </p>
-                          )}
-
-                          <p className="text-[11px]" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>
-                            No additional installation required &mdash; monitoring uses your existing widget script tag.
-                          </p>
-
-                          <button
-                            onClick={async () => {
-                              setMonitorSaving(true);
-                              try {
-                                await fetch('/api/v1/projects/widget', {
-                                  method: 'PATCH',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ projectId: selectedProjectId, monitorEnabled }),
-                                });
-                                fetchStatus(selectedProjectId);
-                              } finally {
-                                setMonitorSaving(false);
-                              }
-                            }}
-                            disabled={monitorSaving}
-                            className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
-                            style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: monitorSaving ? 0.6 : 1 }}
-                          >
-                            {monitorSaving ? 'Saving...' : 'Save'}
-                          </button>
-                        </div>
-                      )}
-
-
                     </div>
-                  </div>
-                )}
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      )}
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
