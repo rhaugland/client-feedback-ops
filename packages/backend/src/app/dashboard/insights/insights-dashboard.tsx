@@ -64,8 +64,6 @@ export function InsightsDashboard({
   costEntries: CostEntry[];
   costAlerts: AlertConfig[];
 }) {
-  const [projectFilter, setProjectFilter] = useState<string>('all');
-
   // Alert state
   const [alerts, setAlerts] = useState<AlertConfig[]>(initialAlerts);
   const [addingAlert, setAddingAlert] = useState(false);
@@ -83,14 +81,9 @@ export function InsightsDashboard({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
 
-  // Filter by project
-  const filtered = projectFilter === 'all'
-    ? costEntries
-    : costEntries.filter((e) => e.projectId === projectFilter);
-
-  const filteredAlerts = projectFilter === 'all'
-    ? alerts
-    : alerts.filter((a) => a.projectId === projectFilter);
+  // Data is pre-filtered by the master project dropdown (cookie)
+  const filtered = costEntries;
+  const filteredAlerts = alerts;
 
   const totalSpend = filtered.reduce((s, e) => s + e.cost, 0);
   const uniqueProviders = [...new Set(costEntries.map((e) => e.provider))].sort();
@@ -290,19 +283,6 @@ export function InsightsDashboard({
             ({filtered.length} entries)
           </span>
         </div>
-        {projects.length > 1 && (
-          <select
-            value={projectFilter}
-            onChange={(e) => setProjectFilter(e.target.value)}
-            className="text-[12px] rounded-lg px-2.5 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--bg-card)', color: 'var(--text)' }}
-          >
-            <option value="all">All Projects</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        )}
       </div>
 
       {/* === COSTS TABLE === */}
