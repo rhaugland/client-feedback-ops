@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { PortalTabs } from '@/app/my/[key]/portal-tabs';
-import type { PortalTicket } from '@/app/my/[key]/portal-tickets';
-import type { PortalStats } from '@/app/my/[key]/portal-tabs';
+import type { SentimentItem, ActivityStats, PortalTicketFull } from '@/app/my/[key]/portal-dashboard';
 
 interface PortalProject {
   id: string;
@@ -14,59 +13,40 @@ interface PortalProject {
   createdAt: string;
 }
 
-function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getUTCDay();
-  const diff = day === 0 ? 6 : day - 1;
-  d.setUTCDate(d.getUTCDate() - diff);
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-}
-
-function formatMonday(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
-
-function generateWeeks(createdAt: string): string[] {
-  const now = new Date();
-  const currentMonday = getMonday(now);
-  const firstMonday = getMonday(new Date(createdAt));
-
-  const weeks: string[] = [];
-  const cursor = new Date(currentMonday);
-  while (cursor >= firstMonday) {
-    weeks.push(formatMonday(cursor));
-    cursor.setUTCDate(cursor.getUTCDate() - 7);
-  }
-
-  return weeks;
+export interface ProjectPortalData {
+  avgSentiment: number;
+  sentimentItems: SentimentItem[];
+  activity: ActivityStats;
+  outstandingTickets: PortalTicketFull[];
+  pastTickets: PortalTicketFull[];
 }
 
 function weekCount(createdAt: string): number {
-  return generateWeeks(createdAt).length;
+  const now = new Date();
+  const d = new Date(createdAt);
+  const diffMs = now.getTime() - d.getTime();
+  return Math.max(1, Math.ceil(diffMs / (7 * 24 * 60 * 60 * 1000)));
 }
 
 export function ClientPortalContent({
   projects,
   appUrl,
-  ticketsByProject,
-  statsByProject,
+  portalDataByProject,
 }: {
   projects: PortalProject[];
   appUrl: string;
-  ticketsByProject: Record<string, { tickets: PortalTicket[]; totalInQueue: number }>;
-  statsByProject?: Record<string, PortalStats>;
+  portalDataByProject: Record<string, ProjectPortalData>;
 }) {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const activeProject = activeProjectId
     ? projects.find((p) => p.id === activeProjectId) || null
     : null;
 
-  // Detail view — embedded PortalBook
+  // Detail view — embedded portal dashboard
   if (activeProject) {
     const accent = activeProject.brandColors?.primary || '#9B7ED8';
-    const weeks = generateWeeks(activeProject.createdAt);
     const portalUrl = `${appUrl}/my/${activeProject.apiKeyPublic}`;
+    const data = portalDataByProject[activeProject.id];
 
     return (
       <>
@@ -109,12 +89,12 @@ export function ClientPortalContent({
             key={activeProject.id}
             project={{ name: activeProject.name, logoUrl: activeProject.logoUrl }}
             accent={accent}
-            apiKey={activeProject.apiKeyPublic}
             trackToken={null}
-            weeks={weeks}
-            tickets={ticketsByProject[activeProject.id]?.tickets || []}
-            totalInQueue={ticketsByProject[activeProject.id]?.totalInQueue || 0}
-            stats={statsByProject?.[activeProject.id]}
+            avgSentiment={data?.avgSentiment || 0}
+            sentimentItems={data?.sentimentItems || []}
+            activity={data?.activity || { totalSubmitted: 0, totalResolved: 0, featuresBuilt: 0, avgResolutionDays: 0 }}
+            outstandingTickets={data?.outstandingTickets || []}
+            pastTickets={data?.pastTickets || []}
           />
         </div>
       </>
@@ -138,6 +118,8 @@ export function ClientPortalContent({
           const accent = p.brandColors?.primary || '#9B7ED8';
           const weeks = weekCount(p.createdAt);
           const portalUrl = `${appUrl}/my/${p.apiKeyPublic}`;
+          const data = portalDataByProject[p.id];
+          const ticketCount = data ? data.outstandingTickets.length + data.pastTickets.length : 0;
 
           return (
             <button
@@ -184,7 +166,9 @@ export function ClientPortalContent({
 
               {/* Meta info */}
               <div className="flex items-center gap-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                <span>{weeks} week{weeks !== 1 ? 's' : ''} of updates</span>
+                <span>{ticketCount} ticket{ticketCount !== 1 ? 's' : ''}</span>
+                <span style={{ color: 'var(--border)' }}>|</span>
+                <span>{weeks} week{weeks !== 1 ? 's' : ''}</span>
                 <span style={{ color: 'var(--border)' }}>|</span>
                 <span style={{ color: 'var(--accent)', fontWeight: 600 }}>View portal</span>
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none" style={{ marginLeft: -4 }}>

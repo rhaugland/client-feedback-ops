@@ -5,40 +5,12 @@ import { PortalTracker } from '@/app/portal-tracker';
 
 export const dynamic = 'force-dynamic';
 
-function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getUTCDay();
-  const diff = day === 0 ? 6 : day - 1;
-  d.setUTCDate(d.getUTCDate() - diff);
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-}
-
-function formatMonday(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
-
-function generateWeeks(projectCreatedAt: Date): string[] {
-  const now = new Date();
-  const currentMonday = getMonday(now);
-  const firstMonday = getMonday(projectCreatedAt);
-
-  const weeks: string[] = [];
-  const cursor = new Date(currentMonday);
-  while (cursor >= firstMonday) {
-    weeks.push(formatMonday(cursor));
-    cursor.setUTCDate(cursor.getUTCDate() - 7);
-  }
-
-  return weeks;
-}
-
 export default async function MyPortalPage({
   params,
   searchParams,
 }: {
   params: { key: string };
-  searchParams: { track?: string; tab?: string };
+  searchParams: { track?: string };
 }) {
   const { key } = await params;
   const query = await searchParams;
@@ -51,7 +23,6 @@ export default async function MyPortalPage({
       name: true,
       logoUrl: true,
       brandColors: true,
-      createdAt: true,
     },
   });
 
@@ -60,9 +31,23 @@ export default async function MyPortalPage({
   const brandColors = (project.brandColors as { primary?: string } | null) || {};
   const accent = brandColors.primary || '#9B7ED8';
 
-  const weeks = generateWeeks(project.createdAt);
-
-  const [ticketItems, totalSubmitted] = await Promise.all([
+  // Fetch all data in parallel
+  const [allFeedback, stagedTickets, buildsCount] = await Promise.all([
+    // All feedback for sentiment
+    db.feedback.findMany({
+      where: {
+        projectId: project.id,
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+      },
+      select: {
+        id: true,
+        sentiment: true,
+        responses: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+    // Staged tickets for outstanding + past
     db.feedback.findMany({
       where: {
         projectId: project.id,
@@ -80,51 +65,79 @@ export default async function MyPortalPage({
       },
       orderBy: { createdAt: 'asc' },
     }),
-    db.feedback.count({
+    // Features built count
+    db.build.count({
       where: {
         projectId: project.id,
-        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+        status: 'done',
       },
     }),
   ]);
 
-  let position = 0;
-  const tickets = ticketItems.map((item) => {
-    const responses = item.responses as { primary?: string } | null;
-    const preview = (responses?.primary || '').slice(0, 80);
-    const isInQueue = item.stage !== 'completed';
-    if (isInQueue) position++;
+  // Sentiment
+  const sentimentItems = allFeedback
+    .filter((f) => f.sentiment > 0)
+    .slice(0, 50)
+    .map((f) => ({
+      id: f.id,
+      text: ((f.responses as { primary?: string } | null)?.primary || '').slice(0, 120),
+      sentiment: f.sentiment,
+      createdAt: f.createdAt.toISOString(),
+    }));
 
+  const avgSentiment =
+    sentimentItems.length > 0
+      ? sentimentItems.reduce((sum, s) => sum + s.sentiment, 0) / sentimentItems.length
+      : 0;
+
+  // Tickets: outstanding vs past
+  const outstanding: typeof stagedTickets = [];
+  const past: typeof stagedTickets = [];
+
+  for (const item of stagedTickets) {
+    if (item.stage === 'completed') {
+      past.push(item);
+    } else {
+      outstanding.push(item);
+    }
+  }
+
+  // Avg resolution days from completed tickets
+  const completedWithDates = past.filter((t) => t.completedStageAt);
+  let avgResolutionDays = 0;
+  if (completedWithDates.length > 0) {
+    const totalMs = completedWithDates.reduce(
+      (sum, t) => sum + (t.completedStageAt!.getTime() - t.createdAt.getTime()),
+      0,
+    );
+    avgResolutionDays = Math.round(totalMs / completedWithDates.length / (1000 * 60 * 60 * 24));
+  }
+
+  const mapTicket = (item: (typeof stagedTickets)[number], pos: number) => {
+    const responses = item.responses as { primary?: string } | null;
     return {
       id: item.id,
       ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
-      preview,
+      preview: (responses?.primary || '').slice(0, 80),
       stage: item.stage!,
-      position: isInQueue ? position : 0,
+      position: pos,
       replyToken: item.replyToken,
       createdAt: item.createdAt.toISOString(),
       completedAt: item.completedStageAt?.toISOString() || null,
     };
-  });
+  };
 
-  const totalInQueue = tickets.filter((t) => t.stage !== 'completed').length;
-  const completedTickets = ticketItems.filter((t) => t.stage === 'completed');
-  const completedCount = completedTickets.length;
+  const outstandingTickets = outstanding.map((item, i) => mapTicket(item, i + 1));
+  const pastTickets = past
+    .map((item) => mapTicket(item, 0))
+    .sort((a, b) => new Date(b.completedAt || b.createdAt).getTime() - new Date(a.completedAt || a.createdAt).getTime());
 
-  // Avg resolution time in days
-  let avgDays = 0;
-  if (completedTickets.length > 0) {
-    const totalMs = completedTickets.reduce((sum, t) => {
-      if (!t.completedStageAt) return sum;
-      return sum + (t.completedStageAt.getTime() - t.createdAt.getTime());
-    }, 0);
-    const withDates = completedTickets.filter((t) => t.completedStageAt);
-    if (withDates.length > 0) {
-      avgDays = Math.round(totalMs / withDates.length / (1000 * 60 * 60 * 24));
-    }
-  }
-
-  const stats = { totalSubmitted, completedCount, avgDays };
+  const activity = {
+    totalSubmitted: allFeedback.length,
+    totalResolved: past.length,
+    featuresBuilt: buildsCount,
+    avgResolutionDays,
+  };
 
   const internalKey = process.env.TC_INTERNAL_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
@@ -134,7 +147,7 @@ export default async function MyPortalPage({
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{project.name} — Updates</title>
+        <title>{project.name} — Portal</title>
         <link
           href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
           rel="stylesheet"
@@ -158,12 +171,12 @@ export default async function MyPortalPage({
           <PortalTabs
             project={{ name: project.name, logoUrl: project.logoUrl }}
             accent={accent}
-            apiKey={key}
             trackToken={trackToken}
-            weeks={weeks}
-            tickets={tickets}
-            totalInQueue={totalInQueue}
-            stats={stats}
+            avgSentiment={avgSentiment}
+            sentimentItems={sentimentItems}
+            activity={activity}
+            outstandingTickets={outstandingTickets}
+            pastTickets={pastTickets}
           />
         </div>
         {internalKey && (
