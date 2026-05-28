@@ -49,6 +49,13 @@ export async function PATCH(req: Request) {
     data.widgetModes = { feedback, support, onboarding: onboarding ?? false, client: client ?? false };
   }
 
+  if (body.monitorEnabled !== undefined) {
+    if (typeof body.monitorEnabled !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid monitorEnabled' }, { status: 400 });
+    }
+    data.monitorEnabled = body.monitorEnabled;
+  }
+
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
   }
@@ -56,7 +63,7 @@ export async function PATCH(req: Request) {
   const updated = await db.project.update({
     where: { id: membership.projectId },
     data,
-    select: { widgetShape: true, widgetColors: true, widgetModes: true },
+    select: { widgetShape: true, widgetColors: true, widgetModes: true, monitorEnabled: true },
   });
 
   return NextResponse.json(updated);
