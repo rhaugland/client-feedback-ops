@@ -150,6 +150,8 @@ async function FeedbackSupportTab({ tab, projectIds }: { tab: 'feedback' | 'supp
       aiRisk: fb.aiRisk || null,
       aiAgentCodeable: fb.aiAgentCodeable ?? null,
       aiReasoning: fb.aiReasoning || null,
+      screenshotUrl: fb.screenshotUrl || null,
+      imageAnalysis: fb.imageAnalysis || null,
       metadata: fb.metadata || null,
       occurrences: fb.occurrences,
       lastSeenAt: fb.lastSeenAt?.toISOString() || null,

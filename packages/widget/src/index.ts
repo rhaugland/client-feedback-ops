@@ -33,6 +33,30 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
   const panel = renderPanel(root, config, async (data: FeedbackData) => {
     const metadata = collectMetadata(dnt);
     const idempotencyKey = crypto.randomUUID();
+
+    // Upload image and get AI analysis if attached
+    let screenshotUrl: string | undefined;
+    let imageAnalysis: string | undefined;
+    if (data.imageFile) {
+      try {
+        const form = new FormData();
+        form.append('file', data.imageFile, data.imageFile.name);
+        form.append('analyze', 'true');
+        const uploadRes = await fetch(`${config.apiUrl}/api/v1/feedback/screenshot`, {
+          method: 'POST',
+          headers: { 'x-api-key': config.key },
+          body: form,
+        });
+        if (uploadRes.ok) {
+          const uploadData = await uploadRes.json();
+          screenshotUrl = uploadData.url;
+          imageAnalysis = uploadData.analysis || undefined;
+        }
+      } catch {
+        // Continue without image if upload fails
+      }
+    }
+
     const result = await submitFeedback(config.apiUrl, config.key, {
       type: data.type,
       supportCategory: data.supportCategory,
@@ -40,6 +64,8 @@ export function init(options: TwoCentsUserConfig): TwoCentsInstance {
       responses: data.responses,
       metadata: { ...metadata, ...customMeta },
       idempotencyKey,
+      screenshotUrl,
+      imageAnalysis,
       customMetadata: config.metadata,
     });
     config.onSubmit?.(data);
