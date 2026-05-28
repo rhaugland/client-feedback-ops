@@ -23,8 +23,9 @@ export async function GET(req: NextRequest) {
 
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
   const unread = { readAt: null };
+  const myOrUnassigned = { OR: [{ owner: null }, { owner: session.userId }] };
   const [inboxCount, ponderingCount, workingCount, completedCount, dismissedCount] = await Promise.all([
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: { not: 'fanmail' }, stage: null, ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: { not: 'fanmail' }, stage: null, ...notDeletedOrShipped, ...unread, ...myOrUnassigned } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
