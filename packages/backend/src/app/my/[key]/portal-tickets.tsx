@@ -52,7 +52,6 @@ export function PortalTickets({
   onEmailChange: (email: string) => void;
 }) {
   const [tickets, setTickets] = useState(initialTickets);
-  const [search, setSearch] = useState('');
   const [myOnly, setMyOnly] = useState(false);
 
   const normalizedEmail = userEmail.toLowerCase();
@@ -109,10 +108,7 @@ export function PortalTickets({
     );
   }
 
-  const query = search.toLowerCase();
-  let filtered = query
-    ? tickets.filter((t) => t.ticketName.toLowerCase().includes(query) || t.preview.toLowerCase().includes(query))
-    : tickets;
+  let filtered = tickets;
 
   if (myOnly && normalizedEmail) {
     filtered = filtered.filter(
@@ -137,59 +133,32 @@ export function PortalTickets({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ flex: 1, position: 'relative' }}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-            <circle cx="7" cy="7" r="5.5" stroke="#B0ACA7" strokeWidth="1.3" />
-            <path d="M11 11l3.5 3.5" stroke="#B0ACA7" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search tickets..."
-            style={{
-              width: '100%',
-              fontSize: 13,
-              padding: '8px 10px 8px 30px',
-              border: '1px solid #EDE9E4',
-              borderRadius: 8,
-              background: '#fff',
-              outline: 'none',
-              fontFamily: 'inherit',
-              color: '#2D2A26',
-            }}
-          />
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <p style={{ fontSize: 12, color: '#8A8580' }}>
+          {total} in queue
+        </p>
         {normalizedEmail && (
-          <button
+          <span
             onClick={() => setMyOnly(!myOnly)}
             style={{
               fontSize: 12,
-              fontWeight: 600,
-              padding: '6px 12px',
-              border: `1.5px solid ${myOnly ? accent : '#EDE9E4'}`,
-              borderRadius: 99,
-              background: myOnly ? accent : '#fff',
-              color: myOnly ? '#fff' : '#8A8580',
+              fontWeight: 500,
+              color: myOnly ? accent : '#8A8580',
               cursor: 'pointer',
               fontFamily: 'inherit',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s',
+              textDecoration: myOnly ? 'none' : 'underline',
+              transition: 'color 0.15s',
             }}
           >
-            My tickets{myCount > 0 ? ` (${myCount})` : ''}
-          </button>
+            {myOnly ? '← View all tickets' : `View my tickets${myCount > 0 ? ` (${myCount})` : ''}`}
+          </span>
         )}
-        <p style={{ fontSize: 12, color: '#8A8580', whiteSpace: 'nowrap', flexShrink: 0 }}>
-          {total} in queue
-        </p>
       </div>
 
       {filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '32px 24px', color: '#8A8580' }}>
           <p style={{ fontSize: 13 }}>
-            {myOnly ? 'No tickets you are watching.' : `No tickets match \u201C${search}\u201D`}
+            No tickets you are watching.
           </p>
         </div>
       ) : (
