@@ -499,6 +499,8 @@ if (typeof document < "u") {
           theme: i.theme,
           modes: i.modes
         } : {}
+      }), i != null && i.monitor && import("./monitor-BuphYVG0.js").then(({ startMonitor: o }) => {
+        o(r, n);
       });
     }).catch(() => {
       L({ key: n, apiUrl: r });
