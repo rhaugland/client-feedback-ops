@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
         logoUrl: true,
         slackWebhookUrl: true,
         monitorEnabled: true,
+        monitorSchedule: true,
       },
     }),
     db.costEntry.count({ where: { projectId } }),
@@ -65,6 +66,7 @@ export async function GET(req: NextRequest) {
     monitor: {
       connected: !!project.monitorEnabled && errorCount > 0,
       enabled: project.monitorEnabled,
+      schedule: project.monitorSchedule || null,
       errorCount,
     },
   });

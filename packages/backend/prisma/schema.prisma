@@ -37,6 +37,7 @@ model Project {
   logoUrl             String?
   brandColors         Json? // { primary: string, secondary: string, bg: string }
   monitorEnabled      Boolean              @default(false)
+  monitorSchedule     Json?                // { enabled: bool, timezone: string, windows: [{ days: number[], start: "HH:MM", end: "HH:MM" }] }
   retention           Int                  @default(90)
   createdAt           DateTime             @default(now())
   members             ProjectMember[]
