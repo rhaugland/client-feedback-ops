@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
 
   const feedback = await db.feedback.findUnique({
     where: { id: feedbackId },
-    select: { projectId: true, stage: true, type: true, responses: true },
+    select: { projectId: true, stage: true, type: true, responses: true, replyToken: true },
   });
   if (!feedback) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
   watchers.then(async (subs) => {
     if (subs.length === 0 || !project) return;
     const portalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'}/my/${project.apiKeyPublic}`;
-    await notifyStageChange(subs, preview, fromStage || 'inbox', stage, project.name, portalUrl);
+    await notifyStageChange(subs, preview, fromStage || 'inbox', stage, project.name, portalUrl, feedback.replyToken);
   }).catch(() => {});
 
   return NextResponse.json({ stage: updated.stage });

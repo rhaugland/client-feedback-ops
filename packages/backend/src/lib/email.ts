@@ -199,52 +199,76 @@ export async function notifyStageChange(
   toStage: string,
   projectName: string,
   portalUrl: string,
+  replyToken?: string | null,
 ) {
   if (!resend || watchers.length === 0) return;
 
   const stageLabels: Record<string, string> = {
-    pondering: 'Pondering',
-    working: 'Working',
+    pondering: 'Up Next',
+    working: 'Working On It',
     completed: 'Completed',
   };
 
+  const stageDescriptions: Record<string, string> = {
+    pondering: "Your request is queued up and we'll get to it soon.",
+    working: "We're actively working on your request right now.",
+    completed: "Your request has been completed!",
+  };
+
   const preview = feedbackText.length > 60 ? feedbackText.slice(0, 60) + '...' : feedbackText;
-  const fromLabel = stageLabels[fromStage] || fromStage || 'Inbox';
   const toLabel = stageLabels[toStage] || toStage;
+  const description = stageDescriptions[toStage] || `Your request moved to ${toLabel}.`;
+  const isCompleted = toStage === 'completed';
+  const accentColor = isCompleted ? '#22C55E' : '#9B7ED8';
 
   await Promise.allSettled(
-    watchers.map((sub) =>
-      resend.emails.send({
+    watchers.map((sub) => {
+      // Build portal link with track token so they land on their ticket
+      const trackUrl = replyToken
+        ? `${portalUrl}?track=${encodeURIComponent(replyToken)}&tab=tickets`
+        : portalUrl;
+
+      return resend.emails.send({
         from: FROM,
         to: sub.email,
-        subject: `Update: "${preview}" moved to ${toLabel}`,
+        subject: isCompleted
+          ? `Done! "${preview}"`
+          : `Update on your request: "${preview}"`,
         html: `
-          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+          <div style="font-family: 'DM Sans', system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+            <div style="margin-bottom: 24px;">
+              <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
+                <span style="color: #9B7ED8;">Too</span> <span style="color: #6B6560;">Cents</span>
+              </span>
+            </div>
             <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
-              Hey ${sub.name} — an item you're watching moved!
+              ${isCompleted ? `Hey ${sub.name} — it's done!` : `Hey ${sub.name} — your request is moving!`}
             </p>
-            <p style="margin: 0 0 12px; font-size: 14px;">
-              In <strong>${projectName}</strong>, this feedback changed stage:
+            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4; color: #3D3A36;">
+              &ldquo;${feedbackText}&rdquo;
             </p>
-            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
-              "${feedbackText}"
+            <div style="margin: 0 0 16px; padding: 14px 16px; background: ${accentColor}10; border-radius: 10px; border: 1px solid ${accentColor}25;">
+              <p style="margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #8A8580; text-transform: uppercase; letter-spacing: 0.5px;">
+                Status
+              </p>
+              <p style="margin: 0; font-size: 16px; font-weight: 700; color: ${accentColor};">
+                ${toLabel}
+              </p>
+            </div>
+            <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #6B6560;">
+              ${description}
             </p>
-            <p style="margin: 0 0 20px; font-size: 14px;">
-              <span style="color: #8A8580;">${fromLabel}</span>
-              <span style="margin: 0 8px;">\u2192</span>
-              <strong style="color: #9B7ED8;">${toLabel}</strong>
-            </p>
-            <a href="${portalUrl}" style="display: inline-block; padding: 10px 20px; background: #1A7F6D; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">
-              View Dashboard
+            <a href="${trackUrl}" style="display: inline-block; padding: 12px 28px; background: ${accentColor}; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
+              ${isCompleted ? 'See Your Ticket' : 'Track Your Request'}
             </a>
-            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
+            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
             <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you're watching this item. Toggle the bell icon on the card to unsubscribe.
+              You're receiving this because you asked to be notified about this request in ${projectName}.
             </p>
           </div>
         `,
-      })
-    ),
+      });
+    }),
   );
 }
 
