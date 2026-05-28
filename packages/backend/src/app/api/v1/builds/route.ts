@@ -56,7 +56,6 @@ Format as markdown. Keep it practical and concise — this is for a builder, not
     return NextResponse.json({ error: 'AI not configured' }, { status: 500 });
   }
 
-  logAiCost(membership.projectId, result);
   const plan = result.text;
 
   // Use requested projectId if provided and user has access, else default
@@ -65,6 +64,9 @@ Format as markdown. Keep it practical and concise — this is for a builder, not
     const hasMembership = await db.projectMember.findFirst({ where: { userId: session.userId, projectId: requestedProjectId } });
     if (hasMembership) targetProjectId = requestedProjectId;
   }
+
+  // Log cost to the actual target project, not the cookie-selected one
+  logAiCost(targetProjectId, result);
 
   const build = await db.build.create({
     data: {
