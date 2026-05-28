@@ -30,13 +30,95 @@ function useDropdown() {
 
 
 export function HeaderNav({ alertItems }: HeaderNavProps) {
+  const portals = useDropdown();
   const alerts = useDropdown();
   const manage = useDropdown();
 
   const alertCount = alertItems.length;
 
+  function closeAll() {
+    portals.setOpen(false);
+    alerts.setOpen(false);
+    manage.setOpen(false);
+  }
+
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      {/* Portals dropdown */}
+      <div ref={portals.ref} style={{ position: 'relative' }}>
+        <button
+          onClick={() => { const next = !portals.open; closeAll(); portals.setOpen(next); }}
+          title="Portals"
+          className="flex items-center justify-center rounded-lg transition-all"
+          style={{
+            background: portals.open ? 'var(--tag-bg)' : 'transparent',
+            color: portals.open ? 'var(--tag-text)' : 'var(--text-muted)',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '6px 8px',
+            fontFamily: 'var(--font-heading)',
+            fontSize: 14,
+            fontWeight: 700,
+            lineHeight: 1,
+            width: 30,
+            height: 30,
+          }}
+        >
+          P
+        </button>
+        {portals.open && (
+          <div
+            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
+            style={{ width: 220, background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          >
+            <div className="px-4 py-2.5" style={{ borderBottom: '1px solid var(--border)' }}>
+              <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Portals</span>
+            </div>
+            <a
+              href="/dashboard/connectivity"
+              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+              style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              Connectivity
+            </a>
+            <a
+              href="/dashboard?tab=client"
+              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+              style={{ color: 'var(--text)', borderBottom: '1px solid var(--border)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
+                <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
+                <circle cx="7" cy="4" r="0.7" fill="currentColor" />
+              </svg>
+              Client Portals
+            </a>
+            <a
+              href="/dashboard?tab=activity"
+              className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium no-underline transition-all"
+              style={{ color: 'var(--text)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3 2h10v12H3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              Changelog
+            </a>
+          </div>
+        )}
+      </div>
+
       {/* Insights — dashboard icon */}
       <a
         href="/dashboard/insights"
@@ -56,7 +138,7 @@ export function HeaderNav({ alertItems }: HeaderNavProps) {
       {/* People */}
       <div ref={manage.ref} style={{ position: 'relative' }}>
         <button
-          onClick={() => { manage.setOpen(!manage.open); alerts.setOpen(false); }}
+          onClick={() => { const next = !manage.open; closeAll(); manage.setOpen(next); }}
           title="People"
           className="flex items-center justify-center rounded-lg transition-all"
           style={{
@@ -102,7 +184,7 @@ export function HeaderNav({ alertItems }: HeaderNavProps) {
       {/* Alert Bell — simple icon next to dark mode */}
       <div ref={alerts.ref} style={{ position: 'relative' }}>
         <button
-          onClick={() => { alerts.setOpen(!alerts.open); manage.setOpen(false); }}
+          onClick={() => { const next = !alerts.open; closeAll(); alerts.setOpen(next); }}
           title="Cost Alerts"
           className="flex items-center justify-center rounded-lg transition-all"
           style={{
