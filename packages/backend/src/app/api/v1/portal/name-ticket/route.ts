@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 
 export async function POST(req: Request) {
   const body = await req.json();
-  const { token, name } = body;
+  const { token, name, email } = body;
 
   if (!token || typeof token !== 'string') {
     return NextResponse.json({ error: 'Missing token' }, { status: 400 });
@@ -26,6 +26,20 @@ export async function POST(req: Request) {
     where: { id: feedback.id },
     data: { ticketName: name.trim() },
   });
+
+  // Subscribe email for stage-change notifications
+  if (email && typeof email === 'string' && email.includes('@') && email.length <= 254) {
+    await db.subscription.upsert({
+      where: { feedbackId_email: { feedbackId: feedback.id, email: email.trim() } },
+      create: {
+        feedbackId: feedback.id,
+        email: email.trim(),
+        name: name.trim(),
+        watching: true,
+      },
+      update: { watching: true, name: name.trim() },
+    });
+  }
 
   return NextResponse.json({ ok: true });
 }
