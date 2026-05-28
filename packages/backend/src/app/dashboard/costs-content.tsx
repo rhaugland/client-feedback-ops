@@ -72,7 +72,6 @@ export function CostsContent({
   projects: Project[];
   alerts?: AlertConfig[];
 }) {
-  const [filterProject, setFilterProject] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterProvider, setFilterProvider] = useState<string>('all');
   const [addingEntry, setAddingEntry] = useState(false);
@@ -169,7 +168,6 @@ export function CostsContent({
   }
 
   const filtered = entries.filter((e) => {
-    if (filterProject !== 'all' && e.projectId !== filterProject) return false;
     if (filterType !== 'all' && e.type !== filterType) return false;
     if (filterProvider !== 'all' && e.provider !== filterProvider) return false;
     return true;
@@ -606,17 +604,6 @@ export function CostsContent({
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Filter:</span>
         <select
-          value={filterProject}
-          onChange={(e) => setFilterProject(e.target.value)}
-          className="text-[12px] rounded-lg px-2.5 py-1.5"
-          style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}
-        >
-          <option value="all">All clients</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
-        <select
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
           className="text-[12px] rounded-lg px-2.5 py-1.5"
@@ -638,7 +625,7 @@ export function CostsContent({
             <option key={p} value={p}>{p}</option>
           ))}
         </select>
-        {(filterProject !== 'all' || filterType !== 'all' || filterProvider !== 'all') && (
+        {(filterType !== 'all' || filterProvider !== 'all') && (
           <span className="text-[11px] font-semibold ml-1" style={{ color: 'var(--accent)' }}>
             Showing: {formatCost(filteredTotal)} across {filtered.length} entries
           </span>
