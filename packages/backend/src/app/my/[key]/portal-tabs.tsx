@@ -4,6 +4,12 @@ import { useState } from 'react';
 import { PortalBook } from './portal-book';
 import { PortalTickets, type PortalTicket } from './portal-tickets';
 
+export interface PortalStats {
+  totalSubmitted: number;
+  completedCount: number;
+  avgDays: number;
+}
+
 interface PortalTabsProps {
   project: { name: string; logoUrl: string | null };
   accent: string;
@@ -12,6 +18,7 @@ interface PortalTabsProps {
   weeks: string[];
   tickets: PortalTicket[];
   totalInQueue: number;
+  stats?: PortalStats;
 }
 
 type Tab = 'updates' | 'tickets';
@@ -24,6 +31,7 @@ export function PortalTabs({
   weeks,
   tickets,
   totalInQueue,
+  stats,
 }: PortalTabsProps) {
   const defaultTab: Tab = trackToken ? 'tickets' : 'updates';
   const [activeTab, setActiveTab] = useState<Tab>(defaultTab);
@@ -52,12 +60,37 @@ export function PortalTabs({
         }
       `}</style>
 
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
+      <div style={{ textAlign: 'center', marginBottom: 20 }}>
         {project.logoUrl && (
           <img src={project.logoUrl} alt="" style={{ height: 32, marginBottom: 10 }} />
         )}
         <h1 style={{ fontSize: 22, fontWeight: 700 }}>{project.name}</h1>
       </div>
+
+      {/* Stats bar */}
+      {stats && stats.totalSubmitted > 0 && (
+        <div style={{
+          display: 'flex', justifyContent: 'center', gap: 32, padding: '14px 16px',
+          background: '#fff', borderRadius: 10, border: '1px solid #EDE9E4', marginBottom: 24,
+        }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: accent }}>{stats.totalSubmitted}</div>
+            <div style={{ fontSize: 11, color: '#8A8580', fontWeight: 500 }}>Submitted</div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: '#22C55E' }}>{stats.completedCount}</div>
+            <div style={{ fontSize: 11, color: '#8A8580', fontWeight: 500 }}>Completed</div>
+          </div>
+          {stats.avgDays > 0 && (
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: '#3D3A36' }}>
+                {stats.avgDays}<span style={{ fontSize: 12, fontWeight: 500 }}>d</span>
+              </div>
+              <div style={{ fontSize: 11, color: '#8A8580', fontWeight: 500 }}>Avg. Resolution</div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="pt-tab-bar">
         <button
