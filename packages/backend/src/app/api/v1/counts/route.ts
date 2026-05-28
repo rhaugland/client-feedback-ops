@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -10,7 +11,15 @@ export async function GET() {
     where: { userId: session.userId },
     select: { projectId: true },
   });
-  const projectIds = memberships.map((m) => m.projectId);
+  const allProjectIds = memberships.map((m) => m.projectId);
+
+  const cookieStore = await cookies();
+  const cookieProjectId = cookieStore.get('tc_project')?.value || 'all';
+  const projectIds = cookieProjectId === 'all'
+    ? allProjectIds
+    : allProjectIds.filter((id) => id === cookieProjectId);
+
+  if (projectIds.length === 0) return NextResponse.json({ inbox: 0, pondering: 0, working: 0, completed: 0, dismissed: 0 });
 
   const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
   const unread = { readAt: null };
