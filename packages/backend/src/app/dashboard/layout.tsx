@@ -50,13 +50,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
   const [
-    feedbackCount, supportCount, emailCount,
+    inboxCount,
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', stage: null, ...notDeletedOrShipped, ...unread } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', stage: null, ...notDeletedOrShipped, ...unread } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'email', stage: null, ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: { not: 'fanmail' }, stage: null, ...notDeletedOrShipped, ...unread } }),
     db.feedback.groupBy({
       by: ['projectId'],
       where: { projectId: { in: projectIds }, type: 'feedback', sentiment: { gt: 0 } },
@@ -74,8 +72,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       ORDER BY day ASC
     `,
   ]);
-
-  const inboxCount = feedbackCount + supportCount + emailCount;
 
   // Compute sentiments (pure JS, no DB)
   const projectSentiments = projects.map((p) => {
