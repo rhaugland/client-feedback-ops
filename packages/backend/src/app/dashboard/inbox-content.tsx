@@ -1163,22 +1163,24 @@ export function InboxContent({
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {/* Queue button — sends to Working */}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setStage(item.id, 'working'); }}
-                            disabled={stagingId === item.id}
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold transition-all"
-                            style={{
-                              background: 'var(--accent)',
-                              color: '#fff',
-                              border: 'none',
-                              cursor: 'pointer',
-                              opacity: stagingId === item.id ? 0.5 : 1,
-                            }}
-                            title="Queue — move to Working"
-                          >
-                            {stagingId === item.id ? '...' : 'Queue'}
-                          </button>
+                          {/* Queue button — only show if not already staged */}
+                          {!(item.stage || stagedIds.has(item.id)) && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setStage(item.id, 'working'); }}
+                              disabled={stagingId === item.id}
+                              className="px-2 py-0.5 rounded text-[10px] font-semibold transition-all"
+                              style={{
+                                background: 'var(--accent)',
+                                color: '#fff',
+                                border: 'none',
+                                cursor: 'pointer',
+                                opacity: stagingId === item.id ? 0.5 : 1,
+                              }}
+                              title="Queue — move to Working"
+                            >
+                              {stagingId === item.id ? '...' : 'Queue'}
+                            </button>
+                          )}
                           {/* Dismiss button */}
                           <button
                             onClick={(e) => {
@@ -1520,7 +1522,7 @@ export function InboxContent({
               ) : (
                 <div style={{ padding: '12px 24px' }}>
                   {/* Stage controls for queued items */}
-                  {activeTab === 'queued' && selected.stage ? (
+                  {selected.stage || stagedIds.has(selected.id) ? (
                     <div className="flex items-center gap-2 mb-3">
                       <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Stage:</span>
                       {STAGES.map((s) => {
