@@ -279,8 +279,7 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
     orderBy: { createdAt: 'asc' },
   });
 
-  const [, ticketItems] = await Promise.all([
-    Promise.resolve(), // placeholder for parallel fetch pattern
+  const [ticketItems, totalsByProject] = await Promise.all([
     db.feedback.findMany({
       where: {
         projectId: { in: projectIds },
@@ -295,10 +294,22 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
         stage: true,
         replyToken: true,
         createdAt: true,
+        completedStageAt: true,
       },
       orderBy: { createdAt: 'asc' },
     }),
+    db.feedback.groupBy({
+      by: ['projectId'],
+      where: {
+        projectId: { in: projectIds },
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+      },
+      _count: { id: true },
+    }),
   ]);
+
+  const totalCountMap: Record<string, number> = {};
+  for (const row of totalsByProject) totalCountMap[row.projectId] = row._count.id;
 
   const ticketsByProject: Record<string, { tickets: any[]; totalInQueue: number }> = {};
   for (const projectId of projectIds) {
@@ -317,12 +328,30 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
         position: isInQueue ? position : 0,
         replyToken: item.replyToken,
         createdAt: item.createdAt.toISOString(),
+        completedAt: item.completedStageAt?.toISOString() || null,
       };
     });
     ticketsByProject[projectId] = {
       tickets,
       totalInQueue: tickets.filter((t) => t.stage !== 'completed').length,
     };
+  }
+
+  // Compute per-project stats
+  const statsByProject: Record<string, { totalSubmitted: number; completedCount: number; avgDays: number }> = {};
+  for (const projectId of projectIds) {
+    const totalSubmitted = totalCountMap[projectId] || 0;
+    const projectTickets = ticketItems.filter((t) => t.projectId === projectId);
+    const completed = projectTickets.filter((t) => t.stage === 'completed');
+    let avgDays = 0;
+    if (completed.length > 0) {
+      const withDates = completed.filter((t) => t.completedStageAt);
+      if (withDates.length > 0) {
+        const totalMs = withDates.reduce((sum, t) => sum + (t.completedStageAt!.getTime() - t.createdAt.getTime()), 0);
+        avgDays = Math.round(totalMs / withDates.length / (1000 * 60 * 60 * 24));
+      }
+    }
+    statsByProject[projectId] = { totalSubmitted, completedCount: completed.length, avgDays };
   }
 
   const projectCards = projects.map((p) => ({
@@ -334,7 +363,7 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
     createdAt: p.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projectCards} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
+  return <ClientPortalContent projects={projectCards} appUrl={appUrl} ticketsByProject={ticketsByProject} statsByProject={statsByProject} />;
 }
 
 async function InboxTab({ userId, projectIds }: { userId: string; projectIds: string[] }) {
