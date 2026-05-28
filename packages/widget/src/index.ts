@@ -131,6 +131,13 @@ if (typeof document !== 'undefined') {
             modes: cfg.modes,
           } : {}),
         });
+
+        // Activate site monitor if enabled
+        if (cfg?.monitor) {
+          import('./monitor').then(({ startMonitor }) => {
+            startMonitor(apiUrl, key);
+          });
+        }
       })
       .catch(() => {
         // Fallback to defaults if config fetch fails

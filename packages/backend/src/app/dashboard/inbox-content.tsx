@@ -32,6 +32,8 @@ interface InboxItem {
   aiAgentCodeable: boolean | null;
   aiReasoning: string | null;
   metadata?: any;
+  occurrences?: number;
+  lastSeenAt?: string | null;
   createdAt: string;
 }
 
@@ -966,7 +968,7 @@ export function InboxContent({
               const isSelected = selectedId === item.id;
               const preview = item.responses.primary.slice(0, 80) + (item.responses.primary.length > 80 ? '...' : '');
 
-              const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'alert' ? 'var(--pill-red-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
+              const typeColor = item.type === 'support' ? 'var(--pill-blue-text)' : item.type === 'alert' || item.type === 'error' ? 'var(--pill-red-text)' : item.type === 'fanmail' ? 'var(--pill-pink-text)' : item.type === 'email' ? 'var(--pill-email-text)' : 'var(--accent)';
 
               const isDragTarget = activeTab === 'queued' && dragOverItemId === item.id && dragItemId !== item.id;
               return (
@@ -1044,6 +1046,11 @@ export function InboxContent({
                     </div>
                     {item.sentiment > 0 && (
                       <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{sentimentEmojis[item.sentiment]}</span>
+                    )}
+                    {item.type === 'error' && (item.occurrences ?? 0) > 1 && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}>
+                        x{item.occurrences}
+                      </span>
                     )}
                     <span
                       className="text-[11px] font-medium flex-1 truncate"
@@ -1263,7 +1270,7 @@ export function InboxContent({
                   {selected.projectName}
                 </span>
                 <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {selected.type === 'alert' ? 'Cost Alert' : selected.type === 'fanmail' ? 'Fan Mail' : selected.type === 'support' ? 'Support request' : selected.type === 'email' ? 'Email' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {selected.type === 'alert' ? 'Cost Alert' : selected.type === 'error' ? 'Error' : selected.type === 'fanmail' ? 'Fan Mail' : selected.type === 'support' ? 'Support request' : selected.type === 'email' ? 'Email' : 'Feedback'} &middot; {new Date(selected.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </span>
                 {selected.sentiment > 0 && (
                   <span className="text-sm">{sentimentEmojis[selected.sentiment]}</span>
@@ -1336,6 +1343,57 @@ export function InboxContent({
                 </div>
               </div>
 
+              {selected.type === 'error' && (
+                <div className="mb-4 flex flex-col gap-2">
+                  {(selected.occurrences ?? 0) > 0 && (
+                    <div className="text-[12px] flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
+                      <span className="font-medium" style={{ color: 'var(--pill-red-text)' }}>
+                        Seen {selected.occurrences} time{selected.occurrences !== 1 ? 's' : ''}
+                      </span>
+                      {selected.lastSeenAt && (
+                        <span>&middot; Last: {timeAgo(selected.lastSeenAt)}</span>
+                      )}
+                      <span>&middot; First: {timeAgo(selected.createdAt)}</span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {(selected.responses as any).pageUrl && (
+                      <span className="text-[11px] px-2 py-1 rounded" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+                        {(selected.responses as any).pageUrl}
+                      </span>
+                    )}
+                    <span className="text-[11px] px-2 py-1 rounded" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+                      {(selected.responses as any).errorType === 'network'
+                        ? `Network Error${(selected.responses as any).statusCode ? ` (${(selected.responses as any).statusCode})` : ''}`
+                        : 'JS Error'}
+                    </span>
+                    {(selected.responses as any).browser && (
+                      <span className="text-[11px] px-2 py-1 rounded" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+                        {(selected.responses as any).browser}
+                      </span>
+                    )}
+                  </div>
+                  {(selected.responses as any).stackTrace && (
+                    <details>
+                      <summary className="text-[11px] font-medium cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+                        Stack trace
+                      </summary>
+                      <pre className="text-[11px] mt-1 p-3 rounded-lg overflow-x-auto" style={{
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--border)',
+                        fontFamily: 'ui-monospace, monospace',
+                        whiteSpace: 'pre-wrap',
+                        maxHeight: 300,
+                        overflowY: 'auto',
+                        lineHeight: 1.6,
+                      }}>
+                        {(selected.responses as any).stackTrace}
+                      </pre>
+                    </details>
+                  )}
+                </div>
+              )}
+
               {/* Thread / comments */}
               {allComments.length > 0 && (
                 <div className="flex flex-col gap-3">
@@ -1377,7 +1435,7 @@ export function InboxContent({
 
             {/* Bottom action area */}
             <div style={{ borderTop: '1px solid var(--border)', background: 'color-mix(in srgb, var(--bg-card) 80%, var(--bg))' }}>
-              {selected.type === 'alert' ? (
+              {selected.type === 'alert' || selected.type === 'error' ? (
                 <div style={{ padding: '12px 24px' }} className="flex items-center gap-3">
                   <button
                     onClick={() => dismissAlert(selected.id)}
@@ -1408,13 +1466,15 @@ export function InboxContent({
                   >
                     {stagingId === selected.id ? 'Claiming...' : 'Claim'}
                   </button>
-                  <a
-                    href="/dashboard?tab=costs"
-                    className="text-[12px] font-medium no-underline ml-auto"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    View Costs Dashboard &rarr;
-                  </a>
+                  {selected.type === 'alert' && (
+                    <a
+                      href="/dashboard?tab=costs"
+                      className="text-[12px] font-medium no-underline ml-auto"
+                      style={{ color: 'var(--accent)' }}
+                    >
+                      View Costs Dashboard &rarr;
+                    </a>
+                  )}
                 </div>
               ) : selected.type === 'email' ? (
                 <div style={{ padding: '12px 24px' }}>

@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
       widgetShape: true,
       widgetColors: true,
       widgetModes: true,
+      monitorEnabled: true,
     },
   });
 
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
       feedback: modes?.feedback ?? true,
       support: modes?.support ?? false,
     },
+    monitor: project.monitorEnabled,
   }, {
     headers: { 'Cache-Control': 'public, max-age=60' },
   });
