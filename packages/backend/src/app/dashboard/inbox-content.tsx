@@ -102,9 +102,6 @@ export function InboxContent({
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'unqueued' | 'queued'>('unqueued');
-  const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
-    new Set(projects.map((p) => p.id))
-  );
   const [filterType, setFilterType] = useState<'all' | 'feedback' | 'support' | 'email' | 'portal'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_voted' | 'least_voted'>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -177,16 +174,6 @@ export function InboxContent({
     };
   }, []);
 
-  // Listen for project filter changes from sidebar
-  useEffect(() => {
-    function handleFilter(e: Event) {
-      const ids = (e as CustomEvent).detail as string[];
-      setSelectedProjectIds(new Set(ids));
-    }
-    window.addEventListener('tc-project-filter', handleFilter);
-    return () => window.removeEventListener('tc-project-filter', handleFilter);
-  }, []);
-
   // Poll for new items every 5 seconds via server component refresh
   const prevCountRef = useRef(items.length);
   useEffect(() => {
@@ -220,7 +207,6 @@ export function InboxContent({
   const allItems = items;
 
   const filtered = allItems.filter((item) => {
-    if (!selectedProjectIds.has(item.projectId)) return false;
     if (dismissedIds.has(item.id)) return false;
     // Show unassigned items and items assigned to me (owner stores userId)
     if (userId && item.owner && item.owner !== userId) return false;

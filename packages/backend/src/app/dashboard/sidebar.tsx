@@ -1,12 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSearchParams, usePathname, useRouter } from 'next/navigation';
-
-interface SidebarProject {
-  id: string;
-  name: string;
-}
+import { useSearchParams, usePathname } from 'next/navigation';
 
 interface SidebarProps {
   inboxCount: number;
@@ -14,7 +9,6 @@ interface SidebarProps {
   workingCount: number;
   completedCount: number;
   dismissedCount: number;
-  projects: SidebarProject[];
 }
 
 interface NavLink {
@@ -25,7 +19,7 @@ interface NavLink {
 
 
 
-export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, dismissedCount: initialDismissed, projects }: SidebarProps) {
+export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, dismissedCount: initialDismissed }: SidebarProps) {
 
   const [counts, setCounts] = useState({
     inbox: initialInbox,
@@ -45,96 +39,9 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
     return () => clearInterval(interval);
   }, []);
 
-  const [localProjects, setLocalProjects] = useState<SidebarProject[]>(projects);
-  const [selectedProjectIds, setSelectedProjectIds] = useState<Set<string>>(
-    new Set(projects.map((p) => p.id))
-  );
   const [collapsed, setCollapsed] = useState(false);
   const [stageOpen, setStageOpen] = useState(true);
   const [connectivityOpen, setConnectivityOpen] = useState(true);
-  const [projectsDropdownOpen, setProjectsDropdownOpen] = useState(false);
-  const [showNewProject, setShowNewProject] = useState(false);
-  const [newProjectName, setNewProjectName] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState('');
-  const router = useRouter();
-
-  async function createProject() {
-    const name = newProjectName.trim();
-    if (!name || creating) return;
-    setCreating(true);
-    try {
-      const res = await fetch('/api/v1/projects', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      });
-      if (res.ok) {
-        const created = await res.json();
-        setLocalProjects((prev) => [...prev, { id: created.id, name: created.name }]);
-        setSelectedProjectIds((prev) => new Set([...prev, created.id]));
-        window.dispatchEvent(new CustomEvent('tc-project-filter', { detail: [...selectedProjectIds, created.id] }));
-        setNewProjectName('');
-        setShowNewProject(false);
-        router.refresh();
-      }
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function deleteProject(id: string) {
-    if (deletingId) return;
-    setDeletingId(id);
-    try {
-      const res = await fetch(`/api/v1/projects/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setConfirmDeleteId(null);
-        setLocalProjects((prev) => prev.filter((p) => p.id !== id));
-        const next = new Set(selectedProjectIds);
-        next.delete(id);
-        if (next.size === 0) {
-          const remaining = localProjects.find((p) => p.id !== id);
-          if (remaining) next.add(remaining.id);
-        }
-        setSelectedProjectIds(next);
-        window.dispatchEvent(new CustomEvent('tc-project-filter', { detail: Array.from(next) }));
-        router.refresh();
-      }
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
-  async function renameProject(id: string) {
-    const name = renameValue.trim();
-    if (!name) { setRenamingId(null); return; }
-    const res = await fetch(`/api/v1/projects/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
-    });
-    if (res.ok) {
-      setLocalProjects((prev) => prev.map((p) => p.id === id ? { ...p, name } : p));
-      setRenamingId(null);
-      router.refresh();
-    }
-  }
-
-  function toggleSidebarProject(id: string) {
-    const next = new Set(selectedProjectIds);
-    if (next.has(id)) {
-      if (next.size <= 1) return;
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    setSelectedProjectIds(next);
-    window.dispatchEvent(new CustomEvent('tc-project-filter', { detail: Array.from(next) }));
-  }
 
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -290,152 +197,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               </span>
             )}
           </a>
-          {!collapsed && localProjects.length >= 1 && (
-            <div className="relative ml-[26px] px-3 py-1">
-              <button
-                onClick={() => setProjectsDropdownOpen(!projectsDropdownOpen)}
-                className="flex items-center gap-1.5 text-[11px] font-medium transition-all"
-                style={{
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  color: selectedProjectIds.size < localProjects.length ? 'var(--accent)' : 'var(--text-muted)',
-                }}
-              >
-                Projects
-                <svg width="8" height="8" viewBox="0 0 8 8" fill="none"
-                  style={{ transform: projectsDropdownOpen ? 'rotate(180deg)' : '', transition: 'transform 0.15s' }}>
-                  <path d="M1.5 3L4 5.5L6.5 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {selectedProjectIds.size < localProjects.length && (
-                  <span className="text-[10px] font-medium px-1 rounded-full" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
-                    {selectedProjectIds.size}/{localProjects.length}
-                  </span>
-                )}
-              </button>
-              {projectsDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[160px]"
-                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-                  {localProjects.map((p) => {
-                    const isOn = selectedProjectIds.has(p.id);
-                    return (
-                      <div key={p.id}>
-                        {confirmDeleteId === p.id ? (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5">
-                            <span className="text-[11px]" style={{ color: '#DC2626' }}>Delete?</span>
-                            <button
-                              onClick={(e) => { e.stopPropagation(); deleteProject(p.id); }}
-                              disabled={deletingId === p.id}
-                              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-                              style={{ background: '#DC2626', color: '#fff', border: 'none', cursor: 'pointer', opacity: deletingId === p.id ? 0.6 : 1 }}
-                            >
-                              {deletingId === p.id ? '...' : 'Yes'}
-                            </button>
-                            <button
-                              onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null); }}
-                              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-                              style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', cursor: 'pointer' }}
-                            >
-                              No
-                            </button>
-                          </div>
-                        ) : renamingId === p.id ? (
-                          <div className="flex items-center gap-1 px-3 py-1">
-                            <input
-                              type="text"
-                              value={renameValue}
-                              onChange={(e) => setRenameValue(e.target.value)}
-                              onKeyDown={(e) => { if (e.key === 'Enter') renameProject(p.id); if (e.key === 'Escape') setRenamingId(null); }}
-                              autoFocus
-                              className="text-[12px] px-1.5 py-0.5 rounded flex-1"
-                              style={{ border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', minWidth: 0 }}
-                              maxLength={100}
-                            />
-                            <button
-                              onClick={(e) => { e.stopPropagation(); renameProject(p.id); }}
-                              className="text-[10px] font-medium px-1.5 py-0.5 rounded"
-                              style={{ background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer' }}
-                            >
-                              Save
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => toggleSidebarProject(p.id)}
-                            className="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[12px] transition-all"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: isOn ? 'var(--text)' : 'var(--text-muted)' }}
-                          >
-                            <span className="flex-shrink-0 rounded"
-                              style={{ width: 14, height: 14, border: `1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'}`, background: isOn ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              {isOn && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                            </span>
-                            <span
-                              className="flex-1"
-                              onDoubleClick={(e) => { e.stopPropagation(); e.preventDefault(); setRenamingId(p.id); setRenameValue(p.name); }}
-                              title="Double-click to rename"
-                            >{p.name}</span>
-                            {localProjects.length > 1 && (
-                              <span
-                                onClick={(e) => { e.stopPropagation(); e.preventDefault(); setConfirmDeleteId(p.id); }}
-                                title={`Delete ${p.name}`}
-                                style={{ color: '#bbb', fontSize: 11, lineHeight: 1, cursor: 'pointer', padding: '0 2px' }}
-                              >
-                                x
-                              </span>
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {/* Divider + New Project */}
-                  <div style={{ height: 1, background: 'var(--border)', margin: '4px 8px' }} />
-                  {showNewProject ? (
-                    <div className="px-3 py-2 flex flex-col gap-1.5">
-                      <input
-                        type="text"
-                        value={newProjectName}
-                        onChange={(e) => setNewProjectName(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') createProject(); if (e.key === 'Escape') { setShowNewProject(false); setNewProjectName(''); } }}
-                        placeholder="Project name"
-                        autoFocus
-                        className="text-[11px] px-2 py-1 rounded"
-                        style={{ border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', width: '100%' }}
-                        maxLength={100}
-                      />
-                      <div className="flex gap-1">
-                        <button
-                          onClick={createProject}
-                          disabled={!newProjectName.trim() || creating}
-                          className="text-[10px] font-medium px-2 py-1 rounded text-white"
-                          style={{ background: newProjectName.trim() ? 'var(--accent)' : '#ccc', border: 'none', cursor: newProjectName.trim() ? 'pointer' : 'default' }}
-                        >
-                          {creating ? '...' : 'Create'}
-                        </button>
-                        <button
-                          onClick={() => { setShowNewProject(false); setNewProjectName(''); }}
-                          className="text-[10px] font-medium px-2 py-1 rounded"
-                          style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setShowNewProject(true)}
-                      className="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[12px] transition-all"
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)' }}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                      </svg>
-                      New Project
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Stage — below inbox */}

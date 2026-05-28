@@ -174,7 +174,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
             workingCount={workingCount}
             completedCount={completedCount}
             dismissedCount={dismissedCount}
-            projects={projects.map((p) => ({ id: p.id, name: p.name }))}
           />
         </Suspense>
         <main className="flex-1 overflow-y-auto p-6">
