@@ -5,10 +5,6 @@ import { useSearchParams, usePathname } from 'next/navigation';
 
 interface SidebarProps {
   inboxCount: number;
-  ponderingCount: number;
-  workingCount: number;
-  completedCount: number;
-  dismissedCount: number;
 }
 
 interface NavLink {
@@ -19,14 +15,10 @@ interface NavLink {
 
 
 
-export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPondering, workingCount: initialWorking, completedCount: initialCompleted, dismissedCount: initialDismissed }: SidebarProps) {
+export function Sidebar({ inboxCount: initialInbox }: SidebarProps) {
 
   const [counts, setCounts] = useState({
     inbox: initialInbox,
-    pondering: initialPondering,
-    working: initialWorking,
-    completed: initialCompleted,
-    dismissed: initialDismissed,
   });
 
   useEffect(() => {
@@ -40,7 +32,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
   }, []);
 
   const [collapsed, setCollapsed] = useState(false);
-  const [stageOpen, setStageOpen] = useState(true);
   const [connectivityOpen, setConnectivityOpen] = useState(true);
 
   const searchParams = useSearchParams();
@@ -66,33 +57,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
       >
         {item.icon}
         {!collapsed && <span className="flex-1">{item.label}</span>}
-      </a>
-    );
-  }
-
-  function stageLink(key: string, label: string, icon: React.ReactNode, count: number) {
-    const isActive = currentTab === key;
-    return (
-      <a
-        key={key}
-        href={`/dashboard?tab=${key}`}
-        title={collapsed ? label : undefined}
-        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
-        style={{
-          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
-          background: isActive ? 'var(--tag-bg)' : 'transparent',
-          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
-          justifyContent: collapsed ? 'center' : undefined,
-        }}
-      >
-        {icon}
-        {!collapsed && <span className="flex-1">{label}</span>}
-        {!collapsed && count > 0 && (
-          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full min-w-[20px] text-center"
-            style={{ background: 'var(--border)', color: 'var(--text-muted)' }}>
-            {count}
-          </span>
-        )}
       </a>
     );
   }
@@ -197,19 +161,6 @@ export function Sidebar({ inboxCount: initialInbox, ponderingCount: initialPonde
               </span>
             )}
           </a>
-        </div>
-
-        {/* Stage — below inbox */}
-        <div style={{ marginTop: 8 }}>
-          <SectionHeader label="Stage" open={stageOpen} onToggle={() => setStageOpen(!stageOpen)} />
-          {(collapsed || stageOpen) && (
-            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
-              {stageLink('stage-working', 'Working', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 2v2M13 5l-1.5 1M3 5l1.5 1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5" /></svg>, counts.working)}
-              {stageLink('stage-pondering', 'Pondering', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 8.5v.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><circle cx="8" cy="11" r="0.75" fill="currentColor" /><path d="M6.5 5.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5-.7 1.2-1.5 1.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>, counts.pondering)}
-              {stageLink('stage-completed', 'Completed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>, counts.completed)}
-              {stageLink('stage-dismissed', 'Dismissed', <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>, counts.dismissed)}
-            </div>
-          )}
         </div>
 
         {/* Portals */}
