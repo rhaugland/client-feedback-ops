@@ -266,21 +266,17 @@ async function ActionItemsTab({ userId, projectIds }: { userId: string; projectI
 }
 
 async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; appUrl: string }) {
-  const memberships = await db.projectMember.findMany({
-    where: { projectId: { in: projectIds } },
-    include: {
-      project: {
-        select: {
-          id: true,
-          name: true,
-          apiKeyPublic: true,
-          logoUrl: true,
-          brandColors: true,
-          createdAt: true,
-        },
-      },
+  const projects = await db.project.findMany({
+    where: { id: { in: projectIds } },
+    select: {
+      id: true,
+      name: true,
+      apiKeyPublic: true,
+      logoUrl: true,
+      brandColors: true,
+      createdAt: true,
     },
-    orderBy: { project: { createdAt: 'asc' } },
+    orderBy: { createdAt: 'asc' },
   });
 
   const [, ticketItems] = await Promise.all([
@@ -329,16 +325,16 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
     };
   }
 
-  const projects = memberships.map((m) => ({
-    id: m.project.id,
-    name: m.project.name,
-    apiKeyPublic: m.project.apiKeyPublic,
-    logoUrl: m.project.logoUrl,
-    brandColors: m.project.brandColors as { primary?: string } | null,
-    createdAt: m.project.createdAt.toISOString(),
+  const projectCards = projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    apiKeyPublic: p.apiKeyPublic,
+    logoUrl: p.logoUrl,
+    brandColors: p.brandColors as { primary?: string } | null,
+    createdAt: p.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projects} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
+  return <ClientPortalContent projects={projectCards} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
 }
 
 async function InboxTab({ userId, projectIds }: { userId: string; projectIds: string[] }) {
