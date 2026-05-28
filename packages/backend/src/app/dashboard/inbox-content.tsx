@@ -1115,14 +1115,6 @@ export function InboxContent({
                         </>
                       )}
                     </div>
-                    {item.sentiment > 0 && (
-                      <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{sentimentEmojis[item.sentiment]}</span>
-                    )}
-                    {item.type === 'error' && (item.occurrences ?? 0) > 1 && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}>
-                        x{item.occurrences}
-                      </span>
-                    )}
                     <span
                       className="text-[11px] font-medium flex-1 truncate"
                       style={{
@@ -1132,6 +1124,14 @@ export function InboxContent({
                     >
                       {item.projectName}
                     </span>
+                    {item.sentiment > 0 && (
+                      <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{sentimentEmojis[item.sentiment]}</span>
+                    )}
+                    {item.type === 'error' && (item.occurrences ?? 0) > 1 && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: 'var(--pill-red-bg)', color: 'var(--pill-red-text)' }}>
+                        x{item.occurrences}
+                      </span>
+                    )}
                     {/* Clickable stage pill for queued items */}
                     {(item.stage || stagedIds.has(item.id)) && (() => {
                       const currentStage = item.stage || 'working';
