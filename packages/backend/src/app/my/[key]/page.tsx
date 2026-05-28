@@ -91,7 +91,6 @@ export default async function MyPortalPage({
       : 0;
 
   // Tickets: outstanding vs past
-  let position = 0;
   const outstanding: typeof stagedTickets = [];
   const past: typeof stagedTickets = [];
 
