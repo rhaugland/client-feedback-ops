@@ -51,19 +51,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [
     feedbackCount, supportCount, emailCount,
-    alertItems,
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', stage: null, ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', stage: null, ...notDeletedOrShipped, ...unread } }),
     db.feedback.count({ where: { projectId: { in: projectIds }, type: 'email', stage: null, ...notDeletedOrShipped, ...unread } }),
-    db.costAlertEvent.findMany({
-      where: { projectId: { in: projectIds }, readAt: null },
-      include: { project: { select: { name: true } }, alert: { select: { name: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-    }),
     db.feedback.groupBy({
       by: ['projectId'],
       where: { projectId: { in: projectIds }, type: 'feedback', sentiment: { gt: 0 } },
@@ -83,13 +76,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   const inboxCount = feedbackCount + supportCount + emailCount;
-
-  const alertNotifications = alertItems.map((e) => ({
-    id: `alert-${e.id}`,
-    message: e.message,
-    detail: `${e.alert.name} - ${e.project.name}`,
-    createdAt: e.createdAt.toISOString(),
-  }));
 
   // Compute sentiments (pure JS, no DB)
   const projectSentiments = projects.map((p) => {
@@ -154,7 +140,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <SentimentIndicator overallAvg={overallAvg} overallTrend={overallTrend} projects={projectSentimentsWithTrend} />
-            <HeaderNav alertItems={alertNotifications} />
+            <HeaderNav />
             <DarkModeToggle />
           </div>
         </div>
