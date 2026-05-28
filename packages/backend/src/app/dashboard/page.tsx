@@ -279,8 +279,21 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
     orderBy: { createdAt: 'asc' },
   });
 
-  const [, ticketItems] = await Promise.all([
-    Promise.resolve(), // placeholder for parallel fetch pattern
+  const [allFeedback, stagedTickets, buildCounts] = await Promise.all([
+    db.feedback.findMany({
+      where: {
+        projectId: { in: projectIds },
+        OR: [{ status: null }, { status: { notIn: ['delete'] } }],
+      },
+      select: {
+        id: true,
+        projectId: true,
+        sentiment: true,
+        responses: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
     db.feedback.findMany({
       where: {
         projectId: { in: projectIds },
@@ -295,33 +308,74 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
         stage: true,
         replyToken: true,
         createdAt: true,
+        completedStageAt: true,
       },
       orderBy: { createdAt: 'asc' },
     }),
+    db.build.groupBy({
+      by: ['projectId'],
+      where: { projectId: { in: projectIds }, status: 'done' },
+      _count: { id: true },
+    }),
   ]);
 
-  const ticketsByProject: Record<string, { tickets: any[]; totalInQueue: number }> = {};
+  const buildCountMap: Record<string, number> = {};
+  for (const row of buildCounts) buildCountMap[row.projectId] = row._count.id;
+
+  const portalDataByProject: Record<string, any> = {};
   for (const projectId of projectIds) {
-    const items = ticketItems.filter((t) => t.projectId === projectId);
-    let position = 0;
-    const tickets = items.map((item) => {
+    const projectFeedback = allFeedback.filter((f) => f.projectId === projectId);
+    const withSentiment = projectFeedback.filter((f) => f.sentiment > 0);
+    const avgSentiment = withSentiment.length > 0
+      ? withSentiment.reduce((s, f) => s + f.sentiment, 0) / withSentiment.length
+      : 0;
+    const sentimentItems = withSentiment.slice(0, 50).map((f) => ({
+      id: f.id,
+      text: ((f.responses as any)?.primary || '').slice(0, 120),
+      sentiment: f.sentiment,
+      createdAt: f.createdAt.toISOString(),
+    }));
+
+    const projectTickets = stagedTickets.filter((t) => t.projectId === projectId);
+    const outstanding = projectTickets.filter((t) => t.stage !== 'completed');
+    const past = projectTickets.filter((t) => t.stage === 'completed');
+
+    const completedWithDates = past.filter((t) => t.completedStageAt);
+    let avgResolutionDays = 0;
+    if (completedWithDates.length > 0) {
+      const totalMs = completedWithDates.reduce(
+        (sum, t) => sum + (t.completedStageAt!.getTime() - t.createdAt.getTime()), 0,
+      );
+      avgResolutionDays = Math.round(totalMs / completedWithDates.length / (1000 * 60 * 60 * 24));
+    }
+
+    const mapTicket = (item: (typeof projectTickets)[number], pos: number) => {
       const responses = item.responses as { primary?: string } | null;
-      const preview = (responses?.primary || '').slice(0, 80);
-      const isInQueue = item.stage !== 'completed';
-      if (isInQueue) position++;
       return {
         id: item.id,
         ticketName: item.ticketName || (responses?.primary || '').slice(0, 50),
-        preview,
+        preview: (responses?.primary || '').slice(0, 80),
         stage: item.stage!,
-        position: isInQueue ? position : 0,
+        position: pos,
         replyToken: item.replyToken,
         createdAt: item.createdAt.toISOString(),
+        completedAt: item.completedStageAt?.toISOString() || null,
       };
-    });
-    ticketsByProject[projectId] = {
-      tickets,
-      totalInQueue: tickets.filter((t) => t.stage !== 'completed').length,
+    };
+
+    portalDataByProject[projectId] = {
+      avgSentiment,
+      sentimentItems,
+      activity: {
+        totalSubmitted: projectFeedback.length,
+        totalResolved: past.length,
+        featuresBuilt: buildCountMap[projectId] || 0,
+        avgResolutionDays,
+      },
+      outstandingTickets: outstanding.map((item, i) => mapTicket(item, i + 1)),
+      pastTickets: past
+        .map((item) => mapTicket(item, 0))
+        .sort((a, b) => new Date(b.completedAt || b.createdAt).getTime() - new Date(a.completedAt || a.createdAt).getTime()),
     };
   }
 
@@ -334,7 +388,7 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
     createdAt: p.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projectCards} appUrl={appUrl} ticketsByProject={ticketsByProject} />;
+  return <ClientPortalContent projects={projectCards} appUrl={appUrl} portalDataByProject={portalDataByProject} />;
 }
 
 async function InboxTab({ userId, projectIds }: { userId: string; projectIds: string[] }) {
