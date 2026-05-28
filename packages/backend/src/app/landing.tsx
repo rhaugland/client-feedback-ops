@@ -55,19 +55,19 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: '80px 0 60px' }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
-          Everything after &ldquo;it&rsquo;s live&rdquo;
+          The post-launch platform
         </p>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(36px, 5vw, 54px)', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em', marginBottom: 20 }}>
-          <span style={{ color: dark }}>You launched it. </span>
-          <span style={{ color: accent }}>Now run it.</span>
+          <span style={{ color: dark }}>Your clients see </span>
+          <span style={{ color: accent }}>what you see.</span>
         </h1>
-        <p style={{ fontSize: 18, color: muted, maxWidth: 620, margin: '0 auto 16px', lineHeight: 1.7 }}>
-          Two Cents is one dashboard for everything that happens after you ship &mdash;
-          feedback, bug reports, costs, site health, and client updates.
-          All in one place, for every project you manage.
+        <p style={{ fontSize: 18, color: muted, maxWidth: 600, margin: '0 auto 16px', lineHeight: 1.7 }}>
+          Two Cents is one shared view of everything happening after launch &mdash;
+          feedback, bugs, costs, site health, and what&rsquo;s being worked on.
+          You manage it. Your clients watch it happen.
         </p>
         <p style={{ fontSize: 16, color: muted, maxWidth: 520, margin: '0 auto 40px', lineHeight: 1.7 }}>
-          Your clients see progress. You see the full picture.
+          No other tool gives both sides the same picture.
         </p>
         <button
           onClick={onSignup}
@@ -103,78 +103,117 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         </div>
       </div>
 
-      {/* What it does — the simple story */}
+      {/* The loop — the thing nobody else does */}
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
-        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>What you get</p>
+        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>The closed loop</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 16, letterSpacing: '-0.02em' }}>
-          One dashboard. Everything post-launch.
+          Nothing falls through the cracks. Ever.
         </h2>
-        <p style={{ fontSize: 16, color: muted, maxWidth: 540, margin: '0 auto 48px', lineHeight: 1.8, textAlign: 'center' }}>
-          Think of it like mission control for your live products.
-          You see what&rsquo;s happening, your clients see what&rsquo;s happening, and nothing falls through the cracks.
+        <p style={{ fontSize: 16, color: muted, maxWidth: 560, margin: '0 auto 48px', lineHeight: 1.8, textAlign: 'center' }}>
+          Most tools handle one piece &mdash; collect feedback, or track bugs, or manage projects.
+          Two Cents connects the entire cycle so both sides always know what&rsquo;s happening.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+        {/* Loop visualization */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 0, maxWidth: 640, margin: '0 auto' }}>
           {[
-            { title: 'Feedback & support', desc: 'Users submit feedback right from your site. Support requests, bug reports, and ideas all land in one inbox across every project.' },
-            { title: 'Client portal', desc: 'Each client gets their own page where they can see what was submitted, what\'s being worked on, and what shipped. No more "any updates?" emails.' },
-            { title: 'Cost tracking', desc: 'See how much your AI calls, APIs, and hosting are actually costing you — per project, per day. No surprises at the end of the month.' },
-            { title: 'Site monitoring', desc: 'JS errors, failed network requests, and crashes on your client\'s live site get caught and sent to your inbox automatically. Schedule it for business hours or run it 24/7.' },
-          ].map((item) => (
-            <div key={item.title} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px' }}>
-              <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 6 }}>{item.title}</p>
-              <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>{item.desc}</p>
-            </div>
-          ))}
+            { label: 'Something comes in', detail: 'A bug report, a feature request, an error on the live site, a support question. It lands in your inbox automatically.', who: 'From their site', whoColor: accent },
+            { arrow: true },
+            { label: 'AI sorts it instantly', detail: 'Type, urgency, which project, who should handle it. You open your dashboard and everything is already organized.', who: 'Your dashboard', whoColor: dark },
+            { arrow: true },
+            { label: 'You work on it', detail: 'Move it through stages: pondering, working, done. Your client\'s portal updates in real time as you go.', who: 'Both sides see it', whoColor: accent },
+            { arrow: true },
+            { label: 'It ships. They know.', detail: 'Mark it complete and the client is notified automatically. The changelog updates. The loop closes. No email required.', who: 'Instant notification', whoColor: dark },
+          ].map((item, i) => {
+            if ('arrow' in item) {
+              return (
+                <div key={i} style={{ display: 'flex', justifyContent: 'center', padding: '4px 0' }}>
+                  <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
+                    <path d="M8 0v20M3 16l5 5 5-5" stroke={cardBorder} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              );
+            }
+            return (
+              <div key={i} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px', display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: `${accent}15`, color: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0, marginTop: 2 }}>
+                  {Math.floor(i / 2) + 1}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <p style={{ fontSize: 15, fontWeight: 600, color: dark }}>{item.label}</p>
+                    <span style={{ fontSize: 10, fontWeight: 600, color: item.whoColor, background: `${item.whoColor}10`, padding: '2px 8px', borderRadius: 99 }}>{item.who}</span>
+                  </div>
+                  <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>{item.detail}</p>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Two sides */}
+      {/* Split screen — the centerpiece */}
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
-        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>Two sides, one platform</p>
-        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 48, letterSpacing: '-0.02em' }}>
-          You run the show. Your clients watch it happen.
+        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>Same project. Two windows.</p>
+        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 16, letterSpacing: '-0.02em' }}>
+          One platform, two experiences.
         </h2>
+        <p style={{ fontSize: 16, color: muted, maxWidth: 520, margin: '0 auto 48px', lineHeight: 1.8, textAlign: 'center' }}>
+          You and your client look at the same project from different sides.
+          You see everything. They see exactly what they need to.
+        </p>
 
-        {/* For you */}
-        <div style={{ marginBottom: 48 }}>
-          <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700, color: dark, marginBottom: 20 }}>
-            <span style={{ color: accent, marginRight: 8 }}>&#9670;</span>Your side
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-            {[
-              { title: 'Every project, one screen', desc: 'Switch between clients in one click. See feedback, costs, bugs, and progress for each project — or all of them at once.' },
-              { title: 'AI does the busywork', desc: 'Incoming items are auto-sorted by type, urgency, and who should handle them. You decide what to work on, not where to find it.' },
-              { title: 'Ship and close the loop', desc: 'Mark something done and the client gets notified automatically. No status update emails. No "just checking in" meetings.' },
-              { title: 'Know what it costs', desc: 'See exactly what you\'re spending on AI, APIs, and hosting across every project. Set alerts before costs get out of hand.' },
-            ].map((item) => (
-              <div key={item.title} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px' }}>
-                <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 6 }}>{item.title}</p>
-                <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>{item.desc}</p>
-              </div>
-            ))}
+        {/* Side-by-side panels */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
+          {/* Your side */}
+          <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 16, overflow: 'hidden' }}>
+            <div style={{ background: `${accent}08`, padding: '16px 24px', borderBottom: `1px solid ${cardBorder}` }}>
+              <p style={{ fontSize: 11, fontWeight: 700, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>Your dashboard</p>
+              <p style={{ fontSize: 13, color: muted }}>The full picture, every project</p>
+            </div>
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {[
+                { title: 'Unified inbox', desc: 'Feedback, bugs, support, and site errors from every project in one stream. AI sorts by type and urgency.' },
+                { title: 'Cost dashboard', desc: 'AI calls, API usage, and hosting costs per project per day. Set alerts before bills surprise you.' },
+                { title: 'Site health', desc: 'JS errors and failed requests caught automatically. Know when something breaks before your client does.' },
+                { title: 'Ship and notify', desc: 'Mark items done. Clients get notified. Changelog updates. The loop closes without you writing a word.' },
+              ].map((item) => (
+                <div key={item.title}>
+                  <p style={{ fontSize: 13, fontWeight: 600, color: dark, marginBottom: 3 }}>{item.title}</p>
+                  <p style={{ fontSize: 12, color: muted, lineHeight: 1.6 }}>{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Their side */}
+          <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 16, overflow: 'hidden' }}>
+            <div style={{ background: `${dark}08`, padding: '16px 24px', borderBottom: `1px solid ${cardBorder}` }}>
+              <p style={{ fontSize: 11, fontWeight: 700, color: dark, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>Their portal</p>
+              <p style={{ fontSize: 13, color: muted }}>What your client sees</p>
+            </div>
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {[
+                { title: 'Track like a package', desc: 'Submitted \u2192 Reviewing \u2192 Working on it \u2192 Done. Every request visible, every stage clear.' },
+                { title: 'Branded portal', desc: 'Their own page with your logo and colors. What came in, what\'s in progress, what shipped.' },
+                { title: 'Auto updates', desc: 'AI-generated changelogs and summaries so they always know what happened this week — without a meeting.' },
+                { title: '10-second feedback', desc: 'A widget on their live site. Click, type, done. No logins, no tickets, no friction.' },
+              ].map((item) => (
+                <div key={item.title}>
+                  <p style={{ fontSize: 13, fontWeight: 600, color: dark, marginBottom: 3 }}>{item.title}</p>
+                  <p style={{ fontSize: 12, color: muted, lineHeight: 1.6 }}>{item.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* For clients */}
-        <div>
-          <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700, color: dark, marginBottom: 20 }}>
-            <span style={{ color: accent, marginRight: 8 }}>&#9670;</span>Your client&rsquo;s side
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-            {[
-              { title: 'Track it like a package', desc: 'Submitted \u2192 Reviewing \u2192 Working on it \u2192 Done. Clients see exactly where every request is, without asking.' },
-              { title: 'Their own portal', desc: 'A branded page just for them. What was received, what\'s being worked on, what shipped. Always up to date.' },
-              { title: 'Updates without meetings', desc: 'AI-generated changelogs and summaries keep clients in the loop automatically. They feel informed, not ignored.' },
-              { title: 'Feedback in 10 seconds', desc: 'A lightweight widget on their live site. Click, type, done. No logins, no ticket systems, no friction.' },
-            ].map((item) => (
-              <div key={item.title} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px' }}>
-                <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 6 }}>{item.title}</p>
-                <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* The punchline */}
+        <p style={{ fontSize: 15, color: dark, fontWeight: 600, textAlign: 'center', marginTop: 32, lineHeight: 1.7 }}>
+          Same data. Same project. Two views built for two different jobs.
+          <br />
+          <span style={{ color: muted, fontWeight: 400 }}>That&rsquo;s the part nobody else does.</span>
+        </p>
       </div>
 
       {/* How it works */}
@@ -235,10 +274,10 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       {/* Final CTA */}
       <div style={{ padding: `${sectionGap}px 0 80px`, textAlign: 'center' }}>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, marginBottom: 16, letterSpacing: '-0.02em' }}>
-          You already built the product. Let us help you run it.
+          Stop managing the aftermath. Start running it.
         </h2>
         <p style={{ fontSize: 16, color: muted, maxWidth: 480, margin: '0 auto 32px', lineHeight: 1.7 }}>
-          Feedback, bugs, costs, site health, client updates &mdash; one place, every project. Set up in five minutes.
+          One dashboard, every project, both sides of the relationship. Five minutes to set up.
         </p>
         <button
           onClick={onSignup}
