@@ -7,14 +7,6 @@ interface SidebarProps {
   inboxCount: number;
 }
 
-interface NavLink {
-  key: string;
-  label: string;
-  icon: React.ReactNode;
-}
-
-
-
 export function Sidebar({ inboxCount: initialInbox }: SidebarProps) {
 
   const [counts, setCounts] = useState({
@@ -32,77 +24,11 @@ export function Sidebar({ inboxCount: initialInbox }: SidebarProps) {
   }, []);
 
   const [collapsed, setCollapsed] = useState(false);
-  const [connectivityOpen, setConnectivityOpen] = useState(true);
 
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const isSubpage = pathname !== '/dashboard';
   const currentTab = isSubpage ? null : (searchParams.get('tab') || 'inbox');
-
-  function renderLink(item: NavLink) {
-    const isActive = currentTab === item.key;
-    const href = `/dashboard?tab=${item.key}`;
-    return (
-      <a
-        key={item.key}
-        href={href}
-        title={collapsed ? item.label : undefined}
-        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
-        style={{
-          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
-          background: isActive ? 'var(--tag-bg)' : 'transparent',
-          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
-          justifyContent: collapsed ? 'center' : undefined,
-        }}
-      >
-        {item.icon}
-        {!collapsed && <span className="flex-1">{item.label}</span>}
-      </a>
-    );
-  }
-
-  function SectionHeader({ label, open, onToggle }: { label: string; open: boolean; onToggle: () => void }) {
-    if (collapsed) {
-      return <div style={{ height: 1, background: 'var(--border)', margin: '12px 8px 8px' }} />;
-    }
-    return (
-      <button
-        onClick={onToggle}
-        className="flex items-center gap-1.5 pt-5 pb-2 px-3 w-full text-left"
-        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-      >
-        <svg
-          width="8" height="8" viewBox="0 0 8 8" fill="none"
-          style={{ transform: open ? 'rotate(90deg)' : '', transition: 'transform 0.15s', flexShrink: 0 }}
-        >
-          <path d="M2 1l4 3-4 3" stroke="var(--text-muted)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
-        </svg>
-        <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)', opacity: 0.5, letterSpacing: '0.08em' }}>
-          {label}
-        </span>
-      </button>
-    );
-  }
-
-
-  function bottomLink(href: string, isActive: boolean, icon: React.ReactNode, label: string) {
-    return (
-      <a
-        href={href}
-        title={collapsed ? label : undefined}
-        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium no-underline transition-all"
-        style={{
-          color: isActive ? 'var(--tag-text)' : 'var(--text-muted)',
-          background: isActive ? 'var(--tag-bg)' : 'transparent',
-          borderLeft: isActive ? '3px solid var(--tag-text)' : '3px solid transparent',
-          justifyContent: collapsed ? 'center' : undefined,
-        }}
-      >
-        {icon}
-        {!collapsed && label}
-      </a>
-    );
-  }
 
   return (
     <aside
@@ -162,38 +88,6 @@ export function Sidebar({ inboxCount: initialInbox }: SidebarProps) {
             )}
           </a>
         </div>
-
-        {/* Portals */}
-        <div style={{ marginTop: 4 }}>
-          <SectionHeader label="Portals" open={connectivityOpen} onToggle={() => setConnectivityOpen(!connectivityOpen)} />
-          {(collapsed || connectivityOpen) && (
-            <div style={{ background: 'var(--bg-card)', borderRadius: 8, padding: '4px 0' }}>
-              {bottomLink(
-                '/dashboard/connectivity', pathname === '/dashboard/connectivity',
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.5 3.5l2 2M10.5 10.5l2 2M3.5 12.5l2-2M10.5 5.5l2-2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>,
-                'Connectivity Portal',
-              )}
-              {renderLink({ key: 'client', label: 'Client Portals', icon: (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
-                  <path d="M2 6h12" stroke="currentColor" strokeWidth="1.3" />
-                  <circle cx="4.5" cy="4" r="0.7" fill="currentColor" />
-                  <circle cx="7" cy="4" r="0.7" fill="currentColor" />
-                </svg>
-              ) })}
-              {renderLink({ key: 'activity', label: 'Changelog', icon: (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M3 2h10v12H3z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-                  <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>
-              ) })}
-            </div>
-          )}
-        </div>
-
       </nav>
 
     </aside>
