@@ -133,6 +133,104 @@ async function openaiChat(
   };
 }
 
+// ── Vision interface (for image analysis) ────────────────────────────
+
+/**
+ * Analyze an image with the configured AI provider's vision model.
+ * Accepts a base64-encoded image and returns analysis text.
+ */
+export async function aiVision(opts: {
+  imageBase64: string;
+  mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+  prompt: string;
+  max_tokens?: number;
+}): Promise<AiChatResult | null> {
+  const config = await getAiConfig();
+  if (!config.apiKey) return null;
+
+  // Use a vision-capable model
+  const visionConfig = { ...config };
+  if (config.provider === 'claude') {
+    visionConfig.model = 'claude-haiku-4-5-20251001';
+  } else if (config.provider === 'chatgpt') {
+    visionConfig.model = 'gpt-4o-mini';
+  }
+  // morpheus may not support vision — try anyway
+
+  if (visionConfig.provider === 'morpheus' || visionConfig.provider === 'chatgpt') {
+    return openaiVision(visionConfig, opts);
+  }
+  return anthropicVision(visionConfig, opts);
+}
+
+async function anthropicVision(
+  config: AiConfig,
+  opts: { imageBase64: string; mediaType: string; prompt: string; max_tokens?: number },
+): Promise<AiChatResult> {
+  const client = new Anthropic({ apiKey: config.apiKey });
+
+  const response = await client.messages.create({
+    model: config.model,
+    max_tokens: opts.max_tokens || 500,
+    messages: [{
+      role: 'user',
+      content: [
+        {
+          type: 'image',
+          source: {
+            type: 'base64',
+            media_type: opts.mediaType as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
+            data: opts.imageBase64,
+          },
+        },
+        { type: 'text', text: opts.prompt },
+      ],
+    }],
+  });
+
+  return {
+    text: (response.content[0] as { text: string }).text.trim(),
+    model: response.model,
+    usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens },
+  };
+}
+
+async function openaiVision(
+  config: AiConfig,
+  opts: { imageBase64: string; mediaType: string; prompt: string; max_tokens?: number },
+): Promise<AiChatResult> {
+  const clientOpts: ConstructorParameters<typeof OpenAI>[0] = { apiKey: config.apiKey };
+  if (config.provider === 'morpheus') {
+    clientOpts.baseURL = MORPHEUS_BASE_URL;
+  }
+  const client = new OpenAI(clientOpts);
+
+  const response = await client.chat.completions.create({
+    model: config.model,
+    max_tokens: opts.max_tokens || 500,
+    messages: [{
+      role: 'user',
+      content: [
+        {
+          type: 'image_url',
+          image_url: { url: `data:${opts.mediaType};base64,${opts.imageBase64}` },
+        },
+        { type: 'text', text: opts.prompt },
+      ],
+    }],
+  });
+
+  const choice = response.choices[0];
+  return {
+    text: (choice.message.content || '').trim(),
+    model: response.model,
+    usage: {
+      input_tokens: response.usage?.prompt_tokens || 0,
+      output_tokens: response.usage?.completion_tokens || 0,
+    },
+  };
+}
+
 // ── Streaming interface (for install-help chat) ─────────────────────
 
 export async function aiStream(opts: {

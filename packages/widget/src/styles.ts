@@ -214,5 +214,77 @@ export function buildStyles(theme: ThemeConfig): string {
       margin-bottom: 16px; font-style: italic;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
+    .tc-textarea-wrap {
+      position: relative;
+    }
+    .tc-drop-overlay {
+      position: absolute; inset: 0;
+      background: rgba(155,126,216,0.08);
+      border: 2px dashed ${theme.accentColor};
+      border-radius: 6px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px; font-size: 12px; color: ${theme.accentColor};
+      font-weight: 500; pointer-events: none;
+      z-index: 2;
+    }
+    .tc-drop-icon { font-size: 20px; }
+    .tc-image-preview-area {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px; margin-top: 8px;
+      background: #f9f9f9; border: 1px solid #eee;
+      border-radius: 6px;
+    }
+    .tc-image-thumb {
+      width: 40px; height: 40px; border-radius: 4px;
+      object-fit: cover; flex-shrink: 0;
+    }
+    .tc-image-info {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column;
+    }
+    .tc-image-name {
+      font-size: 11px; font-weight: 500; color: ${theme.textColor};
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tc-image-size {
+      font-size: 10px; color: #999;
+    }
+    .tc-image-remove {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: none; background: #eee; color: #666;
+      font-size: 11px; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tc-image-remove:hover { background: #ddd; }
+    .tc-action-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 12px;
+    }
+    .tc-action-row .tc-submit { flex: 1; margin-top: 0; }
+    .tc-attach-btn {
+      width: 36px; height: 36px; border-radius: 6px;
+      border: 1px solid #ddd; background: none;
+      color: #888; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .tc-attach-btn:hover {
+      border-color: ${theme.accentColor};
+      color: ${theme.accentColor};
+    }
+    .tc-analyzing {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: ${theme.accentColor};
+      margin-top: 6px;
+    }
+    .tc-analyzing-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: ${theme.accentColor};
+      animation: tc-pulse 1s ease-in-out infinite;
+    }
+    @keyframes tc-pulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
   `;
 }

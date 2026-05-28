@@ -31,6 +31,8 @@ interface InboxItem {
   aiRisk: string | null;
   aiAgentCodeable: boolean | null;
   aiReasoning: string | null;
+  screenshotUrl?: string | null;
+  imageAnalysis?: string | null;
   metadata?: any;
   occurrences?: number;
   lastSeenAt?: string | null;
@@ -1457,6 +1459,35 @@ export function InboxContent({
                 >
                   {selected.responses.primary}
                 </div>
+
+                {/* Attached screenshot */}
+                {selected.screenshotUrl && (
+                  <div className="mt-3">
+                    <a href={selected.screenshotUrl} target="_blank" rel="noopener noreferrer">
+                      <img
+                        src={selected.screenshotUrl}
+                        alt="Attached screenshot"
+                        className="rounded-lg"
+                        style={{ maxWidth: '100%', maxHeight: 240, border: '1px solid var(--border)', cursor: 'pointer' }}
+                      />
+                    </a>
+                  </div>
+                )}
+
+                {/* AI image analysis */}
+                {selected.imageAnalysis && (
+                  <div
+                    className="mt-3 text-xs leading-relaxed rounded-lg px-3 py-2"
+                    style={{ background: 'var(--tag-bg)', border: '1px solid var(--border)' }}
+                  >
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+                        {String.fromCodePoint(0x1F50D)} AI Screenshot Analysis
+                      </span>
+                    </div>
+                    <div style={{ color: 'var(--text-muted)' }}>{selected.imageAnalysis}</div>
+                  </div>
+                )}
               </div>
 
               {selected.type === 'error' && (
