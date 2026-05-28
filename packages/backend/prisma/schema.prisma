@@ -78,6 +78,7 @@ model Feedback {
   responses        Json
   metadata         Json
   screenshotUrl    String?
+  imageAnalysis    String? // AI vision analysis of attached screenshot
   idempotencyKey   String?
   clusterId        String?
   votes            Int            @default(0)

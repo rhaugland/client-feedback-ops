@@ -6,6 +6,7 @@ export interface FeedbackPayload {
   metadata: Record<string, any>;
   idempotencyKey: string;
   screenshotUrl?: string;
+  imageAnalysis?: string;
   customMetadata?: Record<string, string>;
 }
 
