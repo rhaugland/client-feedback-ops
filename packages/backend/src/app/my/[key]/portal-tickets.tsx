@@ -137,22 +137,19 @@ export function PortalTickets({
         <p style={{ fontSize: 12, color: '#8A8580' }}>
           {total} in queue
         </p>
-        {normalizedEmail && (
-          <span
-            onClick={() => setMyOnly(!myOnly)}
-            style={{
-              fontSize: 12,
-              fontWeight: 500,
-              color: myOnly ? accent : '#8A8580',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              textDecoration: myOnly ? 'none' : 'underline',
-              transition: 'color 0.15s',
-            }}
-          >
-            {myOnly ? '← View all tickets' : `View my tickets${myCount > 0 ? ` (${myCount})` : ''}`}
-          </span>
-        )}
+        <span
+          onClick={() => setMyOnly(!myOnly)}
+          style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: accent,
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            transition: 'opacity 0.15s',
+          }}
+        >
+          {myOnly ? '← View all tickets' : `View my tickets${myCount > 0 ? ` (${myCount})` : ''}`}
+        </span>
       </div>
 
       {filtered.length === 0 ? (
