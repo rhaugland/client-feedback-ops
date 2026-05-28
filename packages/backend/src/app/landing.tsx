@@ -55,18 +55,19 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: '80px 0 60px' }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
-          Post-launch ops for dev teams
+          Everything after &ldquo;it&rsquo;s live&rdquo;
         </p>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(36px, 5vw, 54px)', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em', marginBottom: 20 }}>
-          <span style={{ color: dark }}>Make post-launch </span>
-          <span style={{ color: accent }}>the best part.</span>
+          <span style={{ color: dark }}>You launched it. </span>
+          <span style={{ color: accent }}>Now run it.</span>
         </h1>
-        <p style={{ fontSize: 18, color: muted, maxWidth: 600, margin: '0 auto 16px', lineHeight: 1.7 }}>
-          One place for agencies to manage every client after handoff.
-          One place for clients to see exactly what&#39;s happening with their product.
+        <p style={{ fontSize: 18, color: muted, maxWidth: 620, margin: '0 auto 16px', lineHeight: 1.7 }}>
+          Two Cents is one dashboard for everything that happens after you ship &mdash;
+          feedback, bug reports, costs, site health, and client updates.
+          All in one place, for every project you manage.
         </p>
         <p style={{ fontSize: 16, color: muted, maxWidth: 520, margin: '0 auto 40px', lineHeight: 1.7 }}>
-          No black box. No &ldquo;we&#39;ll get back to you.&rdquo; Just clarity.
+          Your clients see progress. You see the full picture.
         </p>
         <button
           onClick={onSignup}
@@ -82,17 +83,17 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>The problem</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 16, letterSpacing: '-0.02em' }}>
-          After launch, everyone goes quiet.
+          Launching is the easy part.
         </h2>
         <p style={{ fontSize: 16, color: muted, maxWidth: 560, margin: '0 auto 40px', lineHeight: 1.8, textAlign: 'center' }}>
-          You shipped the product. The client says thanks. Then... silence. Feedback trickles in across Slack, email, and calls.
-          Clients wonder if anything is being worked on. Your team juggles spreadsheets across accounts.
-          Nobody has a clear picture.
+          After launch, everything splinters. Bugs get reported over text. Feedback lives in someone&rsquo;s inbox.
+          Costs pile up with no visibility. Your client&rsquo;s site breaks at 2 AM and nobody knows until morning.
+          You end up managing five tools just to keep one project running.
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 16 }}>
           {[
-            { label: 'Agencies feel', desc: 'Scattered. Feedback is everywhere — Slack, email, meetings. Each client is a different system. Nothing is prioritized.' },
-            { label: 'Clients feel', desc: 'In the dark. They submitted feedback weeks ago. Did anyone read it? Is it being worked on? When will it ship?' },
+            { label: 'You feel', desc: 'Scattered. Bug reports in Slack, feedback in email, costs in a spreadsheet, site status in a different dashboard. Each client is a different juggling act.' },
+            { label: 'Your clients feel', desc: 'In the dark. They reported something three weeks ago. Is anyone working on it? What shipped? What broke? They have no idea.' },
           ].map((item) => (
             <div key={item.label} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '24px 28px' }}>
               <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 8 }}>{item.label}</p>
@@ -102,24 +103,50 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         </div>
       </div>
 
+      {/* What it does — the simple story */}
+      <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
+        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>What you get</p>
+        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 16, letterSpacing: '-0.02em' }}>
+          One dashboard. Everything post-launch.
+        </h2>
+        <p style={{ fontSize: 16, color: muted, maxWidth: 540, margin: '0 auto 48px', lineHeight: 1.8, textAlign: 'center' }}>
+          Think of it like mission control for your live products.
+          You see what&rsquo;s happening, your clients see what&rsquo;s happening, and nothing falls through the cracks.
+        </p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+          {[
+            { title: 'Feedback & support', desc: 'Users submit feedback right from your site. Support requests, bug reports, and ideas all land in one inbox across every project.' },
+            { title: 'Client portal', desc: 'Each client gets their own page where they can see what was submitted, what\'s being worked on, and what shipped. No more "any updates?" emails.' },
+            { title: 'Cost tracking', desc: 'See how much your AI calls, APIs, and hosting are actually costing you — per project, per day. No surprises at the end of the month.' },
+            { title: 'Site monitoring', desc: 'JS errors, failed network requests, and crashes on your client\'s live site get caught and sent to your inbox automatically. Schedule it for business hours or run it 24/7.' },
+          ].map((item) => (
+            <div key={item.title} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px' }}>
+              <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 6 }}>{item.title}</p>
+              <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Two sides */}
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>Two sides, one platform</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 48, letterSpacing: '-0.02em' }}>
-          Built for the agency. Loved by the client.
+          You run the show. Your clients watch it happen.
         </h2>
 
-        {/* For agencies */}
+        {/* For you */}
         <div style={{ marginBottom: 48 }}>
           <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700, color: dark, marginBottom: 20 }}>
-            <span style={{ color: accent, marginRight: 8 }}>&#9670;</span>For agencies &amp; dev teams
+            <span style={{ color: accent, marginRight: 8 }}>&#9670;</span>Your side
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             {[
-              { title: 'One inbox, every client', desc: 'All feedback, support, and feature requests across every account — in one prioritized stream.' },
-              { title: 'AI does the sorting', desc: 'Items are auto-triaged by difficulty, risk, and domain. You decide what to work on, not where to look.' },
-              { title: 'Source of truth', desc: 'No more spreadsheets per client. One dashboard shows what matters most across your entire portfolio.' },
-              { title: 'Ship and notify', desc: 'Mark items complete and your clients are automatically updated. Close the loop without writing an email.' },
+              { title: 'Every project, one screen', desc: 'Switch between clients in one click. See feedback, costs, bugs, and progress for each project — or all of them at once.' },
+              { title: 'AI does the busywork', desc: 'Incoming items are auto-sorted by type, urgency, and who should handle them. You decide what to work on, not where to find it.' },
+              { title: 'Ship and close the loop', desc: 'Mark something done and the client gets notified automatically. No status update emails. No "just checking in" meetings.' },
+              { title: 'Know what it costs', desc: 'See exactly what you\'re spending on AI, APIs, and hosting across every project. Set alerts before costs get out of hand.' },
             ].map((item) => (
               <div key={item.title} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px' }}>
                 <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 6 }}>{item.title}</p>
@@ -132,14 +159,14 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         {/* For clients */}
         <div>
           <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700, color: dark, marginBottom: 20 }}>
-            <span style={{ color: accent, marginRight: 8 }}>&#9670;</span>For their clients
+            <span style={{ color: accent, marginRight: 8 }}>&#9670;</span>Your client&rsquo;s side
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             {[
-              { title: 'Track it like a coffee order', desc: 'Submitted \u2192 Reviewing \u2192 Working on it \u2192 Done. Your clients see exactly where every request is, in real time.' },
-              { title: 'No black box', desc: 'Clients get their own portal. They see what was received, what\'s prioritized, and what shipped — without asking.' },
-              { title: 'Weekly updates, automatic', desc: 'AI-generated summaries show what was worked on, what shipped, and what\'s next. Clients feel informed, not ignored.' },
-              { title: 'Give feedback in 10 seconds', desc: 'A lightweight widget on their product. Click, type, done. No logins, no ticket systems, no friction.' },
+              { title: 'Track it like a package', desc: 'Submitted \u2192 Reviewing \u2192 Working on it \u2192 Done. Clients see exactly where every request is, without asking.' },
+              { title: 'Their own portal', desc: 'A branded page just for them. What was received, what\'s being worked on, what shipped. Always up to date.' },
+              { title: 'Updates without meetings', desc: 'AI-generated changelogs and summaries keep clients in the loop automatically. They feel informed, not ignored.' },
+              { title: 'Feedback in 10 seconds', desc: 'A lightweight widget on their live site. Click, type, done. No logins, no ticket systems, no friction.' },
             ].map((item) => (
               <div key={item.title} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '20px 24px' }}>
                 <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 6 }}>{item.title}</p>
@@ -154,14 +181,14 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>How it works</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 48, letterSpacing: '-0.02em' }}>
-          Five minutes to set up. Zero training needed.
+          Five minutes to set up. Nothing to learn.
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20 }}>
           {[
-            { step: '1', title: 'Drop in the widget', desc: 'One script tag on your client\'s site. They can submit feedback without logging in.' },
-            { step: '2', title: 'AI triages everything', desc: 'Every item is classified by type, difficulty, risk, and domain — instantly.' },
-            { step: '3', title: 'You work the board', desc: 'Drag items through stages: pondering, working, completed. One view across all clients.' },
-            { step: '4', title: 'Clients see progress', desc: 'Their portal updates in real time. They track requests like packages — no wondering, no follow-up emails.' },
+            { step: '1', title: 'Add one script tag', desc: 'Drop it on your client\'s site. That one line powers the feedback widget, support inbox, and site monitoring.' },
+            { step: '2', title: 'Everything flows in', desc: 'Feedback, bugs, errors, and costs all land in one dashboard. AI sorts them so you don\'t have to.' },
+            { step: '3', title: 'Work and ship', desc: 'Move items through stages — pondering, working, done. When you ship, your client knows instantly.' },
+            { step: '4', title: 'Clients stay in the loop', desc: 'They get a portal that updates in real time. No status meetings. No "where are we on this?" emails.' },
           ].map((item) => (
             <div key={item.step} style={{ textAlign: 'center' }}>
               <div style={{ width: 40, height: 40, borderRadius: '50%', background: accent, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, margin: '0 auto 12px' }}>{item.step}</div>
@@ -172,50 +199,46 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         </div>
       </div>
 
-      {/* Why not the others */}
+      {/* Who it's for */}
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
-        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>Why Two Cents</p>
+        <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>Is this for me?</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 16, letterSpacing: '-0.02em' }}>
-          Other tools weren&#39;t built for this.
+          Two Cents is for people who build things for other people.
         </h2>
-        <p style={{ fontSize: 15, color: muted, maxWidth: 520, margin: '0 auto 40px', lineHeight: 1.7, textAlign: 'center' }}>
-          Project trackers are for your team. Support desks are for tickets. Feedback tools are for single products.
-          None of them give your clients a window into the work.
+        <p style={{ fontSize: 15, color: muted, maxWidth: 540, margin: '0 auto 40px', lineHeight: 1.7, textAlign: 'center' }}>
+          If you launch products and then manage them for clients &mdash;
+          agencies, freelancers, dev shops, internal platform teams &mdash;
+          this is the tool you wish existed six months ago.
         </p>
-        <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 0, fontSize: 13 }}>
-            {/* Header */}
-            <div style={{ padding: '14px 20px', fontWeight: 600, color: dark, borderBottom: `1px solid ${cardBorder}` }} />
-            <div style={{ padding: '14px 16px', fontWeight: 600, color: muted, borderBottom: `1px solid ${cardBorder}`, textAlign: 'center' }}>Feedback tools</div>
-            <div style={{ padding: '14px 16px', fontWeight: 600, color: muted, borderBottom: `1px solid ${cardBorder}`, textAlign: 'center' }}>Project trackers</div>
-            <div style={{ padding: '14px 16px', fontWeight: 600, color: accent, borderBottom: `1px solid ${cardBorder}`, textAlign: 'center' }}>Two Cents</div>
-            {/* Rows */}
-            {[
-              ['Multi-client management', '\u2013', '\u2013', '\u2713'],
-              ['Client-facing progress portal', '\u2013', '\u2013', '\u2713'],
-              ['AI triage & prioritization', '\u2013', '\u2013', '\u2713'],
-              ['Feedback collection widget', '\u2713', '\u2013', '\u2713'],
-              ['Real-time order tracking for clients', '\u2013', '\u2013', '\u2713'],
-              ['Auto weekly summaries', '\u2013', '\u2013', '\u2713'],
-            ].map(([label, fb, pm, tc]) => (
-              <div key={label} style={{ display: 'contents' }}>
-                <div style={{ padding: '12px 20px', color: dark, borderBottom: `1px solid ${cardBorder}` }}>{label}</div>
-                <div style={{ padding: '12px 16px', textAlign: 'center', color: fb === '\u2713' ? '#22C55E' : '#D1CBC5', borderBottom: `1px solid ${cardBorder}`, fontSize: 16 }}>{fb}</div>
-                <div style={{ padding: '12px 16px', textAlign: 'center', color: pm === '\u2713' ? '#22C55E' : '#D1CBC5', borderBottom: `1px solid ${cardBorder}`, fontSize: 16 }}>{pm}</div>
-                <div style={{ padding: '12px 16px', textAlign: 'center', color: tc === '\u2713' ? '#22C55E' : '#D1CBC5', borderBottom: `1px solid ${cardBorder}`, fontSize: 16 }}>{tc}</div>
-              </div>
-            ))}
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+          {[
+            { label: 'Great fit', items: ['Agencies managing multiple client projects', 'Freelancers who ship and support', 'Dev teams with client-facing products', 'Anyone tired of post-launch chaos'] },
+            { label: 'Not the right fit', items: ['Internal-only tools with no clients', 'Pre-launch product development', 'Enterprise IT ticketing systems', 'You only need a survey or feedback form'] },
+          ].map((col) => (
+            <div key={col.label} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: '24px 28px' }}>
+              <p style={{ fontSize: 14, fontWeight: 600, color: dark, marginBottom: 12 }}>{col.label}</p>
+              <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {col.items.map((item) => (
+                  <li key={item} style={{ fontSize: 14, color: muted, lineHeight: 1.6, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                    <span style={{ color: col.label === 'Great fit' ? '#22C55E' : '#D1CBC5', fontSize: 16, lineHeight: '22px', flexShrink: 0 }}>
+                      {col.label === 'Great fit' ? '\u2713' : '\u2013'}
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Final CTA */}
       <div style={{ padding: `${sectionGap}px 0 80px`, textAlign: 'center' }}>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, marginBottom: 16, letterSpacing: '-0.02em' }}>
-          Your clients deserve to see the work.
+          You already built the product. Let us help you run it.
         </h2>
         <p style={{ fontSize: 16, color: muted, maxWidth: 480, margin: '0 auto 32px', lineHeight: 1.7 }}>
-          Stop sending status updates. Start sharing progress. Make post-launch something clients look forward to.
+          Feedback, bugs, costs, site health, client updates &mdash; one place, every project. Set up in five minutes.
         </p>
         <button
           onClick={onSignup}
@@ -230,7 +253,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
 
       {/* Footer */}
       <div style={{ borderTop: `1px solid ${cardBorder}`, padding: '24px 0', textAlign: 'center' }}>
-        <span style={{ fontSize: 12, color: '#B8B3AE' }}>Two Cents &mdash; Post-launch ops for dev teams</span>
+        <span style={{ fontSize: 12, color: '#B8B3AE' }}>Two Cents &mdash; Everything after &ldquo;it&rsquo;s live&rdquo;</span>
       </div>
     </div>
   );
@@ -289,7 +312,7 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h2>
           <p style={{ fontSize: 14, color: '#8A8580', marginTop: 4 }}>
-            {mode === 'login' ? 'Log in to your Two Cents dashboard.' : 'Start collecting feedback in minutes.'}
+            {mode === 'login' ? 'Log in to your Two Cents dashboard.' : 'Set up your post-launch dashboard in minutes.'}
           </p>
         </div>
 
