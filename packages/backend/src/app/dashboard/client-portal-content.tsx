@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PortalTabs } from '@/app/my/[key]/portal-tabs';
 import type { SentimentItem, ActivityStats, PortalTicketFull } from '@/app/my/[key]/portal-dashboard';
+import type { PortalTicket } from '@/app/my/[key]/portal-tickets';
 
 interface PortalProject {
   id: string;
@@ -19,6 +20,8 @@ export interface ProjectPortalData {
   activity: ActivityStats;
   outstandingTickets: PortalTicketFull[];
   pastTickets: PortalTicketFull[];
+  tickets: PortalTicket[];
+  totalInQueue: number;
 }
 
 function weekCount(createdAt: string): number {
@@ -95,6 +98,8 @@ export function ClientPortalContent({
             activity={data?.activity || { totalSubmitted: 0, totalResolved: 0, featuresBuilt: 0, avgResolutionDays: 0 }}
             outstandingTickets={data?.outstandingTickets || []}
             pastTickets={data?.pastTickets || []}
+            tickets={data?.tickets || []}
+            totalInQueue={data?.totalInQueue || 0}
           />
         </div>
       </>
