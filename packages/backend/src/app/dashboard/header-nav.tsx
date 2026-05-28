@@ -2,16 +2,6 @@
 
 import { useState, useRef, useEffect } from 'react';
 
-interface NotificationItem {
-  id: string;
-  message: string;
-  detail: string;
-  createdAt: string;
-}
-
-interface HeaderNavProps {
-  alertItems: NotificationItem[];
-}
 
 function useDropdown() {
   const [open, setOpen] = useState(false);
@@ -29,16 +19,12 @@ function useDropdown() {
 }
 
 
-export function HeaderNav({ alertItems }: HeaderNavProps) {
+export function HeaderNav() {
   const portals = useDropdown();
-  const alerts = useDropdown();
   const manage = useDropdown();
-
-  const alertCount = alertItems.length;
 
   function closeAll() {
     portals.setOpen(false);
-    alerts.setOpen(false);
     manage.setOpen(false);
   }
 
@@ -181,87 +167,6 @@ export function HeaderNav({ alertItems }: HeaderNavProps) {
         )}
       </div>
 
-      {/* Alert Bell — simple icon next to dark mode */}
-      <div ref={alerts.ref} style={{ position: 'relative' }}>
-        <button
-          onClick={() => { const next = !alerts.open; closeAll(); alerts.setOpen(next); }}
-          title="Cost Alerts"
-          className="flex items-center justify-center rounded-lg transition-all"
-          style={{
-            background: alerts.open ? 'var(--tag-bg)' : 'transparent',
-            color: alerts.open ? 'var(--tag-text)' : 'var(--text-muted)',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '6px 8px',
-            position: 'relative',
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M8 1.5C8 1.5 4 3 4 7v3l-1.5 1.5h11L12 10V7c0-4-4-5.5-4-5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M6.5 13.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
-          {alertCount > 0 && (
-            <span
-              className="absolute text-[8px] font-bold px-1 rounded-full"
-              style={{ background: '#D97706', color: '#fff', minWidth: 12, textAlign: 'center', lineHeight: '12px', top: 2, right: 2 }}
-            >
-              {alertCount}
-            </span>
-          )}
-        </button>
-        {alerts.open && (
-          <div
-            className="absolute right-0 top-full mt-2 z-[100] rounded-xl shadow-lg overflow-hidden"
-            style={{ width: 340, background: 'var(--bg-card)', border: '1px solid var(--border)', maxHeight: 400, display: 'flex', flexDirection: 'column' }}
-          >
-            <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-              <span className="text-[12px] font-semibold" style={{ color: 'var(--text)' }}>Cost Alerts</span>
-            </div>
-            {alertCount > 0 ? (
-              <AlertList items={alertItems} />
-            ) : (
-              <div className="px-4 py-8 text-center">
-                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>No alerts right now.</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function AlertList({ items }: { items: NotificationItem[] }) {
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
-
-  const visible = items.filter((i) => !dismissed.has(i.id));
-
-  async function dismiss(id: string) {
-    setDismissed((prev) => new Set([...prev, id]));
-    await fetch('/api/v1/alerts/dismiss', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id.replace('alert-', '') }),
-    });
-  }
-
-  if (visible.length === 0) return null;
-
-  return (
-    <div style={{ overflowY: 'auto' }}>
-      {visible.map((item) => (
-        <div key={item.id} className="px-4 py-3 flex gap-3 items-start transition-all" style={{ borderBottom: '1px solid var(--border)' }}>
-          <div className="flex-shrink-0 w-2 h-2 rounded-full mt-1.5" style={{ background: '#D97706' }} />
-          <div className="flex-1 min-w-0">
-            <p className="text-[12px] font-medium" style={{ color: 'var(--text)' }}>{item.message}</p>
-            {item.detail && <p className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{item.detail}</p>}
-            <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>{timeAgo(item.createdAt)}</p>
-          </div>
-          <button onClick={() => dismiss(item.id)} title="Dismiss" className="flex-shrink-0 mt-0.5" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 14, lineHeight: 1, padding: 2 }}>
-            &times;
-          </button>
-        </div>
-      ))}
     </div>
   );
 }
@@ -388,14 +293,3 @@ function InlineProfile() {
   );
 }
 
-function timeAgo(dateStr: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d`;
-  return `${Math.floor(days / 30)}mo`;
-}
