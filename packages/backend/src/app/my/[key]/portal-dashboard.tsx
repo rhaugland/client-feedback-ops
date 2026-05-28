@@ -23,6 +23,7 @@ export interface PortalTicketFull {
   replyToken: string | null;
   createdAt: string;
   completedAt: string | null;
+  watchers: string[];
 }
 
 export interface PortalDashboardProps {
