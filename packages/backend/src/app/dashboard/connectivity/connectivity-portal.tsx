@@ -33,19 +33,17 @@ interface ConnectivityStatus {
   };
 }
 
-type CardKey = 'widget' | 'costs' | 'slack' | 'monitor';
+type CardKey = 'widget' | 'costs' | 'monitor';
 
 const CARD_ICONS: Record<CardKey, React.ReactNode> = {
   widget: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5v3M12.5 3.5l-2 2M3.5 3.5l2 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M6 10h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
   costs: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1v14M5.5 3.5C5.5 3.5 6.5 2.5 8 2.5s3 1 3 2.25S9.5 7 8 7s-3 .75-3 2.25S6.5 13.5 8 13.5s2.5-1 2.5-1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  slack: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M3.5 10a1.5 1.5 0 113 0v3.5a1.5 1.5 0 11-3 0V10zM10 3.5a1.5 1.5 0 110 3H6.5a1.5 1.5 0 110-3H10zM13.5 10a1.5 1.5 0 110 3H10a1.5 1.5 0 110-3h3.5zM6 2.5a1.5 1.5 0 113 0V6a1.5 1.5 0 11-3 0V2.5z" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   monitor: <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z" stroke="currentColor" strokeWidth="1.3" /><path d="M8 4v4l2.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /><path d="M12.5 2.5l1 1M3.5 2.5l-1 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>,
 };
 
 const CARDS: { key: CardKey; label: string; description: string }[] = [
   { key: 'widget', label: 'Widget', description: 'Feedback & support widget for your website' },
   { key: 'costs', label: 'Cost Analysis', description: 'Track AI, API, and hosting costs' },
-  { key: 'slack', label: 'Slack', description: 'Get notified when feedback arrives' },
   { key: 'monitor', label: 'Site Monitor', description: 'Capture JS errors and failed requests from your site' },
 ];
 
@@ -60,12 +58,6 @@ export function ConnectivityPortal({
   const [status, setStatus] = useState<ConnectivityStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [expandedCard, setExpandedCard] = useState<CardKey | null>(null);
-
-  // Slack inline state
-  const [slackWebhook, setSlackWebhook] = useState('');
-  const [slackSaving, setSlackSaving] = useState(false);
-  const [slackTesting, setSlackTesting] = useState(false);
-  const [slackMessage, setSlackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Widget inline state
   const [widgetShape, setWidgetShape] = useState('pill');
@@ -88,7 +80,6 @@ export function ConnectivityPortal({
       if (res.ok) {
         const data: ConnectivityStatus = await res.json();
         setStatus(data);
-        setSlackWebhook(data.slack.webhookUrl);
         setWidgetShape(data.widget.widgetShape || 'pill');
         setWidgetColors(data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' });
         const m = data.widget.widgetModes;
@@ -116,58 +107,11 @@ export function ConnectivityPortal({
 
   function toggleCard(key: CardKey) {
     setExpandedCard(expandedCard === key ? null : key);
-    setSlackMessage(null);
   }
 
   function isConnected(key: CardKey): boolean {
     if (!status) return false;
     return status[key].connected;
-  }
-
-  // ── Slack actions ──
-  async function saveSlack() {
-    setSlackSaving(true);
-    setSlackMessage(null);
-    try {
-      const res = await fetch('/api/v1/projects/slack', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId: selectedProjectId, slackWebhookUrl: slackWebhook }),
-      });
-      if (res.ok) {
-        setSlackMessage({ type: 'success', text: slackWebhook ? 'Webhook saved' : 'Webhook removed' });
-        fetchStatus(selectedProjectId);
-      } else {
-        const data = await res.json();
-        setSlackMessage({ type: 'error', text: data.error || 'Failed to save' });
-      }
-    } catch {
-      setSlackMessage({ type: 'error', text: 'Network error' });
-    } finally {
-      setSlackSaving(false);
-    }
-  }
-
-  async function testSlack() {
-    setSlackTesting(true);
-    setSlackMessage(null);
-    try {
-      const res = await fetch('/api/v1/projects/slack', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId: selectedProjectId }),
-      });
-      if (res.ok) {
-        setSlackMessage({ type: 'success', text: 'Test message sent — check your Slack channel!' });
-      } else {
-        const data = await res.json();
-        setSlackMessage({ type: 'error', text: data.error || 'Test failed' });
-      }
-    } catch {
-      setSlackMessage({ type: 'error', text: 'Network error' });
-    } finally {
-      setSlackTesting(false);
-    }
   }
 
   // ── Widget actions ──
@@ -312,22 +256,16 @@ export function ConnectivityPortal({
                       <span
                         className="text-[10px] font-medium px-2 py-0.5 rounded-full"
                         style={{
-                          background: connected
+                          background: connected || (card.key === 'monitor' && status?.monitor?.enabled)
                             ? '#DCFCE7'
-                            : card.key === 'monitor' && status?.monitor?.enabled
-                            ? '#EFF6FF'
                             : '#F3F4F6',
-                          color: connected
+                          color: connected || (card.key === 'monitor' && status?.monitor?.enabled)
                             ? '#166534'
-                            : card.key === 'monitor' && status?.monitor?.enabled
-                            ? '#1D4ED8'
                             : '#6B7280',
                         }}
                       >
-                        {connected
+                        {connected || (card.key === 'monitor' && status?.monitor?.enabled)
                           ? 'Connected'
-                          : card.key === 'monitor' && status?.monitor?.enabled
-                          ? 'Enabled'
                           : 'Not Connected'}
                       </span>
                     </div>
@@ -509,56 +447,6 @@ tc.hosting('Vercel', 20.00);`}
                               {status.costs.entryCount} cost {status.costs.entryCount === 1 ? 'entry' : 'entries'} logged.{' '}
                               <a href="/dashboard?view=costs" className="font-medium" style={{ color: '#9B7ED8' }}>View Costs Dashboard →</a>
                             </p>
-                          )}
-                        </div>
-                      )}
-
-                      {/* ── Slack expanded ── */}
-                      {card.key === 'slack' && (
-                        <div className="flex flex-col gap-3">
-                          <div>
-                            <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Webhook URL</label>
-                            <div className="flex gap-2">
-                              <input
-                                type="url"
-                                value={slackWebhook}
-                                onChange={(e) => setSlackWebhook(e.target.value)}
-                                placeholder="https://hooks.slack.com/services/..."
-                                className="flex-1 text-[12px] rounded-lg"
-                                style={{ padding: '10px 12px', border: '1px solid var(--border)', background: 'var(--bg)', outline: 'none', fontFamily: 'ui-monospace, monospace' }}
-                              />
-                              <button
-                                onClick={saveSlack}
-                                disabled={slackSaving || slackWebhook === status.slack.webhookUrl}
-                                className="px-4 py-2 rounded-lg text-[12px] font-medium text-white"
-                                style={{ background: slackWebhook !== status.slack.webhookUrl ? '#9B7ED8' : '#ccc', border: 'none', cursor: slackWebhook !== status.slack.webhookUrl ? 'pointer' : 'default', opacity: slackSaving ? 0.5 : 1 }}
-                              >
-                                {slackSaving ? '...' : 'Save'}
-                              </button>
-                            </div>
-                          </div>
-
-                          {status.slack.connected && (
-                            <button
-                              onClick={testSlack}
-                              disabled={slackTesting || slackWebhook !== status.slack.webhookUrl}
-                              className="self-start text-[12px] font-medium px-3 py-1.5 rounded-lg"
-                              style={{ background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--text-muted)', opacity: slackTesting ? 0.5 : 1 }}
-                            >
-                              {slackTesting ? 'Sending...' : 'Send test message'}
-                            </button>
-                          )}
-
-                          {slackMessage && (
-                            <div
-                              className="text-[12px] font-medium px-3 py-2 rounded-lg"
-                              style={{
-                                background: slackMessage.type === 'success' ? '#DCFCE7' : '#FEE2E2',
-                                color: slackMessage.type === 'success' ? '#166534' : '#991B1B',
-                              }}
-                            >
-                              {slackMessage.text}
-                            </div>
                           )}
                         </div>
                       )}
