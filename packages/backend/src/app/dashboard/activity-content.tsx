@@ -74,22 +74,13 @@ export function ActivityContent({
 }) {
   const [filterAction, setFilterAction] = useState<string>('all');
   const [filterUser, setFilterUser] = useState<string>('all');
-  const [filterProject, setFilterProject] = useState<string>('all');
-
-  const projects = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of items) map.set(item.projectId, item.projectName);
-    return Array.from(map, ([id, name]) => ({ id, name }));
-  }, [items]);
-
   const filtered = useMemo(() => {
     return items.filter((item) => {
       if (filterAction !== 'all' && item.action !== filterAction) return false;
       if (filterUser !== 'all' && item.userId !== filterUser) return false;
-      if (filterProject !== 'all' && item.projectId !== filterProject) return false;
       return true;
     });
-  }, [items, filterAction, filterUser, filterProject]);
+  }, [items, filterAction, filterUser]);
 
   const actionCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -154,18 +145,6 @@ export function ActivityContent({
         </div>
 
         {/* Project filter */}
-        {projects.length > 1 && (
-          <select
-            value={filterProject}
-            onChange={(e) => setFilterProject(e.target.value)}
-            className="text-[11px] font-medium rounded-lg px-2 py-1.5"
-            style={{ border: '1px solid var(--border)', background: 'var(--card-bg, #fff)', color: 'var(--text-muted)' }}
-          >
-            <option value="all">All projects</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        )}
-
         {/* User filter */}
         {users.length > 1 && (
           <select

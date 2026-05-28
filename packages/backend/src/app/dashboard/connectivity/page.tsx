@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ConnectivityPortal } from './connectivity-portal';
@@ -18,13 +19,23 @@ export default async function ConnectivityPage() {
     orderBy: { project: { createdAt: 'asc' } },
   });
 
-  const projects = memberships.map((m) => ({
+  // Respect master project filter
+  const cookieStore = await cookies();
+  const cookieProjectId = cookieStore.get('tc_project')?.value || 'all';
+  const allProjectIds = memberships.map((m) => m.project.id);
+  const filteredIds = cookieProjectId === 'all'
+    ? allProjectIds
+    : allProjectIds.filter((id) => id === cookieProjectId);
+  const projectIds = filteredIds.length > 0 ? filteredIds : allProjectIds;
+
+  const filteredMemberships = memberships.filter((m) => projectIds.includes(m.project.id));
+
+  const projects = filteredMemberships.map((m) => ({
     id: m.project.id,
     name: m.project.name,
   }));
 
   // Build assistant projects data
-  const projectIds = memberships.map((m) => m.project.id);
   const feedbackCounts = projectIds.length > 0
     ? await db.feedback.groupBy({
         by: ['projectId'],
@@ -37,7 +48,7 @@ export default async function ConnectivityPage() {
     countMap[fc.projectId] = fc._count.id;
   }
 
-  const assistantProjects = memberships.map((m) => ({
+  const assistantProjects = filteredMemberships.map((m) => ({
     id: m.project.id,
     name: m.project.name,
     apiKeyPublic: m.project.apiKeyPublic,
@@ -54,7 +65,7 @@ export default async function ConnectivityPage() {
           <span style={{ color: '#6B6560' }}>Portal</span>
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Manage all your integrations in one place. Select a project to see what's connected.
+          Manage all your integrations in one place.
         </p>
       </div>
       <InstallAssistant projects={assistantProjects} />
