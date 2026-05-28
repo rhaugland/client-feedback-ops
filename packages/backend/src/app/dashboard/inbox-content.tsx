@@ -1017,8 +1017,8 @@ export function InboxContent({
                   </div>
                   <div className="flex items-start gap-2 pl-[15px]">
                     <div className="flex-1 min-w-0">
-                      {/* Bug/Feature badge */}
-                      {item.type === 'feedback' && item.category && (
+                      {/* Bug/Feature badge — hidden on queued items */}
+                      {item.type === 'feedback' && item.category && !item.stage && (
                         item.category === 'bug' ? (
                           <span
                             className="text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 mb-1"
