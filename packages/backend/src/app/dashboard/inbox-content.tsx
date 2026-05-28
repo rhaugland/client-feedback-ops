@@ -151,9 +151,6 @@ export function InboxContent({
   const [stagingId, setStagingId] = useState<string | null>(null);
   const [stagedIds, setStagedIds] = useState<Set<string>>(new Set());
 
-  // Multi-select
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkActing, setBulkActing] = useState(false);
 
   // Queued tab: drag-and-drop order + limit + sort + focus + filter
   const [queueOrder, setQueueOrder] = useState<string[]>([]);
@@ -198,11 +195,6 @@ export function InboxContent({
       return next;
     });
     setStagedIds((prev) => {
-      const next = new Set<string>();
-      prev.forEach((id) => { if (currentIds.has(id)) next.add(id); });
-      return next;
-    });
-    setSelectedIds((prev) => {
       const next = new Set<string>();
       prev.forEach((id) => { if (currentIds.has(id)) next.add(id); });
       return next;
@@ -400,79 +392,6 @@ export function InboxContent({
       }
     } finally {
       setStagingId(null);
-    }
-  }
-
-  function toggleSelect(itemId: string, e: React.MouseEvent) {
-    e.stopPropagation();
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(itemId)) next.delete(itemId);
-      else next.add(itemId);
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    if (selectedIds.size === displayItems.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(displayItems.map((i) => i.id)));
-    }
-  }
-
-  async function bulkClaim() {
-    setBulkActing(true);
-    try {
-      const ids = [...selectedIds];
-      await Promise.all(
-        ids.map((id) =>
-          fetch('/api/v1/stage', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ feedbackId: id, stage: 'working' }),
-          }).then((res) => {
-            if (res.ok) setStagedIds((prev) => new Set([...prev, id]));
-          })
-        )
-      );
-      setSelectedIds(new Set());
-      if (selectedId && ids.includes(selectedId)) setSelectedId(null);
-    } finally {
-      setBulkActing(false);
-    }
-  }
-
-  async function bulkDismiss() {
-    setBulkActing(true);
-    try {
-      const ids = [...selectedIds];
-      await Promise.all(
-        ids.map((id) => {
-          const item = sorted.find((i) => i.id === id);
-          if (item?.type === 'alert') {
-            const eventId = id.replace('alert-', '');
-            return fetch('/api/v1/alerts/dismiss', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ eventId }),
-            }).then((res) => {
-              if (res.ok) setDismissedIds((prev) => new Set([...prev, id]));
-            });
-          }
-          return fetch(`/api/v1/feedback/${id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'delete' }),
-          }).then((res) => {
-            if (res.ok) setDismissedIds((prev) => new Set([...prev, id]));
-          });
-        })
-      );
-      setSelectedIds(new Set());
-      if (selectedId && ids.includes(selectedId)) setSelectedId(null);
-    } finally {
-      setBulkActing(false);
     }
   }
 
@@ -967,62 +886,6 @@ export function InboxContent({
           )}
         </div>
 
-        {/* Bulk actions bar */}
-        {selectedIds.size > 0 && (
-          <div
-            className="flex items-center gap-2 px-4 py-2"
-            style={{ borderBottom: '1px solid var(--border)', background: 'var(--accent-light)' }}
-          >
-            <input
-              type="checkbox"
-              checked={selectedIds.size === displayItems.length && displayItems.length > 0}
-              onChange={toggleSelectAll}
-              className="rounded"
-              style={{ accentColor: 'var(--accent)', width: 14, height: 14, cursor: 'pointer' }}
-            />
-            <span className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
-              {selectedIds.size} selected
-            </span>
-            <div className="flex items-center gap-1.5 ml-auto">
-              <button
-                onClick={bulkClaim}
-                disabled={bulkActing}
-                className="px-2.5 py-1 rounded text-[11px] font-semibold"
-                style={{
-                  background: 'var(--accent)',
-                  color: '#fff',
-                  border: 'none',
-                  cursor: 'pointer',
-                  opacity: bulkActing ? 0.5 : 1,
-                }}
-              >
-                {bulkActing ? '...' : 'Queue All'}
-              </button>
-              <button
-                onClick={bulkDismiss}
-                disabled={bulkActing}
-                className="px-2.5 py-1 rounded text-[11px] font-semibold"
-                style={{
-                  background: 'var(--bg)',
-                  color: 'var(--text-muted)',
-                  border: '1px solid var(--border)',
-                  cursor: 'pointer',
-                  opacity: bulkActing ? 0.5 : 1,
-                }}
-              >
-                {bulkActing ? '...' : 'Dismiss All'}
-              </button>
-              <button
-                onClick={() => setSelectedIds(new Set())}
-                className="px-2 py-1 rounded text-[11px]"
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Message list */}
         <div className="flex-1 overflow-y-auto">
           {displayItems.length === 0 ? (
@@ -1071,50 +934,15 @@ export function InboxContent({
                         ⠿
                       </span>
                     )}
-                    {/* Checkbox (hover/active) or Unread dot (default) */}
-                    <div
-                      onClick={(e) => toggleSelect(item.id, e)}
-                      className="flex-shrink-0 flex items-center justify-center"
-                      style={{ width: 16, height: 16, cursor: 'pointer' }}
-                    >
-                      {selectedIds.size > 0 || selectedIds.has(item.id) ? (
-                        <div
-                          className="flex items-center justify-center rounded border"
-                          style={{
-                            width: 14,
-                            height: 14,
-                            background: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--bg-card)',
-                            borderColor: selectedIds.has(item.id) ? 'var(--accent)' : 'var(--border)',
-                          }}
-                        >
-                          {selectedIds.has(item.id) && (
-                            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                              <path d="M2 5.5l2 2L8 3" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                        </div>
-                      ) : (
-                        <>
-                          <div
-                            className="items-center justify-center rounded border hidden group-hover:flex"
-                            style={{
-                              width: 14,
-                              height: 14,
-                              background: 'var(--bg-card)',
-                              borderColor: 'var(--border)',
-                            }}
-                          />
-                          <span
-                            className="rounded-full block group-hover:hidden"
-                            style={{
-                              width: 7,
-                              height: 7,
-                              background: !isRead ? 'var(--accent)' : 'transparent',
-                            }}
-                          />
-                        </>
-                      )}
-                    </div>
+                    {/* Unread dot */}
+                    <span
+                      className="rounded-full block flex-shrink-0"
+                      style={{
+                        width: 7,
+                        height: 7,
+                        background: !isRead ? 'var(--accent)' : 'transparent',
+                      }}
+                    />
                     <span
                       className="text-[11px] font-medium flex-1 truncate"
                       style={{
