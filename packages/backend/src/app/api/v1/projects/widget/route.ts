@@ -56,6 +56,23 @@ export async function PATCH(req: Request) {
     data.monitorEnabled = body.monitorEnabled;
   }
 
+  if (body.monitorSchedule !== undefined) {
+    if (body.monitorSchedule === null) {
+      data.monitorSchedule = null;
+    } else {
+      const s = body.monitorSchedule;
+      if (typeof s.enabled !== 'boolean' || typeof s.timezone !== 'string' || !Array.isArray(s.windows)) {
+        return NextResponse.json({ error: 'Invalid monitorSchedule' }, { status: 400 });
+      }
+      for (const w of s.windows) {
+        if (!Array.isArray(w.days) || typeof w.start !== 'string' || typeof w.end !== 'string') {
+          return NextResponse.json({ error: 'Invalid schedule window' }, { status: 400 });
+        }
+      }
+      data.monitorSchedule = { enabled: s.enabled, timezone: s.timezone, windows: s.windows };
+    }
+  }
+
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
   }
@@ -63,7 +80,7 @@ export async function PATCH(req: Request) {
   const updated = await db.project.update({
     where: { id: membership.projectId },
     data,
-    select: { widgetShape: true, widgetColors: true, widgetModes: true, monitorEnabled: true },
+    select: { widgetShape: true, widgetColors: true, widgetModes: true, monitorEnabled: true, monitorSchedule: true },
   });
 
   return NextResponse.json(updated);
