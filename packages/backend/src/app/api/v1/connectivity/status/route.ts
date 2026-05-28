@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Fetch all integration data in parallel
-  const [project, costCount, feedbackCount] = await Promise.all([
+  const [project, costCount, feedbackCount, errorCount] = await Promise.all([
     db.project.findUnique({
       where: { id: projectId },
       select: {
@@ -31,10 +31,12 @@ export async function GET(req: NextRequest) {
         widgetModes: true,
         logoUrl: true,
         slackWebhookUrl: true,
+        monitorEnabled: true,
       },
     }),
     db.costEntry.count({ where: { projectId } }),
     db.feedback.count({ where: { projectId }, take: 1 }),
+    db.feedback.count({ where: { projectId, type: 'error' } }),
   ]);
 
   if (!project) {
@@ -59,6 +61,11 @@ export async function GET(req: NextRequest) {
     slack: {
       connected: !!project.slackWebhookUrl,
       webhookUrl: project.slackWebhookUrl || '',
+    },
+    monitor: {
+      connected: !!project.monitorEnabled && errorCount > 0,
+      enabled: project.monitorEnabled,
+      errorCount,
     },
   });
 }
