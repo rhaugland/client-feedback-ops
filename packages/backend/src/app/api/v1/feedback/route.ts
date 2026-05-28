@@ -74,6 +74,7 @@ export async function POST(req: Request) {
       responses: body.responses,
       metadata: body.metadata ?? {},
       screenshotUrl: body.screenshotUrl,
+      imageAnalysis: body.imageAnalysis,
       idempotencyKey,
       type,
       supportCategory: type === 'support' ? (body.supportCategory as SupportCategory) : undefined,

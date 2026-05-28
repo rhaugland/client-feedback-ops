@@ -51,18 +51,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [
     feedbackCount, supportCount, emailCount,
-    ponderingCount, workingCount, completedCount, dismissedCount,
     alertItems,
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', ...notDeletedOrShipped, ...unread } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', ...notDeletedOrShipped, ...unread } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'email', ...notDeletedOrShipped, ...unread } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'pondering' } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'working' } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, stage: 'completed', completedStageAt: { gt: new Date(Date.now() - 72 * 60 * 60 * 1000) } } }),
-    db.feedback.count({ where: { projectId: { in: projectIds }, status: 'delete' } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'feedback', stage: null, ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'support', stage: null, ...notDeletedOrShipped, ...unread } }),
+    db.feedback.count({ where: { projectId: { in: projectIds }, type: 'email', stage: null, ...notDeletedOrShipped, ...unread } }),
     db.costAlertEvent.findMany({
       where: { projectId: { in: projectIds }, readAt: null },
       include: { project: { select: { name: true } }, alert: { select: { name: true } } },
@@ -170,10 +165,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Suspense fallback={null}>
           <Sidebar
             inboxCount={inboxCount}
-            ponderingCount={ponderingCount}
-            workingCount={workingCount}
-            completedCount={completedCount}
-            dismissedCount={dismissedCount}
           />
         </Suspense>
         <main className="flex-1 overflow-y-auto p-6">

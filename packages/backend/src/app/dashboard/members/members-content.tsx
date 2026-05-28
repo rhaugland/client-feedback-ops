@@ -34,7 +34,7 @@ interface Member {
   email: string;
   name: string | null;
   role: 'owner' | 'admin' | 'member';
-  projects: { id: string; name: string }[];
+  projects: { id: string; name: string; role: string }[];
   domains: string[];
 }
 
@@ -58,11 +58,13 @@ export function MembersContent({
   projects,
   callerRole,
   currentUserId,
+  selectedProjectId,
 }: {
   members: Member[];
   projects: Project[];
   callerRole: 'owner' | 'admin';
   currentUserId: string;
+  selectedProjectId?: string;
 }) {
   const [members, setMembers] = useState(initialMembers);
   const [showInvite, setShowInvite] = useState(false);
@@ -101,7 +103,9 @@ export function MembersContent({
             email: user.email,
             name: user.name,
             role: inviteRole,
-            projects: projects.filter((p) => inviteProjects.includes(p.id)),
+            projects: projects
+              .filter((p) => inviteProjects.includes(p.id))
+              .map((p) => ({ ...p, role: inviteRole })),
             domains: [],
           },
         ]);
@@ -120,12 +124,24 @@ export function MembersContent({
     await fetch('/api/v1/members', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, role: editRole, projectIds: editProjects }),
+      body: JSON.stringify({
+        userId,
+        role: editRole,
+        projectId: selectedProjectId,
+        projectIds: editProjects,
+      }),
     });
     setMembers((prev) =>
       prev.map((m) =>
         m.id === userId
-          ? { ...m, role: editRole, projects: projects.filter((p) => editProjects.includes(p.id)), domains: editDomains }
+          ? {
+              ...m,
+              role: editRole,
+              projects: projects
+                .filter((p) => editProjects.includes(p.id))
+                .map((p) => ({ ...p, role: p.id === selectedProjectId ? editRole : (m.projects.find((mp) => mp.id === p.id)?.role || 'member') })),
+              domains: editDomains,
+            }
           : m,
       ),
     );
@@ -382,17 +398,20 @@ export function MembersContent({
                 )}
               </div>
 
-              {/* Project badges */}
+              {/* Project badges (show per-project role when viewing all projects) */}
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {member.projects.map((p) => (
-                  <span
-                    key={p.id}
-                    className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-                  >
-                    {p.name}
-                  </span>
-                ))}
+                {member.projects.map((p) => {
+                  const pRole = (p as { id: string; name: string; role?: string }).role;
+                  return (
+                    <span
+                      key={p.id}
+                      className="text-xs px-2 py-0.5 rounded-full"
+                      style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+                    >
+                      {p.name}{!selectedProjectId && pRole && pRole !== member.role ? ` (${pRole})` : ''}
+                    </span>
+                  );
+                })}
                 {member.projects.length === 0 && (
                   <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     No projects assigned
@@ -543,7 +562,7 @@ export function MembersContent({
 
       {members.length <= 1 && !showInvite && (
         <div className="card p-12 text-center mt-6">
-          <div className="text-4xl mb-4">{'\u{1F465}'}</div>
+          <div className="text-4xl mb-4">{String.fromCodePoint(0x1F465)}</div>
           <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
             It's just you for now
           </h2>
