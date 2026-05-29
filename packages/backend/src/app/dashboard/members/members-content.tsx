@@ -46,8 +46,7 @@ export function MembersContent({
   const [inviteProjects, setInviteProjects] = useState<string[]>([]);
   const [inviting, setInviting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editProjects, setEditProjects] = useState<string[]>([]);
-  const [editRole, setEditRole] = useState<'admin' | 'member'>('member');
+  const [editProjectRoles, setEditProjectRoles] = useState<Record<string, 'admin' | 'member'>>({});
 
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
@@ -95,9 +94,7 @@ export function MembersContent({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId,
-        role: editRole,
-        projectId: selectedProjectId,
-        projectIds: editProjects,
+        projectRoles: editProjectRoles,
       }),
     });
     setMembers((prev) =>
@@ -105,10 +102,10 @@ export function MembersContent({
         m.id === userId
           ? {
               ...m,
-              role: editRole,
+              role: Object.values(editProjectRoles).includes('admin') ? 'admin' : 'member',
               projects: projects
-                .filter((p) => editProjects.includes(p.id))
-                .map((p) => ({ ...p, role: p.id === selectedProjectId ? editRole : (m.projects.find((mp) => mp.id === p.id)?.role || 'member') })),
+                .filter((p) => p.id in editProjectRoles)
+                .map((p) => ({ ...p, role: editProjectRoles[p.id] })),
             }
           : m,
       ),
@@ -312,8 +309,11 @@ export function MembersContent({
                           setEditingId(null);
                         } else {
                           setEditingId(member.id);
-                          setEditProjects(member.projects.map((p) => p.id));
-                          setEditRole(member.role === 'owner' ? 'member' : member.role);
+                          const roles: Record<string, 'admin' | 'member'> = {};
+                          for (const p of member.projects) {
+                            roles[p.id] = p.role === 'owner' ? 'admin' : (p.role as 'admin' | 'member');
+                          }
+                          setEditProjectRoles(roles);
                         }
                       }}
                       className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
@@ -362,64 +362,71 @@ export function MembersContent({
               {/* Edit panel */}
               {editingId === member.id && (editable || member.id === currentUserId) && (
                 <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-                  {/* Role selector (only owners can change roles) */}
-                  {callerRole === 'owner' && (
-                    <div className="mb-4">
-                      <label className="text-xs font-medium mb-2 block" style={{ color: 'var(--text-muted)' }}>
-                        Role
-                      </label>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditRole('admin')}
-                          className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
-                          style={{
-                            border: `1.5px solid ${editRole === 'admin' ? '#4338CA' : 'var(--border)'}`,
-                            background: editRole === 'admin' ? '#E0E7FF' : 'transparent',
-                            color: editRole === 'admin' ? '#4338CA' : 'var(--text-muted)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Admin
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditRole('member')}
-                          className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
-                          style={{
-                            border: `1.5px solid ${editRole === 'member' ? BRAND_PURPLE : 'var(--border)'}`,
-                            background: editRole === 'member' ? BRAND_PURPLE_LIGHT : 'transparent',
-                            color: editRole === 'member' ? BRAND_PURPLE : 'var(--text-muted)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Member
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Project access */}
                   <label className="text-xs font-medium mb-2 block" style={{ color: 'var(--text-muted)' }}>
-                    Project access
+                    Project access &amp; role
                   </label>
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {projects.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => toggleProject(editProjects, p.id, setEditProjects)}
-                        className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
-                        style={{
-                          border: `1.5px solid ${editProjects.includes(p.id) ? BRAND_PURPLE : 'var(--border)'}`,
-                          background: editProjects.includes(p.id) ? BRAND_PURPLE_LIGHT : 'transparent',
-                          color: editProjects.includes(p.id) ? BRAND_PURPLE : 'var(--text-muted)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {p.name}
-                      </button>
-                    ))}
+                  <div className="flex flex-col gap-2 mb-4">
+                    {projects.map((p) => {
+                      const isEnabled = p.id in editProjectRoles;
+                      const role = editProjectRoles[p.id] || 'member';
+                      return (
+                        <div key={p.id} className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditProjectRoles((prev) => {
+                                if (isEnabled) {
+                                  const next = { ...prev };
+                                  delete next[p.id];
+                                  return next;
+                                }
+                                return { ...prev, [p.id]: 'member' };
+                              });
+                            }}
+                            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-all flex-shrink-0"
+                            style={{
+                              border: `1.5px solid ${isEnabled ? BRAND_PURPLE : 'var(--border)'}`,
+                              background: isEnabled ? BRAND_PURPLE_LIGHT : 'transparent',
+                              color: isEnabled ? BRAND_PURPLE : 'var(--text-muted)',
+                              cursor: 'pointer',
+                              minWidth: 90,
+                            }}
+                          >
+                            {p.name}
+                          </button>
+                          {isEnabled && callerRole === 'owner' && (
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setEditProjectRoles((prev) => ({ ...prev, [p.id]: 'admin' }))}
+                                className="text-xs font-medium px-2 py-1 rounded transition-all"
+                                style={{
+                                  border: `1px solid ${role === 'admin' ? '#4338CA' : 'var(--border)'}`,
+                                  background: role === 'admin' ? '#E0E7FF' : 'transparent',
+                                  color: role === 'admin' ? '#4338CA' : 'var(--text-muted)',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Admin
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditProjectRoles((prev) => ({ ...prev, [p.id]: 'member' }))}
+                                className="text-xs font-medium px-2 py-1 rounded transition-all"
+                                style={{
+                                  border: `1px solid ${role === 'member' ? BRAND_PURPLE : 'var(--border)'}`,
+                                  background: role === 'member' ? BRAND_PURPLE_LIGHT : 'transparent',
+                                  color: role === 'member' ? BRAND_PURPLE : 'var(--text-muted)',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Member
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="flex gap-2">
