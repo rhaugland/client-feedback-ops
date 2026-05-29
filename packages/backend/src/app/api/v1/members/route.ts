@@ -174,12 +174,10 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { userId, name, role, projectId, projectIds } = body as {
+  const { userId, name, projectRoles } = body as {
     userId: string;
     name?: string;
-    role?: string;
-    projectId?: string;
-    projectIds?: string[];
+    projectRoles?: Record<string, string>;
   };
 
   if (!userId) {
@@ -192,53 +190,42 @@ export async function PATCH(req: NextRequest) {
 
   const manageableSet = new Set(manageableIds);
 
-  // Role change — now scoped to a specific project
-  if (role !== undefined && projectId) {
-    if (!manageableSet.has(projectId)) {
-      return NextResponse.json({ error: 'You cannot manage this project' }, { status: 403 });
-    }
-    // Only owners of this project can change roles on it
-    const isOwnerOnProject = await db.projectMember.findFirst({
-      where: { userId: session.userId, projectId, role: 'owner' },
-    });
-    if (!isOwnerOnProject) {
-      return NextResponse.json({ error: 'Only project owners can change roles' }, { status: 403 });
-    }
-    const validRole = role === 'admin' ? 'admin' : 'member';
-    await db.projectMember.updateMany({
-      where: {
-        userId,
-        projectId,
-        role: { not: 'owner' },
-      },
-      data: { role: validRole },
-    });
-  }
-
   if (name !== undefined) {
     await db.user.update({ where: { id: userId }, data: { name } });
   }
 
-  // Project assignment changes
-  if (projectIds !== undefined) {
-    const validIds = projectIds.filter((pid) => manageableSet.has(pid));
-    const assignRole = role === 'admin' ? 'admin' : 'member';
+  // Per-project role assignments
+  if (projectRoles !== undefined) {
+    const enabledProjectIds = Object.keys(projectRoles).filter((pid) => manageableSet.has(pid));
 
-    // Remove from manageable projects not in the new list
-    await db.projectMember.deleteMany({
-      where: {
-        userId,
-        projectId: { in: manageableIds.filter((pid) => !validIds.includes(pid)) },
-        role: { not: 'owner' },
-      },
+    // Check caller is owner on projects where they're assigning admin
+    const callerMemberships = await db.projectMember.findMany({
+      where: { userId: session.userId, projectId: { in: manageableIds } },
+      select: { projectId: true, role: true },
     });
+    const callerOwnerSet = new Set(callerMemberships.filter((m) => m.role === 'owner').map((m) => m.projectId));
 
-    // Add to new projects
-    for (const pid of validIds) {
+    for (const pid of enabledProjectIds) {
+      const assignRole = projectRoles[pid] === 'admin' ? 'admin' : 'member';
+      if (assignRole === 'admin' && !callerOwnerSet.has(pid)) {
+        continue; // Only owners can assign admin on a project
+      }
       await db.projectMember.upsert({
         where: { projectId_userId: { projectId: pid, userId } },
         create: { projectId: pid, userId, role: assignRole },
-        update: {},
+        update: { role: assignRole },
+      });
+    }
+
+    // Remove from manageable projects not in the new list (but never remove owners)
+    const removedIds = manageableIds.filter((pid) => !enabledProjectIds.includes(pid));
+    if (removedIds.length > 0) {
+      await db.projectMember.deleteMany({
+        where: {
+          userId,
+          projectId: { in: removedIds },
+          role: { not: 'owner' },
+        },
       });
     }
   }
