@@ -45,9 +45,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const projectIds = cookieProjectId === 'all' ? allProjectIds : allProjectIds.filter((id) => id === cookieProjectId);
 
   // Run ALL data queries in a single parallel batch
-  const notDeletedOrShipped = { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] };
-  const unread = { readAt: null };
-  const myOrUnassigned = { OR: [{ owner: null }, { owner: session.userId }] };
   const trendStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
   const [
@@ -55,7 +52,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     sentimentByProject,
     dailySentiments,
   ] = await Promise.all([
-    db.feedback.count({ where: { projectId: { in: projectIds }, type: { not: 'fanmail' }, stage: null, ...notDeletedOrShipped, ...unread, ...myOrUnassigned } }),
+    db.feedback.count({ where: {
+      projectId: { in: projectIds },
+      type: { not: 'fanmail' },
+      stage: null,
+      readAt: null,
+      AND: [
+        { OR: [{ status: null }, { status: { notIn: ['delete', 'shipped'] } }] },
+        { OR: [{ owner: null }, { owner: session.userId }] },
+      ],
+    } }),
     db.feedback.groupBy({
       by: ['projectId'],
       where: { projectId: { in: projectIds }, type: 'feedback', sentiment: { gt: 0 } },
