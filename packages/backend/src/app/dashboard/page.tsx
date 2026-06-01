@@ -7,6 +7,7 @@ import { CostsContent } from './costs-content';
 import { ClientPortalContent } from './client-portal-content';
 import { StageContent } from './stage-content';
 import { ActivityContent } from './activity-content';
+import { PortalBreadcrumbs } from './portal-breadcrumbs';
 
 type Tab = 'feedback' | 'support' | 'client' | 'actions' | 'inbox' | 'builds' | 'builds-ai' | 'builds-team' | 'costs' | 'activity' | 'stage-pondering' | 'stage-working' | 'stage-completed' | 'stage-dismissed';
 
@@ -415,7 +416,12 @@ async function ClientPortalTab({ projectIds, appUrl }: { projectIds: string[]; a
     createdAt: p.createdAt.toISOString(),
   }));
 
-  return <ClientPortalContent projects={projectCards} appUrl={appUrl} portalDataByProject={portalDataByProject} />;
+  return (
+    <>
+      <PortalBreadcrumbs />
+      <ClientPortalContent projects={projectCards} appUrl={appUrl} portalDataByProject={portalDataByProject} />
+    </>
+  );
 }
 
 async function InboxTab({ userId, projectIds }: { userId: string; projectIds: string[] }) {
@@ -818,12 +824,15 @@ async function CostsTab({ projectIds }: { projectIds: string[] }) {
   }));
 
   return (
-    <CostsContent
-      entries={serialized}
-      summary={summary}
-      projects={projects}
-      alerts={serializedAlerts}
-    />
+    <>
+      <PortalBreadcrumbs />
+      <CostsContent
+        entries={serialized}
+        summary={summary}
+        projects={projects}
+        alerts={serializedAlerts}
+      />
+    </>
   );
 }
 
@@ -859,7 +868,12 @@ async function ActivityTab({ projectIds }: { projectIds: string[] }) {
     .filter((m) => { if (seenIds.has(m.userId)) return false; seenIds.add(m.userId); return true; })
     .map((m) => ({ id: m.user.id, name: m.user.name || m.user.email }));
 
-  return <ActivityContent items={serialized} users={users} />;
+  return (
+    <>
+      <PortalBreadcrumbs />
+      <ActivityContent items={serialized} users={users} />
+    </>
+  );
 }
 
 async function StageTab({ projectIds, stage }: { projectIds: string[]; stage: 'pondering' | 'working' | 'completed' }) {
