@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { ConnectivityPortal } from './connectivity-portal';
 import { InstallAssistant } from '../install-assistant';
+import { PortalBreadcrumbs } from '../portal-breadcrumbs';
 
 export default async function ConnectivityPage() {
   const session = await getSession();
@@ -59,6 +60,7 @@ export default async function ConnectivityPage() {
 
   return (
     <div>
+      <PortalBreadcrumbs />
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
           <span style={{ color: '#9B7ED8' }}>Connectivity</span>{' '}
