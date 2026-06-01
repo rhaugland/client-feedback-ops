@@ -9,7 +9,7 @@ const PORTAL_LINKS = [
   { label: 'Changelog', href: '/dashboard?tab=activity', match: { tab: 'activity' } },
 ] as const;
 
-export function PortalBreadcrumbs() {
+export function PortalBreadcrumbs({ inline }: { inline?: boolean } = {}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentTab = pathname === '/dashboard' ? searchParams.get('tab') : null;
@@ -25,7 +25,7 @@ export function PortalBreadcrumbs() {
         display: 'flex',
         alignItems: 'center',
         gap: 0,
-        marginBottom: 20,
+        marginBottom: inline ? 0 : 20,
         fontSize: 13,
         fontWeight: 500,
         fontFamily: 'var(--font-heading)',
