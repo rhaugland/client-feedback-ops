@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { PortalBreadcrumbs } from './portal-breadcrumbs';
 
 interface Project {
   id: string;
@@ -616,8 +617,10 @@ export function InboxContent({
 
   return (
     <div>
-      {/* Quick add project */}
+      {/* Quick add project + portal nav */}
       <div className="flex items-center gap-2 mb-3">
+        <PortalBreadcrumbs inline />
+        <div style={{ marginLeft: 'auto' }} />
         {!showAddProject ? (
           <button
             onClick={() => setShowAddProject(true)}
