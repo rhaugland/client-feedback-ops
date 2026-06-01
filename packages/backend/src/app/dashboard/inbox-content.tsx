@@ -617,7 +617,10 @@ export function InboxContent({
 
   return (
     <div>
-      {/* Quick add project + portal nav */}
+      {/* Portals header + breadcrumb nav */}
+      <div className="mb-3">
+        <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Portals</span>
+      </div>
       <div className="flex items-center gap-2 mb-3">
         <PortalBreadcrumbs inline />
         <div style={{ marginLeft: 'auto' }} />
