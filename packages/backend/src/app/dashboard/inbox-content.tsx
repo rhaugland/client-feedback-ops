@@ -618,7 +618,20 @@ export function InboxContent({
   return (
     <div>
       {/* Portals header + breadcrumb nav */}
-      <div className="mb-3">
+      <div className="flex items-center gap-1.5 mb-3">
+        <span
+          className="inline-flex items-center justify-center rounded-lg text-[11px] font-bold"
+          style={{
+            width: 22,
+            height: 22,
+            background: 'var(--tag-bg)',
+            color: 'var(--tag-text)',
+            fontFamily: 'var(--font-heading)',
+            lineHeight: 1,
+          }}
+        >
+          P
+        </span>
         <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Portals</span>
       </div>
       <div className="flex items-center gap-2 mb-3">
