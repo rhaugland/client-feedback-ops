@@ -624,8 +624,8 @@ export function InboxContent({
           style={{
             width: 22,
             height: 22,
-            background: 'var(--tag-bg)',
-            color: 'var(--tag-text)',
+            background: 'var(--bg-secondary, #f0f0f0)',
+            color: 'var(--text-muted)',
             fontFamily: 'var(--font-heading)',
             lineHeight: 1,
           }}
