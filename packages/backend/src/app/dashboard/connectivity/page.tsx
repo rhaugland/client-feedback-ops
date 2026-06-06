@@ -56,15 +56,15 @@ export default async function ConnectivityPage() {
     hasFeedback: (countMap[m.project.id] || 0) > 0,
   }));
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app';
 
   return (
     <div>
       <PortalBreadcrumbs />
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-          <span style={{ color: '#9B7ED8' }}>Connectivity</span>{' '}
-          <span style={{ color: '#6B6560' }}>Portal</span>
+          <span style={{ color: '#f05324' }}>Connectivity</span>{' '}
+          <span style={{ color: '#73778c' }}>Portal</span>
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           Manage all your integrations in one place.

@@ -126,7 +126,7 @@ export async function syncStateToGmail(
   });
   if (!membership) return;
 
-  // Items read in Two Cents since last sync -> mark read in Gmail
+  // Items read in Isotropic since last sync -> mark read in Gmail
   const readItems = await db.feedback.findMany({
     where: {
       projectId: membership.projectId,
@@ -150,7 +150,7 @@ export async function syncStateToGmail(
     }
   }
 
-  // Items dismissed in Two Cents since last sync -> archive in Gmail
+  // Items dismissed in Isotropic since last sync -> archive in Gmail
   const dismissedItems = await db.feedback.findMany({
     where: {
       projectId: membership.projectId,

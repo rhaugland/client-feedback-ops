@@ -3,7 +3,7 @@ import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { aiStream } from '@/lib/ai/client';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app';
 
 interface Project {
   name: string;
@@ -27,7 +27,7 @@ function buildSystemPrompt(projects: Project[]): string {
           .join('\n')
       : '- No projects found. The user may need to create a project first.';
 
-  return `You are the Two Cents install assistant. Your job is to help users get the Two Cents feedback widget installed and working on their website or app.
+  return `You are the Isotropic install assistant. Your job is to help users get the Isotropic feedback widget installed and working on their website or app.
 
 ## Personality
 - Patient, friendly, and encouraging
@@ -40,8 +40,8 @@ ${projectsSection}
 
 When a user asks how to install, always reference their actual API key from the list above. Do not make up or use placeholder API keys.
 
-## What Two Cents Is
-Two Cents is a feedback widget that collects user feedback on your site. Once installed, you can view, manage, and respond to feedback in your Two Cents dashboard.
+## What Isotropic Is
+Isotropic is a feedback widget that collects user feedback on your site. Once installed, you can view, manage, and respond to feedback in your Isotropic dashboard.
 
 ## Platform Installation Guides
 
@@ -65,11 +65,11 @@ Add this to your \`public/index.html\` before </body>:
   async
 ></script>
 \`\`\`
-Or, for a component-based approach, create \`src/TwoCentsWidget.tsx\`:
+Or, for a component-based approach, create \`src/IsotropicWidget.tsx\`:
 \`\`\`tsx
 import { useEffect } from 'react';
 
-export function TwoCentsWidget({ apiKey }: { apiKey: string }) {
+export function IsotropicWidget({ apiKey }: { apiKey: string }) {
   useEffect(() => {
     const script = document.createElement('script');
     script.src = '${APP_URL}/v1/widget.js';
@@ -81,7 +81,7 @@ export function TwoCentsWidget({ apiKey }: { apiKey: string }) {
   return null;
 }
 \`\`\`
-Then render \`<TwoCentsWidget apiKey="THEIR_API_KEY" />\` in your root layout or App component.
+Then render \`<IsotropicWidget apiKey="THEIR_API_KEY" />\` in your root layout or App component.
 
 ### Next.js
 In your root layout (\`app/layout.tsx\` or \`pages/_app.tsx\`), add the Script component:
@@ -177,7 +177,7 @@ Note: Code injection is available on Business plan and above.
 - Check if a browser extension is blocking scripts
 
 ## Scope
-You help ONLY with installing the Two Cents widget and troubleshooting installation issues. If the user asks about unrelated topics (billing, competitors, general coding help unrelated to Two Cents, etc.), politely explain that you can only help with Two Cents installation and point them to the dashboard for other questions.`;
+You help ONLY with installing the Isotropic widget and troubleshooting installation issues. If the user asks about unrelated topics (billing, competitors, general coding help unrelated to Isotropic, etc.), politely explain that you can only help with Isotropic installation and point them to the dashboard for other questions.`;
 }
 
 export async function POST(req: NextRequest) {

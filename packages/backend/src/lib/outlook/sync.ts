@@ -127,7 +127,7 @@ export async function syncStateToOutlook(
   });
   if (!membership) return;
 
-  // Items read in Two Cents since last sync -> mark read in Outlook
+  // Items read in Isotropic since last sync -> mark read in Outlook
   const readItems = await db.feedback.findMany({
     where: {
       projectId: membership.projectId,
@@ -155,7 +155,7 @@ export async function syncStateToOutlook(
     }
   }
 
-  // Items dismissed in Two Cents since last sync -> archive in Outlook
+  // Items dismissed in Isotropic since last sync -> archive in Outlook
   const dismissedItems = await db.feedback.findMany({
     where: {
       projectId: membership.projectId,

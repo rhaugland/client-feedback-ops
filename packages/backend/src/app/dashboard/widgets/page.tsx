@@ -28,7 +28,7 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
             No projects yet
           </h2>
           <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Create a project to start adding the Two Cents widget to your apps.
+            Create a project to start adding the Isotropic widget to your apps.
           </p>
         </div>
       </div>
@@ -52,7 +52,7 @@ export default async function WidgetsPage({ searchParams }: { searchParams: { pr
     ? memberships.find((m) => m.project.id === selectedProjectId)?.project
     : null;
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app';
 
   // Serialize project data for client component
   const serializedProjects = memberships.map((m) => ({

@@ -129,7 +129,7 @@ function installFetchProxy(apiUrl: string): void {
         url = (input as Request).url;
       }
 
-      // Ignore requests to the Two Cents API URL to prevent infinite loops
+      // Ignore requests to the Isotropic API URL to prevent infinite loops
       if (url.startsWith(apiUrl)) {
         return Reflect.apply(target, thisArg, args) as Promise<Response>;
       }

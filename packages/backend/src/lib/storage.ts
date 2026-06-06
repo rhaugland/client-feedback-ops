@@ -15,7 +15,7 @@ function createS3Client(): S3Client | null {
   });
 }
 
-const BUCKET = process.env.S3_BUCKET || 'twocents-screenshots';
+const BUCKET = process.env.S3_BUCKET || 'isotropic-screenshots';
 
 export function isS3Configured(): boolean {
   return !!(process.env.S3_ACCESS_KEY && process.env.S3_SECRET_KEY);

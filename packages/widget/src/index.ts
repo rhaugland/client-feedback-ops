@@ -1,5 +1,5 @@
 // packages/widget/src/index.ts
-import { resolveConfig, type TwoCentsUserConfig, type TwoCentsConfig } from './config';
+import { resolveConfig, type IsotropicUserConfig, type IsotropicConfig } from './config';
 import { detectHostTheme } from './theme';
 import { createContainer, destroyContainer } from './container';
 import { buildStyles } from './styles';
@@ -9,15 +9,15 @@ import { collectMetadata } from './metadata';
 import { submitFeedback } from './api';
 import { showTicketConfirmation } from './confirmation';
 
-export interface TwoCentsInstance {
+export interface IsotropicInstance {
   open: () => void;
   close: () => void;
   destroy: () => void;
   setUser: (user: Record<string, string>) => void;
 }
 
-export function init(options: TwoCentsUserConfig): TwoCentsInstance {
-  const config: TwoCentsConfig = resolveConfig(options);
+export function init(options: IsotropicUserConfig): IsotropicInstance {
+  const config: IsotropicConfig = resolveConfig(options);
 
   const { shadowRoot } = createContainer();
   const style = document.createElement('style');
@@ -133,7 +133,7 @@ export function _renderClientPortal(container: HTMLElement, options: { key: stri
 }
 
 // Re-export key types for consumers
-export type { TwoCentsUserConfig, TwoCentsConfig, ThemeConfig, TriggerShape, WidgetModes } from './config';
+export type { IsotropicUserConfig, IsotropicConfig, ThemeConfig, TriggerShape, WidgetModes } from './config';
 export type { FeedbackData } from './panel';
 export type { FeedbackPayload, FeedbackResponse } from './api';
 export type { Metadata } from './metadata';

@@ -223,7 +223,7 @@ export function OnboardingFlow({
             key={i}
             className="flex-1 h-1 rounded-full transition-all"
             style={{
-              background: i <= step ? '#9B7ED8' : 'var(--border, #E5E1DB)',
+              background: i <= step ? '#f05324' : 'var(--border, #E5E1DB)',
             }}
           />
         ))}
@@ -234,7 +234,7 @@ export function OnboardingFlow({
         <div>
           <h1
             className="text-2xl font-bold mb-2"
-            style={{ fontFamily: 'var(--font-heading)', color: '#6B6560' }}
+            style={{ fontFamily: 'var(--font-heading)', color: '#73778c' }}
           >
             Welcome, {userName}
           </h1>
@@ -251,7 +251,7 @@ export function OnboardingFlow({
               >
                 <div
                   className="w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold"
-                  style={{ background: '#F0EBFF', color: '#9B7ED8' }}
+                  style={{ background: 'rgba(240, 83, 36, 0.10)', color: '#f05324' }}
                 >
                   {p.name[0]?.toUpperCase()}
                 </div>
@@ -259,7 +259,7 @@ export function OnboardingFlow({
                   <span className="text-sm font-semibold">{p.name}</span>
                 </div>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M4 8.5l2.5 2.5L12 5" stroke="#9B7ED8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M4 8.5l2.5 2.5L12 5" stroke="#f05324" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             ))}
@@ -268,7 +268,7 @@ export function OnboardingFlow({
           <button
             onClick={nextStep}
             className="w-full py-3 rounded-xl text-sm font-semibold text-white"
-            style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer' }}
+            style={{ background: '#f05324', border: 'none', cursor: 'pointer' }}
           >
             Continue
           </button>
@@ -280,7 +280,7 @@ export function OnboardingFlow({
         <div>
           <h1
             className="text-2xl font-bold mb-2"
-            style={{ fontFamily: 'var(--font-heading)', color: '#6B6560' }}
+            style={{ fontFamily: 'var(--font-heading)', color: '#73778c' }}
           >
             Create your own project
           </h1>
@@ -355,7 +355,7 @@ export function OnboardingFlow({
             <button
               onClick={addInviteRow}
               className="mt-2 text-xs font-medium"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9B7ED8' }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#f05324' }}
             >
               + Add another
             </button>
@@ -379,7 +379,7 @@ export function OnboardingFlow({
               disabled={!projectName.trim() || creating}
               className="flex-1 py-3 rounded-xl text-sm font-semibold text-white"
               style={{
-                background: projectName.trim() ? '#9B7ED8' : '#ccc',
+                background: projectName.trim() ? '#f05324' : '#ccc',
                 border: 'none',
                 cursor: projectName.trim() ? 'pointer' : 'default',
                 opacity: creating ? 0.6 : 1,
@@ -396,24 +396,24 @@ export function OnboardingFlow({
         <div>
           <h1
             className="text-2xl font-bold mb-2"
-            style={{ fontFamily: 'var(--font-heading)', color: '#6B6560' }}
+            style={{ fontFamily: 'var(--font-heading)', color: '#73778c' }}
           >
             Install your integrations
           </h1>
           <p className="text-sm mb-4" style={{ color: 'var(--text-muted, #9B9690)' }}>
-            Set up Two Cents in your app. You can always do this later from Settings.
+            Set up Isotropic in your app. You can always do this later from Settings.
           </p>
 
           {/* Email to IT guy */}
           <div
             className="rounded-xl p-4 mb-6"
-            style={{ background: '#F0EBFF', border: '1px solid #DDD5F3' }}
+            style={{ background: 'rgba(240, 83, 36, 0.10)', border: '1px solid #DDD5F3' }}
           >
-            <p className="text-[13px] font-medium mb-3" style={{ color: '#6B6560' }}>
+            <p className="text-[13px] font-medium mb-3" style={{ color: '#73778c' }}>
               Not the IT person? Send the setup instructions to your IT department.
             </p>
             {itSent ? (
-              <p className="text-[12px] font-medium" style={{ color: '#9B7ED8' }}>
+              <p className="text-[12px] font-medium" style={{ color: '#f05324' }}>
                 Setup instructions sent!
               </p>
             ) : (
@@ -446,7 +446,7 @@ export function OnboardingFlow({
                   onClick={sendItEmail}
                   disabled={!itEmail.trim() || itSending}
                   className="px-4 py-2 rounded-lg text-sm font-semibold text-white flex-shrink-0"
-                  style={{ background: itEmail.trim() ? '#9B7ED8' : '#ccc', border: 'none', cursor: itEmail.trim() ? 'pointer' : 'default' }}
+                  style={{ background: itEmail.trim() ? '#f05324' : '#ccc', border: 'none', cursor: itEmail.trim() ? 'pointer' : 'default' }}
                 >
                   Send
                 </button>
@@ -464,7 +464,7 @@ export function OnboardingFlow({
                   className="text-[11px] font-medium px-3 py-1.5 rounded-lg transition-all"
                   style={{
                     border: 'none',
-                    background: widgetProjectId === p.id ? '#9B7ED8' : 'var(--card-bg, #fff)',
+                    background: widgetProjectId === p.id ? '#f05324' : 'var(--card-bg, #fff)',
                     color: widgetProjectId === p.id ? '#fff' : 'var(--text-muted, #9B9690)',
                     cursor: 'pointer',
                     boxShadow: widgetProjectId === p.id ? 'none' : 'inset 0 0 0 1px var(--border, #E5E1DB)',
@@ -485,15 +485,15 @@ export function OnboardingFlow({
               >
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-sm font-bold" style={{ color: '#6B6560' }}>Feedback & Support Widget</h3>
+                    <h3 className="text-sm font-bold" style={{ color: '#73778c' }}>Feedback & Support Widget</h3>
                     <button
                       onClick={() => copyCode(snippetCode, 'widget')}
                       className="text-[11px] font-medium px-2.5 py-1 rounded-lg"
                       style={{
-                        background: copiedField === 'widget' ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                        background: copiedField === 'widget' ? 'rgba(240, 83, 36, 0.10)' : 'var(--bg, #f2f3f8)',
                         border: '1px solid var(--border, #E5E1DB)',
                         cursor: 'pointer',
-                        color: copiedField === 'widget' ? '#9B7ED8' : 'var(--text-muted, #9B9690)',
+                        color: copiedField === 'widget' ? '#f05324' : 'var(--text-muted, #9B9690)',
                       }}
                     >
                       {copiedField === 'widget' ? 'Copied!' : 'Copy'}
@@ -504,7 +504,7 @@ export function OnboardingFlow({
                   </p>
                   <pre
                     className="text-[11px] leading-relaxed p-3 rounded-lg overflow-x-auto"
-                    style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
+                    style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
                   >
                     {snippetCode}
                   </pre>
@@ -512,7 +512,7 @@ export function OnboardingFlow({
                 <button
                   onClick={() => setExpandedSection(expandedSection === 'widget' ? null : 'widget')}
                   className="w-full px-4 py-2.5 text-[11px] font-medium text-left flex items-center gap-1"
-                  style={{ background: 'none', border: 'none', borderTop: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: '#9B7ED8' }}
+                  style={{ background: 'none', border: 'none', borderTop: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: '#f05324' }}
                 >
                   <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ transform: expandedSection === 'widget' ? 'rotate(90deg)' : '', transition: 'transform 0.15s' }}>
                     <path d="M2 1l4 3-4 3" fill="currentColor" />
@@ -521,11 +521,11 @@ export function OnboardingFlow({
                 </button>
                 {expandedSection === 'widget' && (
                   <div className="px-4 pb-4 text-[12px] leading-relaxed" style={{ color: 'var(--text-muted, #9B9690)', borderTop: '1px solid var(--border, #E5E1DB)', paddingTop: 12 }}>
-                    <p className="font-semibold mb-2" style={{ color: '#6B6560' }}>HTML / Static Sites</p>
+                    <p className="font-semibold mb-2" style={{ color: '#73778c' }}>HTML / Static Sites</p>
                     <p className="mb-2">Paste the script tag just before <code>&lt;/body&gt;</code> in your <code>index.html</code>.</p>
-                    <p className="font-semibold mb-2 mt-3" style={{ color: '#6B6560' }}>Next.js / React</p>
+                    <p className="font-semibold mb-2 mt-3" style={{ color: '#73778c' }}>Next.js / React</p>
                     <p className="mb-1">In your root layout (<code>app/layout.tsx</code>):</p>
-                    <pre className="text-[11px] p-2.5 rounded-lg mb-2 overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace' }}>
+                    <pre className="text-[11px] p-2.5 rounded-lg mb-2 overflow-x-auto" style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace' }}>
 {`import Script from 'next/script';
 
 // Inside your <body>:
@@ -535,7 +535,7 @@ export function OnboardingFlow({
   strategy="lazyOnload"
 />`}
                     </pre>
-                    <p className="font-semibold mb-2 mt-3" style={{ color: '#6B6560' }}>WordPress</p>
+                    <p className="font-semibold mb-2 mt-3" style={{ color: '#73778c' }}>WordPress</p>
                     <p className="mb-1">Go to Appearance &rarr; Theme Editor &rarr; <code>footer.php</code>. Paste the snippet above <code>&lt;/body&gt;</code>.</p>
                     <p className="mt-2">Or install the "Insert Headers and Footers" plugin and paste in the footer scripts section.</p>
                   </div>
@@ -549,15 +549,15 @@ export function OnboardingFlow({
               >
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-sm font-bold" style={{ color: '#6B6560' }}>Cost Tracking</h3>
+                    <h3 className="text-sm font-bold" style={{ color: '#73778c' }}>Cost Tracking</h3>
                     <button
-                      onClick={() => copyCode(`import { TwoCents } from './two-cents-costs';\nconst tc = new TwoCents('${selectedWidgetProject.apiKeySecret || 'YOUR_SECRET_KEY'}');`, 'cost')}
+                      onClick={() => copyCode(`import { Isotropic } from './isotropic-costs';\nconst tc = new Isotropic('${selectedWidgetProject.apiKeySecret || 'YOUR_SECRET_KEY'}');`, 'cost')}
                       className="text-[11px] font-medium px-2.5 py-1 rounded-lg"
                       style={{
-                        background: copiedField === 'cost' ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                        background: copiedField === 'cost' ? 'rgba(240, 83, 36, 0.10)' : 'var(--bg, #f2f3f8)',
                         border: '1px solid var(--border, #E5E1DB)',
                         cursor: 'pointer',
-                        color: copiedField === 'cost' ? '#9B7ED8' : 'var(--text-muted, #9B9690)',
+                        color: copiedField === 'cost' ? '#f05324' : 'var(--text-muted, #9B9690)',
                       }}
                     >
                       {copiedField === 'cost' ? 'Copied!' : 'Copy'}
@@ -568,10 +568,10 @@ export function OnboardingFlow({
                   </p>
                   <pre
                     className="text-[11px] leading-relaxed p-3 rounded-lg overflow-x-auto"
-                    style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}
+                    style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}
                   >
-{`import { TwoCents } from './two-cents-costs';
-const tc = new TwoCents('${selectedWidgetProject.apiKeySecret?.slice(0, 8) || 'YOUR_KEY'}...');
+{`import { Isotropic } from './isotropic-costs';
+const tc = new Isotropic('${selectedWidgetProject.apiKeySecret?.slice(0, 8) || 'YOUR_KEY'}...');
 
 // After AI calls:
 tc.openai(response);
@@ -585,7 +585,7 @@ tc.hosting('Vercel', 20.00);`}
                 <button
                   onClick={() => setExpandedSection(expandedSection === 'cost' ? null : 'cost')}
                   className="w-full px-4 py-2.5 text-[11px] font-medium text-left flex items-center gap-1"
-                  style={{ background: 'none', border: 'none', borderTop: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: '#9B7ED8' }}
+                  style={{ background: 'none', border: 'none', borderTop: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: '#f05324' }}
                 >
                   <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ transform: expandedSection === 'cost' ? 'rotate(90deg)' : '', transition: 'transform 0.15s' }}>
                     <path d="M2 1l4 3-4 3" fill="currentColor" />
@@ -594,22 +594,22 @@ tc.hosting('Vercel', 20.00);`}
                 </button>
                 {expandedSection === 'cost' && (
                   <div className="px-4 pb-4 text-[12px] leading-relaxed" style={{ color: 'var(--text-muted, #9B9690)', borderTop: '1px solid var(--border, #E5E1DB)', paddingTop: 12 }}>
-                    <p className="font-semibold mb-2" style={{ color: '#6B6560' }}>Step 1: Copy your secret key</p>
+                    <p className="font-semibold mb-2" style={{ color: '#73778c' }}>Step 1: Copy your secret key</p>
                     <div className="flex items-center gap-2 mb-3">
-                      <code className="text-[11px] px-2 py-1 rounded flex-1" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border, #E5E1DB)' }}>
+                      <code className="text-[11px] px-2 py-1 rounded flex-1" style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border, #E5E1DB)' }}>
                         {selectedWidgetProject.apiKeySecret?.slice(0, 12)}{'...' + (selectedWidgetProject.apiKeySecret?.slice(-4) || '')}
                       </code>
                       <button
                         onClick={() => copyCode(selectedWidgetProject.apiKeySecret || '', 'cost-key')}
                         className="text-[10px] font-medium px-2 py-1 rounded-lg"
-                        style={{ background: copiedField === 'cost-key' ? '#F0EBFF' : 'var(--bg, #FAF8F5)', border: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: copiedField === 'cost-key' ? '#9B7ED8' : 'var(--text-muted, #9B9690)' }}
+                        style={{ background: copiedField === 'cost-key' ? 'rgba(240, 83, 36, 0.10)' : 'var(--bg, #f2f3f8)', border: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: copiedField === 'cost-key' ? '#f05324' : 'var(--text-muted, #9B9690)' }}
                       >
                         {copiedField === 'cost-key' ? 'Copied!' : 'Copy Key'}
                       </button>
                     </div>
-                    <p className="font-semibold mb-2" style={{ color: '#6B6560' }}>Step 2: Add the logger file</p>
-                    <p className="mb-2">Download or copy <code>two-cents-costs.ts</code> into your project. It is a single file with zero dependencies.</p>
-                    <p className="font-semibold mb-2 mt-3" style={{ color: '#6B6560' }}>Step 3: Log costs</p>
+                    <p className="font-semibold mb-2" style={{ color: '#73778c' }}>Step 2: Add the logger file</p>
+                    <p className="mb-2">Download or copy <code>isotropic-costs.ts</code> into your project. It is a single file with zero dependencies.</p>
+                    <p className="font-semibold mb-2 mt-3" style={{ color: '#73778c' }}>Step 3: Log costs</p>
                     <p className="mb-1">For AI calls (OpenAI, Anthropic, Gemini), the logger reads token counts from the response and calculates cost automatically. For APIs and hosting, you set the amount.</p>
                     <p className="mt-2">Every cost appears in the <strong>Costs</strong> dashboard within seconds.</p>
                   </div>
@@ -623,15 +623,15 @@ tc.hosting('Vercel', 20.00);`}
               >
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-sm font-bold" style={{ color: '#6B6560' }}>Harness API</h3>
+                    <h3 className="text-sm font-bold" style={{ color: '#73778c' }}>Harness API</h3>
                     <button
                       onClick={() => copyCode(selectedWidgetProject.apiKeySecret || '', 'harness')}
                       className="text-[11px] font-medium px-2.5 py-1 rounded-lg"
                       style={{
-                        background: copiedField === 'harness' ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                        background: copiedField === 'harness' ? 'rgba(240, 83, 36, 0.10)' : 'var(--bg, #f2f3f8)',
                         border: '1px solid var(--border, #E5E1DB)',
                         cursor: 'pointer',
-                        color: copiedField === 'harness' ? '#9B7ED8' : 'var(--text-muted, #9B9690)',
+                        color: copiedField === 'harness' ? '#f05324' : 'var(--text-muted, #9B9690)',
                       }}
                     >
                       {copiedField === 'harness' ? 'Copied!' : 'Copy Key'}
@@ -642,7 +642,7 @@ tc.hosting('Vercel', 20.00);`}
                   </p>
                   <pre
                     className="text-[11px] leading-relaxed p-3 rounded-lg overflow-x-auto"
-                    style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}
+                    style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border, #E5E1DB)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}
                   >
 {`// Read feedback
 GET ${appUrl}/api/v1/projects/${selectedWidgetProject.id}/feedback
@@ -656,7 +656,7 @@ Body: { "status": "in_dev" }`}
                 <button
                   onClick={() => setExpandedSection(expandedSection === 'harness' ? null : 'harness')}
                   className="w-full px-4 py-2.5 text-[11px] font-medium text-left flex items-center gap-1"
-                  style={{ background: 'none', border: 'none', borderTop: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: '#9B7ED8' }}
+                  style={{ background: 'none', border: 'none', borderTop: '1px solid var(--border, #E5E1DB)', cursor: 'pointer', color: '#f05324' }}
                 >
                   <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ transform: expandedSection === 'harness' ? 'rotate(90deg)' : '', transition: 'transform 0.15s' }}>
                     <path d="M2 1l4 3-4 3" fill="currentColor" />
@@ -665,18 +665,18 @@ Body: { "status": "in_dev" }`}
                 </button>
                 {expandedSection === 'harness' && (
                   <div className="px-4 pb-4 text-[12px] leading-relaxed" style={{ color: 'var(--text-muted, #9B9690)', borderTop: '1px solid var(--border, #E5E1DB)', paddingTop: 12 }}>
-                    <p className="font-semibold mb-2" style={{ color: '#6B6560' }}>Authentication</p>
+                    <p className="font-semibold mb-2" style={{ color: '#73778c' }}>Authentication</p>
                     <p className="mb-2">Pass your secret key as the <code>x-api-key</code> header on every request.</p>
-                    <p className="font-semibold mb-2 mt-3" style={{ color: '#6B6560' }}>Read Access</p>
+                    <p className="font-semibold mb-2 mt-3" style={{ color: '#73778c' }}>Read Access</p>
                     <p className="mb-1"><code>GET /api/v1/projects/{'{id}'}/feedback</code></p>
                     <p className="mb-1">Query params: <code>owner</code>, <code>stage</code>, <code>status</code>, <code>type</code></p>
                     <p className="mb-2">Returns feedback items with comments, tags, and subscriptions.</p>
-                    <p className="font-semibold mb-2 mt-3" style={{ color: '#6B6560' }}>Write Access</p>
+                    <p className="font-semibold mb-2 mt-3" style={{ color: '#73778c' }}>Write Access</p>
                     <p className="mb-1"><code>POST /api/v1/feedback/{'{id}'}</code> &mdash; Add notes</p>
                     <p className="mb-1"><code>PATCH /api/v1/feedback/{'{id}'}</code> &mdash; Update status, assign owner</p>
                     <p className="mb-1"><code>POST /api/v1/stage</code> &mdash; Move between stages (pondering, working, completed)</p>
                     <p className="mb-2"><code>GET /api/v1/members</code> &mdash; List team members</p>
-                    <p className="font-semibold mb-2 mt-3" style={{ color: '#6B6560' }}>Recommended Sync Flow</p>
+                    <p className="font-semibold mb-2 mt-3" style={{ color: '#73778c' }}>Recommended Sync Flow</p>
                     <ol className="list-decimal ml-4 flex flex-col gap-1">
                       <li>Poll <code>GET /feedback</code> for new items periodically</li>
                       <li>Process items in your AI harness</li>
@@ -701,7 +701,7 @@ Body: { "status": "in_dev" }`}
           <button
             onClick={nextStep}
             className="w-full py-3 rounded-xl text-sm font-semibold text-white"
-            style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer' }}
+            style={{ background: '#f05324', border: 'none', cursor: 'pointer' }}
           >
             Continue
           </button>
@@ -715,7 +715,7 @@ Body: { "status": "in_dev" }`}
         <div style={{ maxWidth: 720, margin: '0 auto' }}>
           <h1
             className="text-2xl font-bold mb-2"
-            style={{ fontFamily: 'var(--font-heading)', color: '#6B6560' }}
+            style={{ fontFamily: 'var(--font-heading)', color: '#73778c' }}
           >
             Try your inbox
           </h1>
@@ -728,9 +728,9 @@ Body: { "status": "in_dev" }`}
             <span
               className="text-[11px] font-medium px-3 py-1 rounded-full"
               style={{
-                background: hasClaimed ? '#F0EBFF' : 'var(--card-bg, #fff)',
-                color: hasClaimed ? '#9B7ED8' : 'var(--text-muted, #9B9690)',
-                border: `1px solid ${hasClaimed ? '#9B7ED8' : 'var(--border, #E5E1DB)'}`,
+                background: hasClaimed ? 'rgba(240, 83, 36, 0.10)' : 'var(--card-bg, #fff)',
+                color: hasClaimed ? '#f05324' : 'var(--text-muted, #9B9690)',
+                border: `1px solid ${hasClaimed ? '#f05324' : 'var(--border, #E5E1DB)'}`,
               }}
             >
               {hasClaimed ? 'Claimed' : 'Claim 1'}
@@ -738,9 +738,9 @@ Body: { "status": "in_dev" }`}
             <span
               className="text-[11px] font-medium px-3 py-1 rounded-full"
               style={{
-                background: hasDismissed ? '#F0EBFF' : 'var(--card-bg, #fff)',
-                color: hasDismissed ? '#9B7ED8' : 'var(--text-muted, #9B9690)',
-                border: `1px solid ${hasDismissed ? '#9B7ED8' : 'var(--border, #E5E1DB)'}`,
+                background: hasDismissed ? 'rgba(240, 83, 36, 0.10)' : 'var(--card-bg, #fff)',
+                color: hasDismissed ? '#f05324' : 'var(--text-muted, #9B9690)',
+                border: `1px solid ${hasDismissed ? '#f05324' : 'var(--border, #E5E1DB)'}`,
               }}
             >
               {hasDismissed ? 'Dismissed' : 'Dismiss 1'}
@@ -754,7 +754,7 @@ Body: { "status": "in_dev" }`}
               {/* Filters bar */}
               <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border, #E5E1DB)', background: 'rgba(250, 248, 245, 0.5)' }}>
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-semibold" style={{ fontFamily: 'var(--font-heading)', color: '#6B6560' }}>
+                  <span className="text-[13px] font-semibold" style={{ fontFamily: 'var(--font-heading)', color: '#73778c' }}>
                     Inbox
                   </span>
                   <div className="flex items-center gap-1 ml-auto">
@@ -763,8 +763,8 @@ Body: { "status": "in_dev" }`}
                         key={label}
                         className="text-[10px] font-medium px-2 py-0.5 rounded"
                         style={{
-                          background: label === 'All' ? 'var(--accent-light, #F0EBFF)' : 'transparent',
-                          color: label === 'All' ? '#9B7ED8' : 'var(--text-muted, #9B9690)',
+                          background: label === 'All' ? 'var(--accent-light, rgba(240, 83, 36, 0.10))' : 'transparent',
+                          color: label === 'All' ? '#f05324' : 'var(--text-muted, #9B9690)',
                         }}
                       >
                         {label}
@@ -783,7 +783,7 @@ Body: { "status": "in_dev" }`}
                   </div>
                 ) : (
                   activeItems.map((item) => {
-                    const typeColor = item.type === 'support' ? '#6B8FBF' : 'var(--accent, #9B7ED8)';
+                    const typeColor = item.type === 'support' ? '#6B8FBF' : 'var(--accent, #f05324)';
                     const isSel = selectedSampleId === item.id;
                     return (
                       <button
@@ -792,7 +792,7 @@ Body: { "status": "in_dev" }`}
                         className="w-full text-left transition-all"
                         style={{
                           padding: '10px 12px',
-                          background: isSel ? 'var(--accent-light, #F0EBFF)' : 'transparent',
+                          background: isSel ? 'var(--accent-light, rgba(240, 83, 36, 0.10))' : 'transparent',
                           cursor: 'pointer',
                           border: 'none',
                           borderBottom: '1px solid var(--border, #E5E1DB)',
@@ -805,7 +805,7 @@ Body: { "status": "in_dev" }`}
                         <div className="flex items-center gap-2 mb-1">
                           <span
                             className="flex-shrink-0 rounded-full"
-                            style={{ width: 6, height: 6, background: 'var(--accent, #9B7ED8)' }}
+                            style={{ width: 6, height: 6, background: 'var(--accent, #f05324)' }}
                           />
                           <span className="text-[10px] font-semibold flex-1 truncate" style={{ color: 'var(--text-muted, #9B9690)' }}>
                             {item.projectName}
@@ -818,7 +818,7 @@ Body: { "status": "in_dev" }`}
                           <span
                             className="text-[9px] font-medium px-1.5 py-0.5 rounded-full inline-block mb-0.5"
                             style={{
-                              background: item.type === 'support' ? '#F0F4F9' : '#F0EBFF',
+                              background: item.type === 'support' ? '#F0F4F9' : 'rgba(240, 83, 36, 0.10)',
                               color: item.type === 'support' ? '#6B8FBF' : '#7C3AED',
                             }}
                           >
@@ -846,7 +846,7 @@ Body: { "status": "in_dev" }`}
             </div>
 
             {/* Right: detail panel */}
-            <div className="flex-1 flex flex-col overflow-hidden" style={{ background: 'var(--bg, #FAF8F5)' }}>
+            <div className="flex-1 flex flex-col overflow-hidden" style={{ background: 'var(--bg, #f2f3f8)' }}>
               {!selectedSample ? (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center">
@@ -868,7 +868,7 @@ Body: { "status": "in_dev" }`}
                     <span
                       className="text-[10px] font-medium px-2 py-0.5 rounded-full"
                       style={{
-                        background: selectedSample.type === 'support' ? '#F0F4F9' : '#F0EBFF',
+                        background: selectedSample.type === 'support' ? '#F0F4F9' : 'rgba(240, 83, 36, 0.10)',
                         color: selectedSample.type === 'support' ? '#6B8FBF' : '#7C3AED',
                       }}
                     >
@@ -876,7 +876,7 @@ Body: { "status": "in_dev" }`}
                     </span>
                     <span
                       className="text-[10px] font-medium px-2 py-0.5 rounded-full"
-                      style={{ background: '#F0EBFF', color: '#7C3AED' }}
+                      style={{ background: 'rgba(240, 83, 36, 0.10)', color: '#7C3AED' }}
                     >
                       {selectedSample.category}
                     </span>
@@ -891,7 +891,7 @@ Body: { "status": "in_dev" }`}
                       <div className="flex items-center gap-2 mb-3">
                         <div
                           className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold"
-                          style={{ background: 'var(--accent-light, #F0EBFF)', color: '#9B7ED8' }}
+                          style={{ background: 'var(--accent-light, rgba(240, 83, 36, 0.10))', color: '#f05324' }}
                         >
                           {selectedSample.from[0]}
                         </div>
@@ -918,7 +918,7 @@ Body: { "status": "in_dev" }`}
                       disabled={actingId === selectedSample.id}
                       className="px-4 py-2 rounded-lg text-[12px] font-medium flex items-center gap-1.5"
                       style={{
-                        background: 'var(--bg, #FAF8F5)',
+                        background: 'var(--bg, #f2f3f8)',
                         border: '1px solid var(--border, #E5E1DB)',
                         cursor: 'pointer',
                         color: 'var(--text-muted, #9B9690)',
@@ -934,7 +934,7 @@ Body: { "status": "in_dev" }`}
                       onClick={() => { claimItem(selectedSample.id); setSelectedSampleId(null); }}
                       disabled={actingId === selectedSample.id}
                       className="px-4 py-2 rounded-lg text-[12px] font-medium text-white flex items-center gap-1.5"
-                      style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer' }}
+                      style={{ background: '#f05324', border: 'none', cursor: 'pointer' }}
                     >
                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                         <path d="M7 1v5M4.5 3.5L7 6l2.5-2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -955,7 +955,7 @@ Body: { "status": "in_dev" }`}
               disabled={completing}
               className="w-full py-3 mt-6 rounded-xl text-sm font-semibold text-white transition-all"
               style={{
-                background: '#9B7ED8',
+                background: '#f05324',
                 border: 'none',
                 cursor: 'pointer',
                 opacity: completing ? 0.6 : 1,

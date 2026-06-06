@@ -24,9 +24,9 @@ describe('dispatchWebhooks', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('includes x-twocents-signature header', async () => {
+  it('includes x-isotropic-signature header', async () => {
     await dispatchWebhooks(['https://a.com/hook'], { id: '1' }, 'sk_x');
     const call = (fetch as any).mock.calls[0];
-    expect(call[1].headers['x-twocents-signature']).toBeDefined();
+    expect(call[1].headers['x-isotropic-signature']).toBeDefined();
   });
 });

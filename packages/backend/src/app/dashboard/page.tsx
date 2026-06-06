@@ -46,7 +46,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       {(tab === 'feedback' || tab === 'support') && (
         <FeedbackSupportTab tab={tab} projectIds={filteredProjectIds} />
       )}
-      {tab === 'client' && <ClientPortalTab projectIds={filteredProjectIds} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'} />}
+      {tab === 'client' && <ClientPortalTab projectIds={filteredProjectIds} appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app'} />}
       {tab === 'actions' && <ActionItemsTab userId={session.userId} projectIds={filteredProjectIds} />}
       {tab === 'inbox' && <InboxTab userId={session.userId} projectIds={filteredProjectIds} />}
       {tab === 'builds' && <BuildsTab projectIds={filteredProjectIds} source="all" />}
@@ -948,17 +948,17 @@ function DemoInbox() {
       projectName: demoProjectName,
       sentiment: 5,
       category: 'feature_request',
-      responses: { primary: 'Welcome to Two Cents! This is what feedback looks like when it lands in your inbox. Try clicking on me to see the detail view, leave a comment, or move me to a stage.' },
+      responses: { primary: 'Welcome to Isotropic! This is what feedback looks like when it lands in your inbox. Try clicking on me to see the detail view, leave a comment, or move me to a stage.' },
       votes: 12,
       status: null,
       owner: null,
       type: 'feedback',
       cluster: null,
       comments: [
-        { id: 'c1', author: 'Two Cents Bot', body: 'You can leave internal notes here that your team sees, or reply publicly to the person who submitted.', visibleToSubmitter: false, createdAt: ago(30) },
+        { id: 'c1', author: 'Isotropic Bot', body: 'You can leave internal notes here that your team sees, or reply publicly to the person who submitted.', visibleToSubmitter: false, createdAt: ago(30) },
       ],
       tags: ['welcome', 'getting-started'],
-      subscriptions: [{ email: 'hello@twocents.app', name: 'Two Cents' }],
+      subscriptions: [{ email: 'hello@isotropic.app', name: 'Isotropic' }],
       readAt: null,
       aiDifficulty: 'easy',
       aiRisk: 'low',
@@ -981,7 +981,7 @@ function DemoInbox() {
       cluster: null,
       comments: [],
       tags: ['tips', 'ui'],
-      subscriptions: [{ email: 'tips@twocents.app', name: 'Tips Bot' }],
+      subscriptions: [{ email: 'tips@isotropic.app', name: 'Tips Bot' }],
       readAt: null,
       aiDifficulty: 'easy',
       aiRisk: 'low',
@@ -1052,7 +1052,7 @@ function DemoInbox() {
       cluster: null,
       comments: [],
       tags: ['explore', 'features'],
-      subscriptions: [{ email: 'guide@twocents.app', name: 'Guide' }],
+      subscriptions: [{ email: 'guide@isotropic.app', name: 'Guide' }],
       readAt: ago(60),
       aiDifficulty: 'easy',
       aiRisk: 'low',

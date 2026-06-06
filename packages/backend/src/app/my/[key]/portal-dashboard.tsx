@@ -102,7 +102,7 @@ export function PortalDashboard({
         accent={accent}
       >
         {sentimentItems.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#8A8580', textAlign: 'center', padding: 16 }}>
+          <p style={{ fontSize: 13, color: '#73778c', textAlign: 'center', padding: 16 }}>
             No feedback submitted yet.
           </p>
         ) : (
@@ -115,9 +115,9 @@ export function PortalDashboard({
                   alignItems: 'flex-start',
                   gap: 10,
                   padding: '10px 12px',
-                  background: '#FAF8F5',
+                  background: '#f2f3f8',
                   borderRadius: 8,
-                  border: '1px solid #EDE9E4',
+                  border: '1px solid #dcdee5',
                 }}
               >
                 <span style={{ fontSize: 18, flexShrink: 0, lineHeight: 1 }}>
@@ -177,7 +177,7 @@ export function PortalDashboard({
         accent={accent}
       >
         {outstandingTickets.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#8A8580', textAlign: 'center', padding: 16 }}>
+          <p style={{ fontSize: 13, color: '#73778c', textAlign: 'center', padding: 16 }}>
             No outstanding tickets right now.
           </p>
         ) : (
@@ -194,7 +194,7 @@ export function PortalDashboard({
                     padding: '12px 14px',
                     background: '#fff',
                     borderRadius: 10,
-                    border: '1px solid #EDE9E4',
+                    border: '1px solid #dcdee5',
                     borderLeft: `4px solid ${stageColor}`,
                     outline: isTracked ? `2px solid ${accent}` : 'none',
                     outlineOffset: isTracked ? -1 : 0,
@@ -202,14 +202,14 @@ export function PortalDashboard({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: '#2D2A26', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: '#131520', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {ticket.ticketName}
                     </span>
                     <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 99, background: stageColor, color: '#fff', whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {stageLabel}
                     </span>
                   </div>
-                  <p style={{ fontSize: 12, color: '#8A8580', marginBottom: 6, lineHeight: '1.4' }}>
+                  <p style={{ fontSize: 12, color: '#73778c', marginBottom: 6, lineHeight: '1.4' }}>
                     {ticket.preview}{ticket.preview.length >= 80 ? '...' : ''}
                   </p>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -244,7 +244,7 @@ export function PortalDashboard({
         accent={accent}
       >
         {pastTickets.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#8A8580', textAlign: 'center', padding: 16 }}>
+          <p style={{ fontSize: 13, color: '#73778c', textAlign: 'center', padding: 16 }}>
             No completed tickets yet.
           </p>
         ) : (
@@ -256,19 +256,19 @@ export function PortalDashboard({
                   padding: '12px 14px',
                   background: '#fff',
                   borderRadius: 10,
-                  border: '1px solid #EDE9E4',
+                  border: '1px solid #dcdee5',
                   borderLeft: '4px solid #22C55E',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: '#2D2A26', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: '#131520', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {ticket.ticketName}
                   </span>
                   <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 99, background: '#22C55E', color: '#fff', flexShrink: 0 }}>
                     Done
                   </span>
                 </div>
-                <p style={{ fontSize: 12, color: '#8A8580', lineHeight: '1.4' }}>
+                <p style={{ fontSize: 12, color: '#73778c', lineHeight: '1.4' }}>
                   {ticket.preview}{ticket.preview.length >= 80 ? '...' : ''}
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
@@ -308,7 +308,7 @@ function DashboardSection({
       style={{
         background: '#fff',
         borderRadius: 12,
-        border: '1px solid #EDE9E4',
+        border: '1px solid #dcdee5',
         borderTop: `3px solid ${accent}`,
         overflow: 'hidden',
       }}
@@ -323,11 +323,11 @@ function DashboardSection({
       >
         <span style={{ fontSize: 22, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: '#2D2A26' }}>{title}</div>
-          <div style={{ fontSize: 12, color: '#8A8580', marginTop: 2 }}>{summary}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#131520' }}>{title}</div>
+          <div style={{ fontSize: 12, color: '#73778c', marginTop: 2 }}>{summary}</div>
         </div>
       </div>
-      <div style={{ padding: '0 18px 16px', borderTop: '1px solid #EDE9E4' }}>
+      <div style={{ padding: '0 18px 16px', borderTop: '1px solid #dcdee5' }}>
         <div style={{ paddingTop: 12 }}>{children}</div>
       </div>
     </div>
@@ -347,14 +347,14 @@ function StatBox({
     <div
       style={{
         padding: '14px 16px',
-        background: '#FAF8F5',
+        background: '#f2f3f8',
         borderRadius: 10,
-        border: '1px solid #EDE9E4',
+        border: '1px solid #dcdee5',
         textAlign: 'center',
       }}
     >
       <div style={{ fontSize: 22, fontWeight: 700, color }}>{value}</div>
-      <div style={{ fontSize: 11, color: '#8A8580', fontWeight: 500, marginTop: 2 }}>{label}</div>
+      <div style={{ fontSize: 11, color: '#73778c', fontWeight: 500, marginTop: 2 }}>{label}</div>
     </div>
   );
 }

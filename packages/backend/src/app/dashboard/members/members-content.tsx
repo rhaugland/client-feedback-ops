@@ -321,7 +321,7 @@ export function MembersContent({
                       title="Edit projects"
                     >
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                        <path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z" stroke={editingId === member.id ? BRAND_PURPLE : '#6B6560'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z" stroke={editingId === member.id ? BRAND_PURPLE : '#73778c'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </button>
                     <button

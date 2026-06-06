@@ -1,4 +1,4 @@
-import type { TwoCentsConfig } from './config';
+import type { IsotropicConfig } from './config';
 
 interface OnboardingStage {
   id: string;
@@ -35,7 +35,7 @@ function getFirstVisit(key: string): number {
   return Number(ts);
 }
 
-export async function fetchOnboardingState(config: TwoCentsConfig): Promise<OnboardingState | null> {
+export async function fetchOnboardingState(config: IsotropicConfig): Promise<OnboardingState | null> {
   const sessionId = getSessionId(config.key);
   try {
     const res = await fetch(
@@ -50,7 +50,7 @@ export async function fetchOnboardingState(config: TwoCentsConfig): Promise<Onbo
   }
 }
 
-async function submitResponse(config: TwoCentsConfig, sessionId: string, stageId: string, answer: any): Promise<void> {
+async function submitResponse(config: IsotropicConfig, sessionId: string, stageId: string, answer: any): Promise<void> {
   await fetch(`${config.apiUrl}/api/v1/onboarding`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -71,7 +71,7 @@ export function getNextStage(state: OnboardingState, key: string): OnboardingSta
 
 export function renderOnboardingFlow(
   container: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   state: OnboardingState,
   stage: OnboardingStage,
   onComplete: () => void,
@@ -111,7 +111,7 @@ export function renderOnboardingFlow(
 
 function renderMultiChoice(
   container: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   state: OnboardingState,
   stage: OnboardingStage,
   onComplete: () => void,
@@ -171,7 +171,7 @@ function renderMultiChoice(
 
 function renderRating(
   container: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   state: OnboardingState,
   stage: OnboardingStage,
   onComplete: () => void,
@@ -234,7 +234,7 @@ function renderRating(
 
 function renderOpenText(
   container: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   state: OnboardingState,
   stage: OnboardingStage,
   onComplete: () => void,
