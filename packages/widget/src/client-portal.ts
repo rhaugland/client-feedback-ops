@@ -1,4 +1,4 @@
-import type { TwoCentsConfig } from './config';
+import type { IsotropicConfig } from './config';
 
 interface ChangelogItem {
   id: string;
@@ -57,7 +57,7 @@ function friendlyTime(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString();
 }
 
-export async function fetchClientData(config: TwoCentsConfig): Promise<ClientData | null> {
+export async function fetchClientData(config: IsotropicConfig): Promise<ClientData | null> {
   const email = localStorage.getItem(`tc_client_email_${config.key}`) || '';
   const sessionId = localStorage.getItem(`tc_onboard_${config.key}`) || '';
 
@@ -76,7 +76,7 @@ export async function fetchClientData(config: TwoCentsConfig): Promise<ClientDat
 
 export function renderClientPortal(
   container: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   onBack: () => void,
 ): void {
   container.innerHTML = '';
@@ -121,7 +121,7 @@ export function renderClientPortal(
 
 function renderContent(
   container: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   data: ClientData,
   currentEmail: string,
 ): void {
@@ -213,7 +213,7 @@ function renderContent(
   renderTab('updates');
 }
 
-function renderUpdates(container: HTMLElement, changelog: ChangelogItem[], config: TwoCentsConfig): void {
+function renderUpdates(container: HTMLElement, changelog: ChangelogItem[], config: IsotropicConfig): void {
   if (changelog.length === 0) {
     container.innerHTML = '<div style="text-align:center;padding:20px 0;font-size:13px;color:#888;">Nothing new yet — check back soon!</div>';
     return;
@@ -244,7 +244,7 @@ function renderUpdates(container: HTMLElement, changelog: ChangelogItem[], confi
   });
 }
 
-function renderTickets(container: HTMLElement, tickets: Ticket[], config: TwoCentsConfig): void {
+function renderTickets(container: HTMLElement, tickets: Ticket[], config: IsotropicConfig): void {
   if (tickets.length === 0) {
     container.innerHTML = '<div style="text-align:center;padding:20px 0;font-size:13px;color:#888;">No requests yet. Enter your email above to check on anything you\'ve sent us.</div>';
     return;
@@ -313,7 +313,7 @@ function renderTickets(container: HTMLElement, tickets: Ticket[], config: TwoCen
   });
 }
 
-function renderProgress(container: HTMLElement, progress: OnboardingProgress, config: TwoCentsConfig): void {
+function renderProgress(container: HTMLElement, progress: OnboardingProgress, config: IsotropicConfig): void {
   const pct = Math.round((progress.completed / progress.total) * 100);
 
   // Friendly intro

@@ -1,5 +1,5 @@
 {
-  "name": "two-cents",
+  "name": "isotropic-feedback",
   "private": true,
   "scripts": {
     "dev": "turbo dev",

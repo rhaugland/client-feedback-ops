@@ -133,7 +133,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               style={{ fontFamily: 'var(--font-heading)' }}
             >
               <span style={{ color: 'var(--accent)' }}>Two</span>{' '}
-              <span style={{ color: '#6B6560' }}>Cents</span>
+              <span style={{ color: '#73778c' }}>Cents</span>
             </a>
             <span style={{ width: 1, height: 20, background: 'var(--border)' }} />
             <ProjectSelector

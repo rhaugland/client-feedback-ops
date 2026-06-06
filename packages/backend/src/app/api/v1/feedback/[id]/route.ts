@@ -160,7 +160,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.status === 'shipped' && feedback.status !== 'shipped') {
     const feedbackText = (feedback.responses as any)?.primary || '';
     const category = feedback.category || 'update';
-    const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
+    const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app';
     const changelogUrl = `${APP_URL}/changelog/${feedback.project.apiKeyPublic}`;
 
     // Generate AI changelog entry

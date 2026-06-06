@@ -1,8 +1,8 @@
-import type { TwoCentsConfig } from './config';
+import type { IsotropicConfig } from './config';
 
 export function showTicketConfirmation(
   root: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   replyToken: string,
   feedbackText: string,
   onDone: () => void,

@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-const FROM = process.env.RESEND_FROM || 'Two Cents <team@toocents.co>';
+const FROM = process.env.RESEND_FROM || 'Isotropic <team@isotrp.com>';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
 
 const CATEGORY_EMOJI: Record<string, string> = {
@@ -28,29 +28,29 @@ export async function sendPasswordReset(recipientEmail: string, token: string) {
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: 'Reset your Two Cents password',
+    subject: 'Reset your Isotropic password',
     html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
         <div style="margin-bottom: 24px;">
           <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
-            <span style="color: #9B7ED8;">Too</span> <span style="color: #6B6560;">Cents</span>
+            <span style="color: #f05324;">Isotropic</span>
           </span>
         </div>
         <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
           Password reset requested
         </p>
-        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #6B6560;">
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #73778c;">
           Click the button below to set a new password. This link expires in 1 hour.
         </p>
-        <a href="${resetUrl}" style="display: inline-block; padding: 12px 28px; background: #9B7ED8; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
+        <a href="${resetUrl}" style="display: inline-block; padding: 12px 28px; background: #f05324; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
           Reset Password
         </a>
-        <p style="margin: 20px 0 0; font-size: 13px; color: #8A8580; line-height: 1.5;">
+        <p style="margin: 20px 0 0; font-size: 13px; color: #73778c; line-height: 1.5;">
           If you didn't request this, you can safely ignore this email.
         </p>
-        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
-        <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          Two Cents &middot; Closed-loop feedback for teams that ship
+        <hr style="border: none; border-top: 1px solid #dcdee5; margin: 24px 0;" />
+        <p style="margin: 0; font-size: 11px; color: #73778c;">
+          Isotropic &middot; Feedback tools that drive real outcomes
         </p>
       </div>
     `,
@@ -78,19 +78,19 @@ export async function notifySubscribers(
         to: sub.email,
         subject: `New comment on: "${preview}"`,
         html: `
-          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
-            <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">New comment on feedback you're watching:</p>
-            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
+          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
+            <p style="margin: 0 0 4px; font-size: 13px; color: #73778c;">New comment on feedback you're watching:</p>
+            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #f2f3f8; border-radius: 8px; border: 1px solid #dcdee5;">
               "${feedbackText}"
             </p>
             <p style="margin: 0 0 4px;">
               <strong>${commentAuthor}</strong>
-              <span style="color: #8A8580; font-size: 13px;"> commented:</span>
+              <span style="color: #73778c; font-size: 13px;"> commented:</span>
             </p>
             <p style="margin: 0; font-size: 14px;">${commentBody}</p>
-            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
-            <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you subscribed to updates on this feedback. Reply to this thread in your Two Cents dashboard to unsubscribe.
+            <hr style="border: none; border-top: 1px solid #dcdee5; margin: 20px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #73778c;">
+              You're receiving this because you subscribed to updates on this feedback. Reply to this thread in your Isotropic dashboard to unsubscribe.
             </p>
           </div>
         `,
@@ -118,21 +118,21 @@ export async function notifySupportReply(
     to: recipientEmail,
     subject: 'Reply to your support request',
     html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
         <p style="margin: 0 0 4px;">
           <strong>${teamAuthor}</strong>
-          <span style="color: #8A8580; font-size: 13px;"> replied to your support request:</span>
+          <span style="color: #73778c; font-size: 13px;"> replied to your support request:</span>
         </p>
         <p style="margin: 0 0 20px; font-size: 14px;">${replyBody}</p>
-        <a href="${replyUrl}" style="display: inline-block; padding: 10px 20px; background: #2D2A26; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View &amp; Reply</a>
-        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
-        <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">Your original request:</p>
-        <p style="margin: 0; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
+        <a href="${replyUrl}" style="display: inline-block; padding: 10px 20px; background: #131520; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View &amp; Reply</a>
+        <hr style="border: none; border-top: 1px solid #dcdee5; margin: 20px 0;" />
+        <p style="margin: 0 0 4px; font-size: 13px; color: #73778c;">Your original request:</p>
+        <p style="margin: 0; font-size: 14px; padding: 12px; background: #f2f3f8; border-radius: 8px; border: 1px solid #dcdee5;">
           "${originalMessage}"
         </p>
-        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
-        <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because you submitted a support request via Two Cents.
+        <hr style="border: none; border-top: 1px solid #dcdee5; margin: 20px 0;" />
+        <p style="margin: 0; font-size: 11px; color: #73778c;">
+          You're receiving this because you submitted a support request via Isotropic.
         </p>
       </div>
     `,
@@ -160,27 +160,27 @@ export async function notifyShipped(
         to: sub.email,
         subject: `We shipped it! "${preview}"`,
         html: `
-          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
             <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
               Hey ${sub.name} — great news!
             </p>
             <p style="margin: 0 0 12px; font-size: 14px;">
               Something you asked for in <strong>${projectName}</strong> just shipped:
             </p>
-            <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">Your feedback:</p>
-            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4;">
+            <p style="margin: 0 0 4px; font-size: 13px; color: #73778c;">Your feedback:</p>
+            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #f2f3f8; border-radius: 8px; border: 1px solid #dcdee5;">
               "${feedbackText}"
             </p>
-            <p style="margin: 0 0 4px; font-size: 13px; color: #8A8580;">What we did:</p>
+            <p style="margin: 0 0 4px; font-size: 13px; color: #73778c;">What we did:</p>
             <p style="margin: 0 0 20px; font-size: 14px; padding: 12px; background: #E8F5F2; border-radius: 8px; border: 1px solid #C5E8E0;">
               ${changelogText}
             </p>
             <a href="${changelogUrl}" style="display: inline-block; padding: 10px 20px; background: #1A7F6D; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">
               See full changelog
             </a>
-            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
-            <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you submitted feedback via Two Cents.
+            <hr style="border: none; border-top: 1px solid #dcdee5; margin: 20px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #73778c;">
+              You're receiving this because you submitted feedback via Isotropic.
             </p>
           </div>
         `,
@@ -219,7 +219,7 @@ export async function notifyStageChange(
   const toLabel = stageLabels[toStage] || toStage;
   const description = stageDescriptions[toStage] || `Your request moved to ${toLabel}.`;
   const isCompleted = toStage === 'completed';
-  const accentColor = isCompleted ? '#22C55E' : '#9B7ED8';
+  const accentColor = isCompleted ? '#22C55E' : '#f05324';
 
   await Promise.allSettled(
     watchers.map((sub) => {
@@ -235,34 +235,34 @@ export async function notifyStageChange(
           ? `Done! "${preview}"`
           : `Update on your request: "${preview}"`,
         html: `
-          <div style="font-family: 'DM Sans', system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+          <div style="font-family: 'DM Sans', system-ui, sans-serif; max-width: 480px; color: #131520;">
             <div style="margin-bottom: 24px;">
               <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
-                <span style="color: #9B7ED8;">Too</span> <span style="color: #6B6560;">Cents</span>
+                <span style="color: #f05324;">Isotropic</span>
               </span>
             </div>
             <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
               ${isCompleted ? `Hey ${sub.name} — it's done!` : `Hey ${sub.name} — your request is moving!`}
             </p>
-            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EDE9E4; color: #3D3A36;">
+            <p style="margin: 0 0 16px; font-size: 14px; padding: 12px; background: #f2f3f8; border-radius: 8px; border: 1px solid #dcdee5; color: #131520;">
               &ldquo;${feedbackText}&rdquo;
             </p>
             <div style="margin: 0 0 16px; padding: 14px 16px; background: ${accentColor}10; border-radius: 10px; border: 1px solid ${accentColor}25;">
-              <p style="margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #8A8580; text-transform: uppercase; letter-spacing: 0.5px;">
+              <p style="margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #73778c; text-transform: uppercase; letter-spacing: 0.5px;">
                 Status
               </p>
               <p style="margin: 0; font-size: 16px; font-weight: 700; color: ${accentColor};">
                 ${toLabel}
               </p>
             </div>
-            <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #6B6560;">
+            <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #73778c;">
               ${description}
             </p>
             <a href="${trackUrl}" style="display: inline-block; padding: 12px 28px; background: ${accentColor}; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
               ${isCompleted ? 'See Your Ticket' : 'Track Your Request'}
             </a>
-            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
-            <p style="margin: 0; font-size: 11px; color: #8A8580;">
+            <hr style="border: none; border-top: 1px solid #dcdee5; margin: 24px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #73778c;">
               You're receiving this because you asked to be notified about this request in ${projectName}.
             </p>
           </div>
@@ -290,30 +290,30 @@ export async function sendMemberInvite(
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: `You've been added to ${projectName} on Two Cents`,
+    subject: `You've been added to ${projectName} on Isotropic`,
     html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
         <div style="margin-bottom: 24px;">
           <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
-            <span style="color: #9B7ED8;">Too</span> <span style="color: #6B6560;">Cents</span>
+            <span style="color: #f05324;">Isotropic</span>
           </span>
         </div>
         <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
           ${greeting} — you're in!
         </p>
-        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #6B6560;">
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #73778c;">
           <strong>${inviterName}</strong> added you as ${roleLabel} on <strong>${projectName}</strong>.
           You can now view feedback, triage support requests, and collaborate with the team.
         </p>
-        <a href="${APP_URL}?invite=1" style="display: inline-block; padding: 12px 28px; background: #9B7ED8; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
-          Open Two Cents
+        <a href="${APP_URL}?invite=1" style="display: inline-block; padding: 12px 28px; background: #f05324; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
+          Open Isotropic
         </a>
-        <p style="margin: 20px 0 0; font-size: 13px; color: #8A8580; line-height: 1.5;">
+        <p style="margin: 20px 0 0; font-size: 13px; color: #73778c; line-height: 1.5;">
           Don't have an account yet? Click the button above and sign up with this email address (<strong>${recipientEmail}</strong>) to get started.
         </p>
-        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
-        <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because someone invited you to Two Cents.
+        <hr style="border: none; border-top: 1px solid #dcdee5; margin: 24px 0;" />
+        <p style="margin: 0; font-size: 11px; color: #73778c;">
+          You're receiving this because someone invited you to Isotropic.
         </p>
       </div>
     `,
@@ -336,30 +336,30 @@ export async function sendOnboardingInvite(
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: `${inviterName} invited you to ${projectName} on Two Cents`,
+    subject: `${inviterName} invited you to ${projectName} on Isotropic`,
     html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
         <div style="margin-bottom: 24px;">
           <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
-            <span style="color: #9B7ED8;">Too</span> <span style="color: #6B6560;">Cents</span>
+            <span style="color: #f05324;">Isotropic</span>
           </span>
         </div>
         <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
           ${greeting} — you've been invited!
         </p>
-        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #6B6560;">
-          <strong>${inviterName}</strong> just set up <strong>${projectName}</strong> on Two Cents and wants you on the team.
-          Two Cents is a closed-loop feedback platform — your users submit feedback, you triage and ship, and they see every step of the journey.
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #73778c;">
+          <strong>${inviterName}</strong> just set up <strong>${projectName}</strong> on Isotropic and wants you on the team.
+          Isotropic is a closed-loop feedback platform — your users submit feedback, you triage and ship, and they see every step of the journey.
         </p>
-        <a href="${APP_URL}?invite=1" style="display: inline-block; padding: 12px 28px; background: #9B7ED8; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
+        <a href="${APP_URL}?invite=1" style="display: inline-block; padding: 12px 28px; background: #f05324; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
           Join ${projectName}
         </a>
-        <p style="margin: 20px 0 0; font-size: 13px; color: #8A8580; line-height: 1.5;">
+        <p style="margin: 20px 0 0; font-size: 13px; color: #73778c; line-height: 1.5;">
           Sign up with this email address (<strong>${recipientEmail}</strong>) and you'll automatically have access to the workspace.
         </p>
-        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
-        <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because someone invited you to Two Cents.
+        <hr style="border: none; border-top: 1px solid #dcdee5; margin: 24px 0;" />
+        <p style="margin: 0; font-size: 11px; color: #73778c;">
+          You're receiving this because someone invited you to Isotropic.
         </p>
       </div>
     `,
@@ -384,33 +384,33 @@ export async function sendItSetupEmail(
   await resend.emails.send({
     from: FROM,
     to: recipientEmail,
-    subject: `Widget setup request from ${senderName} — Two Cents`,
+    subject: `Widget setup request from ${senderName} — Isotropic`,
     html: `
-      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+      <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
         <div style="margin-bottom: 24px;">
           <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">
-            <span style="color: #9B7ED8;">Too</span> <span style="color: #6B6560;">Cents</span>
+            <span style="color: #f05324;">Isotropic</span>
           </span>
         </div>
         <p style="margin: 0 0 16px; font-size: 16px; font-weight: 600;">
           ${greeting} — quick setup request
         </p>
-        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #6B6560;">
-          <strong>${senderName}</strong> is setting up <strong>${projectName}</strong> on Two Cents and needs a small widget snippet added to the site.
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #73778c;">
+          <strong>${senderName}</strong> is setting up <strong>${projectName}</strong> on Isotropic and needs a small widget snippet added to the site.
           It's a single script tag — takes about 30 seconds.
         </p>
-        <div style="margin: 0 0 20px; padding: 14px; background: #FAF8F5; border: 1px solid #EDE9E4; border-radius: 8px; font-family: monospace; font-size: 12px; word-break: break-all; line-height: 1.6;">
+        <div style="margin: 0 0 20px; padding: 14px; background: #f2f3f8; border: 1px solid #dcdee5; border-radius: 8px; font-family: monospace; font-size: 12px; word-break: break-all; line-height: 1.6;">
           ${widgetSnippet}
         </div>
-        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #6B6560;">
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #73778c;">
           Paste the snippet above before the closing <code>&lt;/body&gt;</code> tag. That's it!
         </p>
-        <a href="${APP_URL}/dashboard/widgets" style="display: inline-block; padding: 12px 28px; background: #9B7ED8; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
+        <a href="${APP_URL}/dashboard/widgets" style="display: inline-block; padding: 12px 28px; background: #f05324; color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600;">
           Full Setup Instructions
         </a>
-        <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 24px 0;" />
-        <p style="margin: 0; font-size: 11px; color: #8A8580;">
-          You're receiving this because ${senderName} sent you setup instructions from Two Cents.
+        <hr style="border: none; border-top: 1px solid #dcdee5; margin: 24px 0;" />
+        <p style="margin: 0; font-size: 11px; color: #73778c;">
+          You're receiving this because ${senderName} sent you setup instructions from Isotropic.
         </p>
       </div>
     `,
@@ -441,16 +441,16 @@ export async function notifyTeamOfUserReply(
         to: email,
         subject,
         html: `
-          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #2D2A26;">
+          <div style="font-family: system-ui, sans-serif; max-width: 480px; color: #131520;">
             <p style="margin: 0 0 4px;">
               <strong>${userAuthor}</strong>
-              <span style="color: #8A8580; font-size: 13px;"> replied on a support request:</span>
+              <span style="color: #73778c; font-size: 13px;"> replied on a support request:</span>
             </p>
             <p style="margin: 0 0 20px; font-size: 14px;">${replyBody}</p>
-            <a href="${dashboardUrl}" style="display: inline-block; padding: 10px 20px; background: #2D2A26; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View in Dashboard</a>
-            <hr style="border: none; border-top: 1px solid #EDE9E4; margin: 20px 0;" />
-            <p style="margin: 0; font-size: 11px; color: #8A8580;">
-              You're receiving this because you're a member of this project on Two Cents.
+            <a href="${dashboardUrl}" style="display: inline-block; padding: 10px 20px; background: #131520; color: #fff; text-decoration: none; border-radius: 6px; font-size: 14px;">View in Dashboard</a>
+            <hr style="border: none; border-top: 1px solid #dcdee5; margin: 20px 0;" />
+            <p style="margin: 0; font-size: 11px; color: #73778c;">
+              You're receiving this because you're a member of this project on Isotropic.
             </p>
           </div>
         `,

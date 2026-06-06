@@ -281,7 +281,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                       <span style={{ color: 'var(--text-muted)' }}>{pct}% ({votes})</span>
                     </div>
                     <div style={{ height: '8px', borderRadius: '4px', background: 'var(--bg-secondary, #f0f0f0)', overflow: 'hidden' }}>
-                      <div style={{ width: `${pct}%`, height: '100%', borderRadius: '4px', background: 'var(--accent, #9B7ED8)', transition: 'width 0.3s ease' }} />
+                      <div style={{ width: `${pct}%`, height: '100%', borderRadius: '4px', background: 'var(--accent, #f05324)', transition: 'width 0.3s ease' }} />
                     </div>
                   </div>
                 );
@@ -341,28 +341,28 @@ export function PollsContent({ projects }: { projects: Project[] }) {
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Link</label>
               <div className="flex gap-2 mt-1">
                 <input readOnly value={pollUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                <button onClick={() => navigator.clipboard.writeText(pollUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                <button onClick={() => navigator.clipboard.writeText(pollUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Email Template</label>
               <div className="flex gap-2 mt-1">
                 <input readOnly value={`Hey! I'd love your input — ${selectedPoll.question} Vote here: ${pollUrl}`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                <button onClick={() => navigator.clipboard.writeText(`Hey! I'd love your input — ${selectedPoll.question} Vote here: ${pollUrl}`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                <button onClick={() => navigator.clipboard.writeText(`Hey! I'd love your input — ${selectedPoll.question} Vote here: ${pollUrl}`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>SMS</label>
               <div className="flex gap-2 mt-1">
                 <input readOnly value={`${selectedPoll.question} — Vote: ${pollUrl}`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                <button onClick={() => navigator.clipboard.writeText(`${selectedPoll.question} — Vote: ${pollUrl}`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                <button onClick={() => navigator.clipboard.writeText(`${selectedPoll.question} — Vote: ${pollUrl}`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
             <div>
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Embed</label>
               <div className="flex gap-2 mt-1">
                 <input readOnly value={`<iframe src="${pollUrl}" width="400" height="300" frameborder="0"></iframe>`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                <button onClick={() => navigator.clipboard.writeText(`<iframe src="${pollUrl}" width="400" height="300" frameborder="0"></iframe>`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                <button onClick={() => navigator.clipboard.writeText(`<iframe src="${pollUrl}" width="400" height="300" frameborder="0"></iframe>`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
               </div>
             </div>
           </div>
@@ -382,7 +382,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
         <button
           onClick={() => setShowCreate(!showCreate)}
           className="text-sm px-4 py-2 rounded-lg font-medium"
-          style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+          style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}
         >
           {showCreate ? 'Cancel' : 'Create Poll'}
         </button>
@@ -451,7 +451,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                 <button
                   onClick={() => setOptions([...options, ''])}
                   className="text-xs mt-2"
-                  style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  style={{ color: 'var(--accent, #f05324)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >
                   + Add option
                 </button>
@@ -542,8 +542,8 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                             type="button"
                             onClick={() => { setPickerDay(day); applyDateTime(day, pickerHour, pickerMinute, pickerAmPm); }}
                             style={{
-                              width: '36px', height: '36px', borderRadius: '50%', border: isToday && !isSelected ? '1px solid var(--accent, #9B7ED8)' : 'none',
-                              background: isSelected ? 'var(--accent, #9B7ED8)' : 'transparent',
+                              width: '36px', height: '36px', borderRadius: '50%', border: isToday && !isSelected ? '1px solid var(--accent, #f05324)' : 'none',
+                              background: isSelected ? 'var(--accent, #f05324)' : 'transparent',
                               color: isSelected ? '#fff' : 'inherit',
                               cursor: 'pointer', fontSize: '13px', fontWeight: isToday ? 600 : 400,
                               display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto',
@@ -577,11 +577,11 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                       </select>
                       <div style={{ display: 'flex', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-color, #e0e0e0)' }}>
                         <button type="button" onClick={() => { setPickerAmPm('AM'); if (pickerDay) applyDateTime(pickerDay, pickerHour, pickerMinute, 'AM'); }}
-                          style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 600, border: 'none', cursor: 'pointer', background: pickerAmPm === 'AM' ? 'var(--accent, #9B7ED8)' : 'var(--bg, #fff)', color: pickerAmPm === 'AM' ? '#fff' : 'inherit' }}>
+                          style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 600, border: 'none', cursor: 'pointer', background: pickerAmPm === 'AM' ? 'var(--accent, #f05324)' : 'var(--bg, #fff)', color: pickerAmPm === 'AM' ? '#fff' : 'inherit' }}>
                           AM
                         </button>
                         <button type="button" onClick={() => { setPickerAmPm('PM'); if (pickerDay) applyDateTime(pickerDay, pickerHour, pickerMinute, 'PM'); }}
-                          style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 600, border: 'none', cursor: 'pointer', background: pickerAmPm === 'PM' ? 'var(--accent, #9B7ED8)' : 'var(--bg, #fff)', color: pickerAmPm === 'PM' ? '#fff' : 'inherit' }}>
+                          style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 600, border: 'none', cursor: 'pointer', background: pickerAmPm === 'PM' ? 'var(--accent, #f05324)' : 'var(--bg, #fff)', color: pickerAmPm === 'PM' ? '#fff' : 'inherit' }}>
                           PM
                         </button>
                       </div>
@@ -591,7 +591,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                       type="button"
                       onClick={() => setShowDatePicker(false)}
                       className="w-full mt-3 text-sm py-2 rounded-lg font-medium"
-                      style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                      style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}
                     >
                       Done
                     </button>
@@ -647,12 +647,12 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                 onDrop={(e) => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files[0]; if (file) handleLogoDrop(file); }}
                 onClick={() => { const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.onchange = (e) => { const file = (e.target as HTMLInputElement).files?.[0]; if (file) handleLogoDrop(file); }; input.click(); }}
                 style={{
-                  border: `2px dashed ${dragging ? 'var(--accent, #9B7ED8)' : 'var(--border-color, #e0e0e0)'}`,
+                  border: `2px dashed ${dragging ? 'var(--accent, #f05324)' : 'var(--border-color, #e0e0e0)'}`,
                   borderRadius: '10px',
                   padding: logoPreview ? '12px' : '24px',
                   textAlign: 'center',
                   cursor: 'pointer',
-                  background: dragging ? 'var(--accent, #9B7ED8)10' : 'var(--bg-secondary, #f9f9f9)',
+                  background: dragging ? 'var(--accent, #f05324)10' : 'var(--bg-secondary, #f9f9f9)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -749,7 +749,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
                   type="button"
                   onClick={() => { setPollAccent('var(--accent)'); setPollBg('#faf9f6'); setPollText('#1a1a1a'); }}
                   className="text-xs mt-2"
-                  style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  style={{ color: 'var(--accent, #f05324)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >
                   Set custom colors manually
                 </button>
@@ -762,7 +762,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
               onClick={createPoll}
               disabled={creating}
               className="text-sm px-4 py-2 rounded-lg font-medium"
-              style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer', opacity: creating ? 0.6 : 1 }}
+              style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer', opacity: creating ? 0.6 : 1 }}
             >
               {creating ? 'Creating...' : 'Create Poll'}
             </button>
@@ -788,7 +788,7 @@ export function PollsContent({ projects }: { projects: Project[] }) {
           <button
             onClick={() => setShowCreate(true)}
             className="text-sm px-4 py-2 rounded-lg font-medium"
-            style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+            style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}
           >
             Create Poll
           </button>

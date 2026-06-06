@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     shape: project.widgetShape || 'pill',
     theme: {
-      accentColor: colors?.accent || '#9B7ED8',
+      accentColor: colors?.accent || '#f05324',
       backgroundColor: colors?.bg || '#ffffff',
       textColor: colors?.text || '#1a1a1a',
     },

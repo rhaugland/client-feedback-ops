@@ -336,7 +336,7 @@ export function CostsContent({
         <button
           onClick={() => setShowAlerts(!showAlerts)}
           className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
-          style={{ background: showAlerts ? 'var(--pill-red-text)' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
+          style={{ background: showAlerts ? 'var(--pill-red-text)' : 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)', cursor: 'pointer', color: showAlerts ? '#fff' : 'var(--foreground)' }}
         >
           <span style={{ fontSize: '10px', transform: showAlerts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
           Alerts ({alerts.length})
@@ -498,7 +498,7 @@ export function CostsContent({
         <button
           onClick={() => setShowReceipts(!showReceipts)}
           className="flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg"
-          style={{ background: showReceipts ? 'var(--tag-text)' : 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', cursor: 'pointer', color: showReceipts ? '#fff' : 'var(--foreground)' }}
+          style={{ background: showReceipts ? 'var(--tag-text)' : 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)', cursor: 'pointer', color: showReceipts ? '#fff' : 'var(--foreground)' }}
         >
           <span style={{ fontSize: '10px', transform: showReceipts ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>&#9654;</span>
           Receipts
@@ -800,18 +800,18 @@ function ReceiptSection({
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'DM Sans', system-ui, sans-serif; color: #2D2A26; padding: 48px; max-width: 640px; margin: 0 auto; }
-  .header { text-align: center; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 2px solid #EDE9E4; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; color: #131520; padding: 48px; max-width: 640px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 2px solid #dcdee5; }
   .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
-  .header p { font-size: 13px; color: #8A8580; }
+  .header p { font-size: 13px; color: #73778c; }
   .meta { display: flex; justify-content: space-between; margin-bottom: 24px; font-size: 13px; }
-  .meta-label { color: #8A8580; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .meta-label { color: #73778c; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-  th { text-align: left; font-size: 11px; font-weight: 600; color: #8A8580; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 2px solid #EDE9E4; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: #73778c; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 2px solid #dcdee5; }
   th:last-child { text-align: right; }
   td { font-size: 13px; padding: 10px 12px; border-bottom: 1px solid #F0EDE8; }
   td:last-child { text-align: right; font-weight: 600; }
-  .totals { border-top: 2px solid #EDE9E4; padding-top: 12px; }
+  .totals { border-top: 2px solid #dcdee5; padding-top: 12px; }
   .total-row { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; }
   .total-row.final { font-size: 16px; font-weight: 700; background: #F3F0FA; border-radius: 8px; padding: 12px; margin-top: 8px; color: #7C3AED; }
   .footer { text-align: center; margin-top: 40px; font-size: 11px; color: #B0ACA7; }
@@ -819,7 +819,7 @@ function ReceiptSection({
 </style></head><body>
 <div class="header">
   <h1>Receipt</h1>
-  <p>Two Cents Cost Report</p>
+  <p>Isotropic Cost Report</p>
 </div>
 <div class="meta">
   <div><div class="meta-label">Client</div><div style="font-weight:600">${projectName}</div></div>
@@ -830,7 +830,7 @@ function ReceiptSection({
   <thead><tr><th>Provider</th><th>Type</th><th>Entries</th><th>Cost</th></tr></thead>
   <tbody>
     ${lineItems.map((li) => `<tr><td>${li.provider}</td><td>${(typeLabels[li.type] || { label: li.type }).label}</td><td>${li.count}</td><td>$${li.cost.toFixed(4)}</td></tr>`).join('')}
-    ${lineItems.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:#8A8580;padding:24px">No entries this period</td></tr>' : ''}
+    ${lineItems.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:#73778c;padding:24px">No entries this period</td></tr>' : ''}
   </tbody>
 </table>
 <div class="totals">
@@ -838,7 +838,7 @@ function ReceiptSection({
   <div class="total-row"><span>Markup (15%)</span><span>$${markup.toFixed(2)}</span></div>
   <div class="total-row final"><span>Total Due</span><span>$${total.toFixed(2)}</span></div>
 </div>
-<div class="footer">Generated by Two Cents</div>
+<div class="footer">Generated by Isotropic</div>
 </body></html>`);
     win.document.close();
     setTimeout(() => win.print(), 300);
@@ -892,7 +892,7 @@ function ReceiptSection({
           <button
             onClick={downloadCSV}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
-            style={{ background: 'var(--card-bg, #FAF8F5)', color: 'var(--foreground)', border: '1px solid var(--border)', cursor: 'pointer' }}
+            style={{ background: 'var(--card-bg, #f2f3f8)', color: 'var(--foreground)', border: '1px solid var(--border)', cursor: 'pointer' }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M6 1v7M3 6l3 3 3-3M2 10h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -907,7 +907,7 @@ function ReceiptSection({
         {/* Receipt header */}
         <div className="text-center mb-4 pb-3" style={{ borderBottom: '2px dashed var(--border)' }}>
           <h3 className="text-lg font-bold" style={{ fontFamily: 'var(--font-heading)' }}>Receipt</h3>
-          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Two Cents Cost Report</p>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Isotropic Cost Report</p>
         </div>
 
         <div className="flex justify-between mb-4">

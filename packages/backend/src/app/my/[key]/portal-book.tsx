@@ -144,10 +144,10 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
         elements.push(
           <div key={key++} style={{
             display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
-            background: '#FAF8F5', borderRadius: 10, marginTop: 8, marginBottom: 8,
-            border: '1px solid #EDE9E4',
+            background: '#f2f3f8', borderRadius: 10, marginTop: 8, marginBottom: 8,
+            border: '1px solid #dcdee5',
           }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#8A8580', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Sentiment</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#73778c', letterSpacing: '0.5px', textTransform: 'uppercase' }}>Sentiment</span>
             <span style={{ fontSize: 18, letterSpacing: 4 }}>{inner}</span>
           </div>,
         );
@@ -165,7 +165,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
       } else if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
         elements.push(
           <div key={key++} style={{
-            fontSize: 11, fontWeight: 700, color: '#8A8580', marginTop: 20, marginBottom: 8,
+            fontSize: 11, fontWeight: 700, color: '#73778c', marginTop: 20, marginBottom: 8,
             letterSpacing: '1px', textTransform: 'uppercase',
           }}>
             {trimmed.replace(/\*\*/g, '')}
@@ -176,7 +176,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
         elements.push(
           <div key={key++} style={{
             display: 'flex', gap: 10, padding: '8px 12px', marginBottom: 4,
-            background: '#fff', borderRadius: 8, border: '1px solid #EDE9E4',
+            background: '#fff', borderRadius: 8, border: '1px solid #dcdee5',
           }}>
             <span style={{ color: accent, fontSize: 16, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>&#x2022;</span>
             <span style={{ fontSize: 14, lineHeight: '1.5', color: '#3D3A36' }}>{bulletText}</span>
@@ -207,14 +207,14 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
 
         .pb-ticket {
           border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;
-          background: #fff; border: 1px solid #EDE9E4; border-left: 4px solid ${accent};
+          background: #fff; border: 1px solid #dcdee5; border-left: 4px solid ${accent};
           flex-shrink: 0;
         }
         .pb-ticket.completed { border-left-color: #B4A0D6; background: #F3F0FA; }
         .pb-ticket-message { font-size: 14px; color: #3D3A36; margin-bottom: 8px; font-style: italic; }
         .pb-ticket-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .pb-ticket-position { font-size: 13px; font-weight: 600; color: ${accent}; }
-        .pb-ticket-stage { font-size: 13px; color: #8A8580; }
+        .pb-ticket-stage { font-size: 13px; color: #73778c; }
         .pb-ticket-changelog { font-size: 13px; color: #B4A0D6; margin-top: 8px; }
 
         .pb-book-area {
@@ -226,11 +226,11 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
         }
         .pb-week-label {
           font-size: 13px; font-weight: 600; text-transform: uppercase;
-          letter-spacing: 1px; color: #8A8580; margin-bottom: 20px;
+          letter-spacing: 1px; color: #73778c; margin-bottom: 20px;
         }
         .pb-content {
           background: #fff; border-radius: 12px; padding: 28px 24px;
-          border: 1px solid #EDE9E4; min-height: 200px;
+          border: 1px solid #dcdee5; min-height: 200px;
           box-shadow: 0 1px 4px rgba(0,0,0,0.04);
         }
 
@@ -239,7 +239,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
           padding: 20px 0; flex-shrink: 0;
         }
         .pb-nav-btn {
-          padding: 8px 16px; border-radius: 8px; border: 1px solid #EDE9E4;
+          padding: 8px 16px; border-radius: 8px; border: 1px solid #dcdee5;
           background: #fff; font-size: 13px; font-weight: 600; color: #3D3A36;
           cursor: pointer; font-family: inherit; transition: all 0.15s;
         }
@@ -247,11 +247,11 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
         .pb-nav-btn:disabled { opacity: 0.3; cursor: default; }
         .pb-nav-indicator { font-size: 12px; color: #B0ACA7; }
 
-        .pb-skeleton { animation: pulse 1.5s ease-in-out infinite; background: #EDE9E4; border-radius: 6px; }
+        .pb-skeleton { animation: pulse 1.5s ease-in-out infinite; background: #dcdee5; border-radius: 6px; }
         @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
         .pb-error { text-align: center; padding: 24px; }
-        .pb-error p { font-size: 14px; color: #8A8580; margin-bottom: 12px; }
+        .pb-error p { font-size: 14px; color: #73778c; margin-bottom: 12px; }
         .pb-retry-btn {
           padding: 8px 20px; border-radius: 8px; border: 1px solid ${accent};
           background: #fff; color: ${accent}; font-size: 13px; font-weight: 600;
@@ -361,7 +361,7 @@ export function PortalBook({ project, accent, apiKey, trackToken, weeks, hideHea
 
         {/* Footer */}
         <div className="pb-footer">
-          Powered by <a href="https://twocentsbackend-production.up.railway.app">Two Cents</a>
+          Powered by <a href="https://isotropicbackend-production.up.railway.app">Isotropic</a>
         </div>
       </div>
     </>

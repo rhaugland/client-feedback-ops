@@ -27,7 +27,7 @@ interface ActivityUser {
 
 const ACTION_META: Record<string, { label: string; color: string; bg: string }> = {
   claimed: { label: 'Claimed', color: '#1A7F6D', bg: '#E6F5F0' },
-  stage_changed: { label: 'Stage Change', color: '#7C3AED', bg: '#F0EBFF' },
+  stage_changed: { label: 'Stage Change', color: '#7C3AED', bg: 'rgba(240, 83, 36, 0.10)' },
   dismissed: { label: 'Dismissed', color: '#C07A6E', bg: '#FAEDEB' },
   assigned: { label: 'Assigned', color: '#2563EB', bg: '#DBEAFE' },
 };
@@ -35,7 +35,7 @@ const ACTION_META: Record<string, { label: string; color: string; bg: string }> 
 const STAGE_META: Record<string, { label: string; color: string; bg: string }> = {
   inbox: { label: 'Inbox', color: '#6B7280', bg: '#F3F4F6' },
   pondering: { label: 'Pondering', color: '#D4956B', bg: '#FDF6F0' },
-  working: { label: 'Working', color: '#9B7ED8', bg: '#F3F0FA' },
+  working: { label: 'Working', color: '#f05324', bg: '#F3F0FA' },
   completed: { label: 'Completed', color: '#6B9E7D', bg: '#F0F5F2' },
 };
 
@@ -135,7 +135,7 @@ export function ActivityContent({
       {/* Filters row */}
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         {/* Action filter pills */}
-        <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
+        <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)' }}>
           <FilterPill active={filterAction === 'all'} onClick={() => setFilterAction('all')} label="All" count={items.length} />
           {Object.entries(ACTION_META).map(([key, meta]) => (
             actionCounts[key] ? (

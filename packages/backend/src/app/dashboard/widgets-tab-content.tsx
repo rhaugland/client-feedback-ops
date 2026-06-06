@@ -109,12 +109,12 @@ export function WidgetsTabContent({
           Install Widgets
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Set up and integrate Two Cents into your projects.
+          Set up and integrate Isotropic into your projects.
         </p>
       </div>
 
       {/* Tab switcher */}
-      <div className="flex gap-1 mb-6 p-1 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', width: 'fit-content' }}>
+      <div className="flex gap-1 mb-6 p-1 rounded-lg" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)', width: 'fit-content' }}>
         <button
           onClick={() => setView('widgets')}
           className="px-4 py-2 rounded-md text-[13px] font-medium transition-all flex items-center gap-2"
@@ -434,14 +434,14 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
           Harness Integration
         </h2>
         <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-          Sync Two Cents with your AI harness to use it as the source of truth for asks, issues, and requests.
+          Sync Isotropic with your AI harness to use it as the source of truth for asks, issues, and requests.
           Pull items assigned to you, push status updates, and add notes — so nothing slips through the cracks
           regardless of where it originated.
         </p>
         <div className="flex items-center gap-2 p-3 rounded-lg" style={{ background: 'var(--tag-bg)' }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="8" cy="8" r="6.5" stroke="#9B7ED8" strokeWidth="1.3" />
-            <path d="M8 5v3.5M8 10.5v.5" stroke="#9B7ED8" strokeWidth="1.3" strokeLinecap="round" />
+            <circle cx="8" cy="8" r="6.5" stroke="#f05324" strokeWidth="1.3" />
+            <path d="M8 5v3.5M8 10.5v.5" stroke="#f05324" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
           <span className="text-[12px] font-medium" style={{ color: 'var(--accent)' }}>
             All API requests require the <code style={{ background: '#E8E0F5', padding: '1px 4px', borderRadius: 4 }}>x-api-key</code> header with your project&apos;s secret key.
@@ -571,7 +571,7 @@ function HarnessContent({ projects, appUrl }: { projects: WidgetProject[]; appUr
       <div className="card p-6">
         <div className="flex items-center gap-2 mb-4">
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{ background: '#DBEAFE', color: '#1E40AF' }}>Write</span>
-          <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>Push updates back to Two Cents</h3>
+          <h3 className="text-sm font-semibold" style={{ fontFamily: 'var(--font-heading)' }}>Push updates back to Isotropic</h3>
         </div>
 
         {/* Add Notes */}
@@ -659,7 +659,7 @@ x-api-key: YOUR_SECRET_KEY
         <div className="flex flex-col gap-3">
           {[
             { step: '1', title: 'Pull your items', desc: 'On a schedule or at session start, GET feedback items filtered by your userId and stage=working.' },
-            { step: '2', title: 'Work in your harness', desc: 'Process items in your local environment. Two Cents stays the source of truth for the ask.' },
+            { step: '2', title: 'Work in your harness', desc: 'Process items in your local environment. Isotropic stays the source of truth for the ask.' },
             { step: '3', title: 'Push notes', desc: 'As you work, POST notes with git refs, clarifications, or pushback. This keeps the conversation in one place.' },
             { step: '4', title: 'Mark complete', desc: 'When done, POST stage=completed or PATCH status=shipped. Subscribers get notified automatically.' },
           ].map((s) => (

@@ -71,7 +71,7 @@ export async function DELETE() {
     data: {
       logoUrl: null,
       brandColors: Prisma.DbNull,
-      widgetColors: { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+      widgetColors: { accent: '#f05324', bg: '#ffffff', text: '#1a1a1a' },
     },
   });
 

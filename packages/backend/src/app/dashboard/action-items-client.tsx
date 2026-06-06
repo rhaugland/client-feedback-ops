@@ -130,7 +130,7 @@ export function ActionItemsClient({ projects }: { projects: ProjectData[] }) {
                 onClick={() => setSelectedPriority(f.key)}
                 className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
                 style={{
-                  background: active ? (pStyle ? pStyle.bg : 'var(--accent)') : 'var(--card-bg, #FAF8F5)',
+                  background: active ? (pStyle ? pStyle.bg : 'var(--accent)') : 'var(--card-bg, #f2f3f8)',
                   color: active ? (pStyle ? pStyle.color : '#fff') : 'var(--text-muted)',
                   border: `1.5px solid ${active ? (pStyle ? pStyle.border : 'var(--accent)') : 'var(--border)'}`,
                   cursor: 'pointer',
@@ -160,7 +160,7 @@ export function ActionItemsClient({ projects }: { projects: ProjectData[] }) {
               <div key={p.projectId}>
                 <div className="flex items-center gap-2 mb-3">
                   <h2 className="text-[14px] font-bold" style={{ fontFamily: 'var(--font-heading)' }}>{p.projectName}</h2>
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                     {p.feedbackCount + p.supportCount} analyzed
                   </span>
                 </div>
@@ -188,7 +188,7 @@ export function ActionItemsClient({ projects }: { projects: ProjectData[] }) {
           </summary>
           <div className="flex flex-col gap-2 mt-2">
             {doneActions.map((a) => (
-              <div key={a.uid} className="flex items-center gap-3 px-4 py-2.5 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', opacity: 0.6 }}>
+              <div key={a.uid} className="flex items-center gap-3 px-4 py-2.5 rounded-lg" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)', opacity: 0.6 }}>
                 <span className="text-[13px]" style={{ color: '#1A7F6D' }}>{'\u2713'}</span>
                 <span className="text-[12px] line-through">{a.title}</span>
                 {projects.length > 1 && <span className="text-[10px] ml-auto" style={{ color: 'var(--text-muted)' }}>{a.projectName}</span>}
@@ -247,7 +247,7 @@ function ActionCard({ action, showProject, onDone, onAIBuild, building }: Action
               Related ({action.items.length})
             </span>
             {action.items.map((item) => (
-              <div key={item.id} className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[11px]" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
+              <div key={item.id} className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[11px]" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)' }}>
                 {item.type === 'feedback' ? (
                   <span className="text-sm leading-none flex-shrink-0">{sentimentEmojis[item.sentiment] || ''}</span>
                 ) : (

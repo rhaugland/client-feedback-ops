@@ -15,7 +15,7 @@ export interface PortalTicket {
 }
 
 const STAGE_COLORS: Record<string, string> = {
-  working: 'var(--accent, #9B7ED8)',
+  working: 'var(--accent, #f05324)',
   pondering: '#D4956B',
   completed: '#B4A0D6',
 };
@@ -102,7 +102,7 @@ export function PortalTickets({
 
   if (initialTickets.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '48px 24px', color: '#8A8580' }}>
+      <div style={{ textAlign: 'center', padding: '48px 24px', color: '#73778c' }}>
         <p style={{ fontSize: 15 }}>No tickets yet.</p>
       </div>
     );
@@ -134,7 +134,7 @@ export function PortalTickets({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <p style={{ fontSize: 12, color: '#8A8580' }}>
+        <p style={{ fontSize: 12, color: '#73778c' }}>
           {total} in queue
         </p>
         <span
@@ -153,7 +153,7 @@ export function PortalTickets({
       </div>
 
       {filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 24px', color: '#8A8580' }}>
+        <div style={{ textAlign: 'center', padding: '32px 24px', color: '#73778c' }}>
           <p style={{ fontSize: 13 }}>
             No tickets you are watching.
           </p>
@@ -212,9 +212,9 @@ function TicketGroup({
           width="10" height="10" viewBox="0 0 10 10" fill="none"
           style={{ transform: open ? 'rotate(90deg)' : '', transition: 'transform 0.15s', flexShrink: 0 }}
         >
-          <path d="M3 1l5 4-5 4" stroke="#8A8580" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M3 1l5 4-5 4" stroke="#73778c" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span style={{ fontSize: 12, fontWeight: 700, color: '#8A8580', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: '#73778c', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           {icon} {label}
         </span>
         <span style={{ fontSize: 11, color: '#B0ACA7', fontWeight: 500 }}>
@@ -295,7 +295,7 @@ function TicketCard({
         background: '#fff',
         borderRadius: 12,
         padding: '14px 16px',
-        border: '1px solid #EDE9E4',
+        border: '1px solid #dcdee5',
         borderLeft: `4px solid ${stageColor}`,
         outline: isMine ? `2px solid ${accent}` : 'none',
         outlineOffset: isMine ? -1 : 0,
@@ -303,11 +303,11 @@ function TicketCard({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-        <span style={{ fontSize: 14, fontWeight: 600, color: '#2D2A26', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 14, fontWeight: 600, color: '#131520', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {ticket.ticketName}
         </span>
       </div>
-      <p style={{ fontSize: 12, color: '#8A8580', marginBottom: 6, lineHeight: '1.4' }}>
+      <p style={{ fontSize: 12, color: '#73778c', marginBottom: 6, lineHeight: '1.4' }}>
         {ticket.preview}{ticket.preview.length >= 80 ? '...' : ''}
       </p>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -322,7 +322,7 @@ function TicketCard({
               display: 'flex', alignItems: 'center', gap: 4,
               fontSize: 11, fontWeight: 500,
               padding: '3px 8px', borderRadius: 99,
-              border: `1px solid ${isWatching ? accent : '#EDE9E4'}`,
+              border: `1px solid ${isWatching ? accent : '#dcdee5'}`,
               background: isWatching ? `${accent}12` : 'transparent',
               color: isWatching ? accent : '#B0ACA7',
               cursor: 'pointer', fontFamily: 'inherit',
@@ -354,8 +354,8 @@ function TicketCard({
       {showEmailInput && (
         <div style={{
           display: 'flex', gap: 6, marginTop: 10,
-          padding: '8px 10px', background: '#FAF8F5', borderRadius: 8,
-          border: '1px solid #EDE9E4',
+          padding: '8px 10px', background: '#f2f3f8', borderRadius: 8,
+          border: '1px solid #dcdee5',
         }}>
           <input
             ref={inputRef}
@@ -366,9 +366,9 @@ function TicketCard({
             placeholder="your@email.com"
             style={{
               flex: 1, fontSize: 12, padding: '6px 8px',
-              border: '1px solid #EDE9E4', borderRadius: 6,
+              border: '1px solid #dcdee5', borderRadius: 6,
               background: '#fff', outline: 'none', fontFamily: 'inherit',
-              color: '#2D2A26',
+              color: '#131520',
             }}
           />
           <button
@@ -387,8 +387,8 @@ function TicketCard({
             onClick={() => setShowEmailInput(false)}
             style={{
               fontSize: 11, padding: '6px 8px',
-              border: '1px solid #EDE9E4', borderRadius: 6,
-              background: '#fff', color: '#8A8580',
+              border: '1px solid #dcdee5', borderRadius: 6,
+              background: '#fff', color: '#73778c',
               cursor: 'pointer', fontFamily: 'inherit',
             }}
           >
