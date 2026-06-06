@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderTrigger } from '../src/trigger';
-import type { TwoCentsConfig } from '../src/config';
+import type { IsotropicConfig } from '../src/config';
 
 const baseConfig = {
   mode: 'float', position: 'bottom-right', delay: 0,
   theme: { accentColor: '#4F46E5' },
-} as unknown as TwoCentsConfig;
+} as unknown as IsotropicConfig;
 
 describe('renderTrigger', () => {
   let root: HTMLElement;

@@ -1,4 +1,4 @@
-const HOST_ID = 'twocents-widget-host';
+const HOST_ID = 'isotropic-widget-host';
 let hostEl: HTMLElement | null = null;
 let shadow: ShadowRoot | null = null;
 

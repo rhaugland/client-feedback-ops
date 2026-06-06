@@ -42,7 +42,7 @@ function ProviderCard({
   }
 
   async function handleDisconnect() {
-    if (!confirm(`Disconnect ${name}? Your synced emails will remain in Two Cents but no new emails will sync.`)) return;
+    if (!confirm(`Disconnect ${name}? Your synced emails will remain in Isotropic but no new emails will sync.`)) return;
     await fetch(disconnectUrl, { method: 'POST' });
     window.location.reload();
   }

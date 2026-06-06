@@ -1,5 +1,5 @@
 {
-  "name": "@twocents/feedback",
+  "name": "@isotropic/feedback",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/widget.umd.cjs",

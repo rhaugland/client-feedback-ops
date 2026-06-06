@@ -20,7 +20,7 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div style={{ background: '#FAF8F5', minHeight: '100vh' }}>
+    <div style={{ background: '#f2f3f8', minHeight: '100vh' }}>
       {mode === 'landing' && <Hero onLogin={() => setMode('login')} onSignup={() => setMode('signup')} />}
       {mode === 'login' && <AuthForm mode="login" onSwitch={() => setMode('signup')} onBack={() => setMode('landing')} onForgot={() => setMode('forgot')} />}
       {mode === 'signup' && <AuthForm mode="signup" onSwitch={() => setMode('login')} onBack={() => setMode('landing')} onForgot={() => setMode('forgot')} />}
@@ -31,21 +31,18 @@ export function LandingPage() {
 }
 
 function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void }) {
-  const accent = '#9B7ED8';
-  const muted = '#8A8580';
-  const dark = '#6B6560';
+  const accent = '#f05324';
+  const muted = '#73778c';
+  const dark = '#131520';
   const cardBg = '#fff';
-  const cardBorder = '#EDE9E4';
+  const cardBorder = '#dcdee5';
   const sectionGap = 100;
 
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', padding: '0 24px' }}>
       {/* Nav */}
       <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 0' }}>
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
-          <span style={{ color: accent }}>Two</span>{' '}
-          <span style={{ color: dark }}>Cents</span>
-        </span>
+        <img src="/logo-isotropic.png" alt="Isotropic" style={{ height: 32 }} />
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={onLogin} style={{ background: 'none', border: `1px solid ${cardBorder}`, borderRadius: 8, padding: '8px 20px', fontSize: 14, fontWeight: 500, color: dark, cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Log in</button>
           <button onClick={onSignup} style={{ background: accent, border: 'none', borderRadius: 8, padding: '8px 20px', fontSize: 14, fontWeight: 500, color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Get started</button>
@@ -55,14 +52,14 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: '80px 0 60px' }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
-          The post-launch platform
+          The feedback platform
         </p>
         <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: 'clamp(36px, 5vw, 54px)', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em', marginBottom: 20 }}>
           <span style={{ color: dark }}>Your clients see </span>
           <span style={{ color: accent }}>what you see.</span>
         </h1>
         <p style={{ fontSize: 18, color: muted, maxWidth: 600, margin: '0 auto 16px', lineHeight: 1.7 }}>
-          Two Cents is one shared view of everything happening after launch &mdash;
+          Isotropic gives you one shared view of everything happening after launch &mdash;
           feedback, bugs, costs, site health, and what&rsquo;s being worked on.
           You manage it. Your clients watch it happen.
         </p>
@@ -71,7 +68,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         </p>
         <button
           onClick={onSignup}
-          style={{ background: accent, border: 'none', borderRadius: 10, padding: '14px 32px', fontSize: 16, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-body)', boxShadow: '0 4px 16px rgba(155, 126, 216, 0.3)', transition: 'transform 0.15s' }}
+          style={{ background: accent, border: 'none', borderRadius: 10, padding: '14px 32px', fontSize: 16, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-body)', boxShadow: '0 4px 16px rgba(240, 83, 36, 0.3)', transition: 'transform 0.15s' }}
           onMouseOver={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
           onMouseOut={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
         >
@@ -111,7 +108,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         </h2>
         <p style={{ fontSize: 16, color: muted, maxWidth: 560, margin: '0 auto 48px', lineHeight: 1.8, textAlign: 'center' }}>
           Most tools handle one piece &mdash; collect feedback, or track bugs, or manage projects.
-          Two Cents connects the entire cycle so both sides always know what&rsquo;s happening.
+          Isotropic connects the entire cycle so both sides always know what&rsquo;s happening.
         </p>
 
         {/* Loop visualization */}
@@ -242,7 +239,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
       <div style={{ padding: `${sectionGap}px 0`, borderTop: `1px solid ${cardBorder}` }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: accent, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, textAlign: 'center' }}>Is this for me?</p>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 28, fontWeight: 700, color: dark, textAlign: 'center', marginBottom: 16, letterSpacing: '-0.02em' }}>
-          Two Cents is for people who build things for other people.
+          Isotropic is for people who build things for other people.
         </h2>
         <p style={{ fontSize: 15, color: muted, maxWidth: 540, margin: '0 auto 40px', lineHeight: 1.7, textAlign: 'center' }}>
           If you launch products and then manage them for clients &mdash;
@@ -281,7 +278,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
         </p>
         <button
           onClick={onSignup}
-          style={{ background: accent, border: 'none', borderRadius: 10, padding: '14px 36px', fontSize: 16, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-body)', boxShadow: '0 4px 16px rgba(155, 126, 216, 0.3)', transition: 'transform 0.15s' }}
+          style={{ background: accent, border: 'none', borderRadius: 10, padding: '14px 36px', fontSize: 16, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-body)', boxShadow: '0 4px 16px rgba(240, 83, 36, 0.3)', transition: 'transform 0.15s' }}
           onMouseOver={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
           onMouseOut={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
         >
@@ -292,7 +289,7 @@ function Hero({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void
 
       {/* Footer */}
       <div style={{ borderTop: `1px solid ${cardBorder}`, padding: '24px 0', textAlign: 'center' }}>
-        <span style={{ fontSize: 12, color: '#B8B3AE' }}>Two Cents &mdash; Everything after &ldquo;it&rsquo;s live&rdquo;</span>
+        <span style={{ fontSize: 12, color: '#B8B3AE' }}>Isotropic &mdash; Real outcomes, not just outputs</span>
       </div>
     </div>
   );
@@ -336,43 +333,40 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
       <div style={{ width: '100%', maxWidth: 380 }}>
         <button
           onClick={onBack}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#8A8580', fontSize: 13, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-body)' }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#73778c', fontSize: 13, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-body)' }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Back
         </button>
 
         <div style={{ marginBottom: 32 }}>
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700 }}>
-            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
-            <span style={{ color: '#6B6560' }}>Cents</span>
-          </span>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#6B6560', marginTop: 8 }}>
+          <img src="/logo-isotropic.png" alt="Isotropic" style={{ height: 28 }} />
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#131520', marginTop: 8 }}>
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h2>
-          <p style={{ fontSize: 14, color: '#8A8580', marginTop: 4 }}>
-            {mode === 'login' ? 'Log in to your Two Cents dashboard.' : 'Set up your post-launch dashboard in minutes.'}
+          <p style={{ fontSize: 14, color: '#73778c', marginTop: 4 }}>
+            {mode === 'login' ? 'Log in to your Isotropic dashboard.' : 'Set up your post-launch dashboard in minutes.'}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {mode === 'signup' && (
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#6B6560', marginBottom: 6 }}>Name</label>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#131520', marginBottom: 6 }}>Name</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
                 style={{
-                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #EDE9E4',
+                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #dcdee5',
                   borderRadius: 8, background: '#fff', outline: 'none', fontFamily: 'var(--font-body)',
                 }}
               />
             </div>
           )}
           <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#6B6560', marginBottom: 6 }}>Email</label>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#131520', marginBottom: 6 }}>Email</label>
             <input
               type="email"
               value={email}
@@ -380,13 +374,13 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
               placeholder="you@company.com"
               required
               style={{
-                width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #EDE9E4',
+                width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #dcdee5',
                 borderRadius: 8, background: '#fff', outline: 'none', fontFamily: 'var(--font-body)',
               }}
             />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#6B6560', marginBottom: 6 }}>Password</label>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#131520', marginBottom: 6 }}>Password</label>
             <input
               type="password"
               value={password}
@@ -394,7 +388,7 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
               placeholder={mode === 'signup' ? 'At least 6 characters' : 'Password'}
               required
               style={{
-                width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #EDE9E4',
+                width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #dcdee5',
                 borderRadius: 8, background: '#fff', outline: 'none', fontFamily: 'var(--font-body)',
               }}
             />
@@ -402,7 +396,7 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
               <button
                 type="button"
                 onClick={onForgot}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9B7ED8', fontSize: 12, fontWeight: 500, marginTop: 6, fontFamily: 'var(--font-body)', padding: 0 }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#f05324', fontSize: 12, fontWeight: 500, marginTop: 6, fontFamily: 'var(--font-body)', padding: 0 }}
               >
                 Forgot password?
               </button>
@@ -419,7 +413,7 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
             type="submit"
             disabled={loading}
             style={{
-              background: '#9B7ED8',
+              background: '#f05324',
               border: 'none',
               borderRadius: 8,
               padding: '12px 20px',
@@ -436,11 +430,11 @@ function AuthForm({ mode, onSwitch, onBack, onForgot }: { mode: 'login' | 'signu
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', fontSize: 13, color: '#8A8580', marginTop: 20 }}>
+        <p style={{ textAlign: 'center', fontSize: 13, color: '#73778c', marginTop: 20 }}>
           {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
           <button
             onClick={onSwitch}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9B7ED8', fontWeight: 600, fontSize: 13, fontFamily: 'var(--font-body)' }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#f05324', fontWeight: 600, fontSize: 13, fontFamily: 'var(--font-body)' }}
           >
             {mode === 'login' ? 'Sign up' : 'Log in'}
           </button>
@@ -475,21 +469,18 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
       <div style={{ width: '100%', maxWidth: 380 }}>
         <button
           onClick={onBack}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#8A8580', fontSize: 13, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-body)' }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#73778c', fontSize: 13, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-body)' }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L5 7l4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Back to login
         </button>
 
         <div style={{ marginBottom: 32 }}>
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700 }}>
-            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
-            <span style={{ color: '#6B6560' }}>Cents</span>
-          </span>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#6B6560', marginTop: 8 }}>
+          <img src="/logo-isotropic.png" alt="Isotropic" style={{ height: 28 }} />
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#131520', marginTop: 8 }}>
             Reset your password
           </h2>
-          <p style={{ fontSize: 14, color: '#8A8580', marginTop: 4 }}>
+          <p style={{ fontSize: 14, color: '#73778c', marginTop: 4 }}>
             {sent ? "Check your email for a reset link." : "Enter your email and we'll send you a reset link."}
           </p>
         </div>
@@ -497,7 +488,7 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
         {!sent ? (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#6B6560', marginBottom: 6 }}>Email</label>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#131520', marginBottom: 6 }}>Email</label>
               <input
                 type="email"
                 value={email}
@@ -505,7 +496,7 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
                 placeholder="you@company.com"
                 required
                 style={{
-                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #EDE9E4',
+                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #dcdee5',
                   borderRadius: 8, background: '#fff', outline: 'none', fontFamily: 'var(--font-body)',
                 }}
               />
@@ -514,7 +505,7 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
               type="submit"
               disabled={loading}
               style={{
-                background: '#9B7ED8', border: 'none', borderRadius: 8, padding: '12px 20px',
+                background: '#f05324', border: 'none', borderRadius: 8, padding: '12px 20px',
                 fontSize: 15, fontWeight: 600, color: '#fff', cursor: loading ? 'wait' : 'pointer',
                 fontFamily: 'var(--font-body)', opacity: loading ? 0.6 : 1, marginTop: 4,
               }}
@@ -523,7 +514,7 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
             </button>
           </form>
         ) : (
-          <div style={{ background: '#F0EBFF', padding: '16px 20px', borderRadius: 10, fontSize: 14, color: '#6B6560', lineHeight: 1.6 }}>
+          <div style={{ background: 'rgba(240, 83, 36, 0.08)', padding: '16px 20px', borderRadius: 10, fontSize: 14, color: '#131520', lineHeight: 1.6 }}>
             If an account exists with that email, you'll receive a reset link shortly.
           </div>
         )}
@@ -571,24 +562,21 @@ function ResetPasswordForm({ token, onBack }: { token: string; onBack: () => voi
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 380 }}>
         <div style={{ marginBottom: 32 }}>
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 700 }}>
-            <span style={{ color: '#9B7ED8' }}>Two</span>{' '}
-            <span style={{ color: '#6B6560' }}>Cents</span>
-          </span>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#6B6560', marginTop: 8 }}>
+          <img src="/logo-isotropic.png" alt="Isotropic" style={{ height: 28 }} />
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: '#131520', marginTop: 8 }}>
             {done ? 'Password updated' : 'Set a new password'}
           </h2>
         </div>
 
         {done ? (
           <div>
-            <div style={{ background: '#F0EBFF', padding: '16px 20px', borderRadius: 10, fontSize: 14, color: '#6B6560', lineHeight: 1.6, marginBottom: 20 }}>
+            <div style={{ background: 'rgba(240, 83, 36, 0.08)', padding: '16px 20px', borderRadius: 10, fontSize: 14, color: '#131520', lineHeight: 1.6, marginBottom: 20 }}>
               Your password has been reset. You can now log in.
             </div>
             <button
               onClick={onBack}
               style={{
-                background: '#9B7ED8', border: 'none', borderRadius: 8, padding: '12px 20px',
+                background: '#f05324', border: 'none', borderRadius: 8, padding: '12px 20px',
                 fontSize: 15, fontWeight: 600, color: '#fff', cursor: 'pointer',
                 fontFamily: 'var(--font-body)', width: '100%',
               }}
@@ -599,7 +587,7 @@ function ResetPasswordForm({ token, onBack }: { token: string; onBack: () => voi
         ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#6B6560', marginBottom: 6 }}>New password</label>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#131520', marginBottom: 6 }}>New password</label>
               <input
                 type="password"
                 value={password}
@@ -607,13 +595,13 @@ function ResetPasswordForm({ token, onBack }: { token: string; onBack: () => voi
                 placeholder="At least 6 characters"
                 required
                 style={{
-                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #EDE9E4',
+                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #dcdee5',
                   borderRadius: 8, background: '#fff', outline: 'none', fontFamily: 'var(--font-body)',
                 }}
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#6B6560', marginBottom: 6 }}>Confirm password</label>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#131520', marginBottom: 6 }}>Confirm password</label>
               <input
                 type="password"
                 value={confirmPassword}
@@ -621,7 +609,7 @@ function ResetPasswordForm({ token, onBack }: { token: string; onBack: () => voi
                 placeholder="Re-enter your password"
                 required
                 style={{
-                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #EDE9E4',
+                  width: '100%', padding: '10px 14px', fontSize: 14, border: '1px solid #dcdee5',
                   borderRadius: 8, background: '#fff', outline: 'none', fontFamily: 'var(--font-body)',
                 }}
               />
@@ -637,7 +625,7 @@ function ResetPasswordForm({ token, onBack }: { token: string; onBack: () => voi
               type="submit"
               disabled={loading}
               style={{
-                background: '#9B7ED8', border: 'none', borderRadius: 8, padding: '12px 20px',
+                background: '#f05324', border: 'none', borderRadius: 8, padding: '12px 20px',
                 fontSize: 15, fontWeight: 600, color: '#fff', cursor: loading ? 'wait' : 'pointer',
                 fontFamily: 'var(--font-body)', opacity: loading ? 0.6 : 1, marginTop: 4,
               }}

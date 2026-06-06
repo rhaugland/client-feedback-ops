@@ -15,7 +15,7 @@ export interface WidgetModes {
   client?: boolean;
 }
 
-export interface TwoCentsConfig {
+export interface IsotropicConfig {
   key: string;
   mode: 'float' | 'tab' | 'manual';
   position: 'bottom-right' | 'bottom-left';
@@ -31,10 +31,10 @@ export interface TwoCentsConfig {
   feedbackQuestion?: string;
 }
 
-export type TwoCentsUserConfig = {
+export type IsotropicUserConfig = {
   key: string;
-  mode?: TwoCentsConfig['mode'];
-  position?: TwoCentsConfig['position'];
+  mode?: IsotropicConfig['mode'];
+  position?: IsotropicConfig['position'];
   delay?: number;
   screenshot?: boolean;
   respectDNT?: boolean;
@@ -47,7 +47,7 @@ export type TwoCentsUserConfig = {
   feedbackQuestion?: string;
 };
 
-const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
+const DEFAULTS: Omit<IsotropicConfig, 'key'> = {
   mode: 'float',
   position: 'bottom-right',
   delay: 3000,
@@ -57,7 +57,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   modes: { feedback: true, support: false },
   apiUrl: 'https://twocentsbackend-production.up.railway.app',
   theme: {
-    accentColor: '#9B7ED8',
+    accentColor: '#f05324',
     textColor: '#1a1a1a',
     backgroundColor: '#ffffff',
     fontFamily: 'system-ui, sans-serif',
@@ -65,7 +65,7 @@ const DEFAULTS: Omit<TwoCentsConfig, 'key'> = {
   },
 };
 
-export function resolveConfig(input: TwoCentsUserConfig): TwoCentsConfig {
+export function resolveConfig(input: IsotropicUserConfig): IsotropicConfig {
   if (!input.key) throw new Error('key is required');
   return {
     ...DEFAULTS,

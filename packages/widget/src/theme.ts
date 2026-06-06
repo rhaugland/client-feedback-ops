@@ -1,7 +1,7 @@
 import type { ThemeConfig } from './config';
 
 const ACCENT_VARS = ['--primary', '--accent', '--brand', '--theme-color', '--color-primary'];
-const DEFAULT_ACCENT = '#9B7ED8';
+const DEFAULT_ACCENT = '#f05324';
 
 export function detectHostTheme(): ThemeConfig {
   const bodyStyles = window.getComputedStyle(document.body);

@@ -625,7 +625,7 @@ export function InboxContent({
             width: 22,
             height: 22,
             background: '#e8e5e1',
-            color: '#6B6560',
+            color: '#73778c',
             fontFamily: 'var(--font-heading)',
             lineHeight: 1,
           }}
@@ -667,7 +667,7 @@ export function InboxContent({
               maxLength={100}
               className="text-sm px-3 py-1.5 rounded-lg"
               style={{
-                border: '1.5px solid var(--accent, #9B7ED8)',
+                border: '1.5px solid var(--accent, #f05324)',
                 outline: 'none',
                 background: 'var(--bg, #fff)',
                 width: 200,
@@ -678,7 +678,7 @@ export function InboxContent({
               disabled={!newProjectName.trim() || creatingProject}
               className="text-xs font-semibold px-3 py-1.5 rounded-lg"
               style={{
-                background: 'var(--accent, #9B7ED8)',
+                background: 'var(--accent, #f05324)',
                 color: '#fff',
                 border: 'none',
                 cursor: newProjectName.trim() ? 'pointer' : 'default',
@@ -1709,8 +1709,8 @@ export function InboxContent({
                   {/* Assign to member */}
                   <div className="flex items-center gap-2 mt-3" style={{ borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
-                      <circle cx="8" cy="5" r="3" stroke="#6B6560" strokeWidth="1.3" />
-                      <path d="M2.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5" stroke="#6B6560" strokeWidth="1.3" strokeLinecap="round" />
+                      <circle cx="8" cy="5" r="3" stroke="#73778c" strokeWidth="1.3" />
+                      <path d="M2.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5" stroke="#73778c" strokeWidth="1.3" strokeLinecap="round" />
                     </svg>
                     <span className="text-xs font-medium" style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Assign to</span>
                     <select

@@ -18,7 +18,7 @@ export async function dispatchWebhooks(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-twocents-signature': signature,
+          'x-isotropic-signature': signature,
         },
         body,
       }),

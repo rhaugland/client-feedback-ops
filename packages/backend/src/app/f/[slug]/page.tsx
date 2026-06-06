@@ -71,7 +71,7 @@ export default function PublicFormPage() {
     setSubmitting(false);
   };
 
-  const accent = form?.formColors?.accent || form?.brandColors?.primary || '#9B7ED8';
+  const accent = form?.formColors?.accent || form?.brandColors?.primary || '#f05324';
   const bgColor = form?.formColors?.bg || '#faf9f6';
   const textColor = form?.formColors?.text || '#1a1a1a';
 
@@ -110,7 +110,7 @@ export default function PublicFormPage() {
           <p style={{ fontSize: '14px', color: '#888' }}>Your response has been submitted.</p>
         </div>
         <div style={{ textAlign: 'center', marginTop: '32px', fontSize: '11px', color: '#ccc' }}>
-          Powered by Two Cents
+          Powered by Isotropic
         </div>
       </div>
     );
@@ -249,7 +249,7 @@ export default function PublicFormPage() {
         )}
 
         <div style={{ textAlign: 'center', marginTop: '32px', fontSize: '11px', color: '#ccc' }}>
-          Powered by Two Cents
+          Powered by Isotropic
         </div>
       </div>
     </div>

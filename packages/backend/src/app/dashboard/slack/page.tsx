@@ -28,7 +28,7 @@ export default async function SlackPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
           <span style={{ color: 'var(--accent)' }}>Slack</span>{' '}
-          <span style={{ color: '#6B6560' }}>Integration</span>
+          <span style={{ color: '#73778c' }}>Integration</span>
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
           Get notified in Slack when new feedback arrives or your team replies to support threads.

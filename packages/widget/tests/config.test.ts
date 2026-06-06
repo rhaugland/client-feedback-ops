@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveConfig, type TwoCentsConfig } from '../src/config';
+import { resolveConfig, type IsotropicConfig } from '../src/config';
 
 describe('resolveConfig', () => {
   it('requires a key', () => {

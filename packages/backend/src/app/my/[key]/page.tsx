@@ -29,7 +29,7 @@ export default async function MyPortalPage({
   if (!project) notFound();
 
   const brandColors = (project.brandColors as { primary?: string } | null) || {};
-  const accent = brandColors.primary || '#9B7ED8';
+  const accent = brandColors.primary || '#f05324';
 
   // Fetch all data in parallel
   const [allFeedback, stagedTickets, buildsCount] = await Promise.all([
@@ -164,7 +164,7 @@ export default async function MyPortalPage({
   };
 
   const internalKey = process.env.TC_INTERNAL_KEY;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app';
 
   return (
     <html lang="en">
@@ -180,8 +180,8 @@ export default async function MyPortalPage({
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body {
             font-family: 'DM Sans', system-ui, sans-serif;
-            background: #FAF8F5;
-            color: #2D2A26;
+            background: #f2f3f8;
+            color: #131520;
             min-height: 100vh;
           }
           .portal-container {

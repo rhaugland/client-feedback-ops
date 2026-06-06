@@ -63,19 +63,19 @@ export function PortalTabs({
       <style>{`
         .pt-tab-bar {
           display: flex; gap: 0; margin-bottom: 24px;
-          border-bottom: 2px solid #EDE9E4;
+          border-bottom: 2px solid #dcdee5;
         }
         .pt-tab-btn {
           flex: 1; padding: 12px 8px; font-size: 14px; font-weight: 600;
           background: none; border: none; cursor: pointer;
           font-family: 'DM Sans', system-ui, sans-serif;
-          color: #8A8580;
+          color: #73778c;
           border-bottom: 2px solid transparent;
           margin-bottom: -2px;
           transition: color 0.15s, border-color 0.15s;
           text-align: center;
         }
-        .pt-tab-btn:hover { color: #2D2A26; }
+        .pt-tab-btn:hover { color: #131520; }
         .pt-tab-btn.active {
           color: ${accent};
           border-bottom-color: ${accent};

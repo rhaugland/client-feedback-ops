@@ -1,4 +1,4 @@
-import type { TwoCentsConfig } from './config';
+import type { IsotropicConfig } from './config';
 import { renderSentimentPicker } from './sentiment';
 
 export interface FeedbackData {
@@ -11,7 +11,7 @@ export interface FeedbackData {
 
 export function renderPanel(
   root: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   onSubmit: (data: FeedbackData) => void,
 ): { open: () => void; close: () => void } {
   const panel = document.createElement('div');
@@ -40,7 +40,7 @@ export function renderPanel(
     // Heading
     const heading = document.createElement('div');
     heading.className = 'tc-heading';
-    heading.textContent = 'Give your Two Cents';
+    heading.textContent = 'Share Your Feedback';
     panel.appendChild(heading);
 
     // Emoji sentiment picker

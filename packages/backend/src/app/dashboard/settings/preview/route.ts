@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   // Read customization from query params (set by iframe src)
   const params = req.nextUrl.searchParams;
   const shape = params.get('shape') || (project as any).widgetShape || 'pill';
-  const accent = params.get('accent') || ((project as any).widgetColors as any)?.accent || '#9B7ED8';
+  const accent = params.get('accent') || ((project as any).widgetColors as any)?.accent || '#f05324';
   const bg = params.get('bg') || ((project as any).widgetColors as any)?.bg || '#ffffff';
   const text = params.get('text') || ((project as any).widgetColors as any)?.text || '#1a1a1a';
 
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     body {
       font-family: 'DM Sans', system-ui, sans-serif;
       background: #f8f8f6;
-      color: #2D2A26;
+      color: #131520;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -129,7 +129,7 @@ export async function GET(req: NextRequest) {
   <p class="hint">Click the button in the bottom-right to open the feedback widget</p>
   <script src="${origin}/v1/widget.js"></script>
   <script>
-    TwoCents.init({
+    Isotropic.init({
       key: "${project.apiKeyPublic}",
       apiUrl: "${origin}",
       theme: {

@@ -74,7 +74,7 @@ export function SlackSetup({ projects }: { projects: SlackProject[] }) {
           </li>
           <li className="flex gap-2.5">
             <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>2</span>
-            <span>Choose the channel where you want Two Cents notifications</span>
+            <span>Choose the channel where you want Isotropic notifications</span>
           </li>
           <li className="flex gap-2.5">
             <span className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0" style={{ background: 'var(--tag-bg)', color: 'var(--tag-text)' }}>3</span>

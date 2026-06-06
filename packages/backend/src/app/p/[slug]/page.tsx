@@ -103,7 +103,7 @@ export default function PublicPollPage() {
   };
 
   // Poll-level colors override project brand colors
-  const accent = poll?.pollColors?.accent || poll?.brandColors?.primary || '#9B7ED8';
+  const accent = poll?.pollColors?.accent || poll?.brandColors?.primary || '#f05324';
   const bgColor = poll?.pollColors?.bg || '#faf9f6';
   const textColor = poll?.pollColors?.text || '#1a1a1a';
 
@@ -271,7 +271,7 @@ export default function PublicPollPage() {
         )}
 
         <div style={{ textAlign: 'center', marginTop: '32px', fontSize: '11px', color: '#ccc' }}>
-          Powered by Two Cents
+          Powered by Isotropic
         </div>
       </div>
     </div>

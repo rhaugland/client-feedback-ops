@@ -32,8 +32,8 @@ export function CostSetupContent({ projects }: { projects: CostSetupProject[] })
     <div>
       <div className="card overflow-hidden" style={{ border: '1.5px solid var(--accent)', borderRadius: '12px' }}>
         {/* Header */}
-        <div className="px-5 pt-5 pb-4" style={{ background: 'linear-gradient(135deg, var(--card-bg, #FAF8F5) 0%, #fff 100%)' }}>
-          <h3 className="text-base font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>Connect your app to Two Cents</h3>
+        <div className="px-5 pt-5 pb-4" style={{ background: 'linear-gradient(135deg, var(--card-bg, #f2f3f8) 0%, #fff 100%)' }}>
+          <h3 className="text-base font-bold mb-1" style={{ fontFamily: 'var(--font-heading)' }}>Connect your app to Isotropic</h3>
           <p className="text-[13px]" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
             Automatically track every AI call, API request, and hosting cost your app generates — then see it all in the Costs dashboard.
           </p>
@@ -69,7 +69,7 @@ export function CostSetupContent({ projects }: { projects: CostSetupProject[] })
                   This key links cost data from your app back to <strong>{selected.name}</strong>. Keep it private — never put it in client-side code.
                 </p>
                 <div className="ml-7 flex items-center gap-2">
-                  <div className="flex-1 font-mono text-[12px] px-3 py-2 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)', letterSpacing: '0.02em' }}>
+                  <div className="flex-1 font-mono text-[12px] px-3 py-2 rounded-lg" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)', letterSpacing: '0.02em' }}>
                     {selected.apiKeySecret!.slice(0, 12)}{'\u2022'.repeat(8)}{selected.apiKeySecret!.slice(-4)}
                   </div>
                   <button
@@ -93,7 +93,7 @@ export function CostSetupContent({ projects }: { projects: CostSetupProject[] })
                   <span className="text-[13px] font-semibold">Add the logger file to your project</span>
                 </div>
                 <p className="text-[12px] mb-2 ml-7" style={{ color: 'var(--text-muted)' }}>
-                  Copy the file <code className="text-[11px] px-1.5 py-0.5 rounded font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>two-cents-costs.ts</code> (or <code className="text-[11px] px-1.5 py-0.5 rounded font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>.js</code>) into your app. It&apos;s a single file — no npm install needed.
+                  Copy the file <code className="text-[11px] px-1.5 py-0.5 rounded font-semibold" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)' }}>isotropic-costs.ts</code> (or <code className="text-[11px] px-1.5 py-0.5 rounded font-semibold" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)' }}>.js</code>) into your app. It&apos;s a single file — no npm install needed.
                 </p>
               </div>
 
@@ -107,14 +107,14 @@ export function CostSetupContent({ projects }: { projects: CostSetupProject[] })
                   Add these lines wherever your app makes AI calls, API requests, or has hosting costs. Each one is a single line of code.
                 </p>
                 <div className="ml-7 rounded-lg overflow-hidden" style={{ border: '1px solid var(--border)' }}>
-                  <div className="px-3 py-1.5 text-[10px] font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                  <div className="px-3 py-1.5 text-[10px] font-semibold" style={{ background: 'var(--card-bg, #f2f3f8)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                     Add this once at the top of your file
                   </div>
                   <pre className="text-[12px] font-mono px-4 py-3 overflow-x-auto" style={{ background: '#fff', color: 'var(--foreground)', lineHeight: 1.6, margin: 0 }}>
-{`import { TwoCents } from './two-cents-costs';
-const tc = new TwoCents('${selected.apiKeySecret!.slice(0, 8)}...');`}
+{`import { Isotropic } from './isotropic-costs';
+const tc = new Isotropic('${selected.apiKeySecret!.slice(0, 8)}...');`}
                   </pre>
-                  <div className="px-3 py-1.5 text-[10px] font-semibold" style={{ background: 'var(--card-bg, #FAF8F5)', color: 'var(--text-muted)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                  <div className="px-3 py-1.5 text-[10px] font-semibold" style={{ background: 'var(--card-bg, #f2f3f8)', color: 'var(--text-muted)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                     Then log costs wherever they happen
                   </div>
                   <pre className="text-[12px] font-mono px-4 py-3 overflow-x-auto" style={{ background: '#fff', color: 'var(--foreground)', lineHeight: 1.6, margin: 0 }}>
@@ -137,7 +137,7 @@ tc.hosting('Vercel', 12.50);`}
               </div>
 
               {/* How it works */}
-              <div className="ml-7 mt-4 p-3.5 rounded-lg" style={{ background: 'var(--card-bg, #FAF8F5)', border: '1px solid var(--border)' }}>
+              <div className="ml-7 mt-4 p-3.5 rounded-lg" style={{ background: 'var(--card-bg, #f2f3f8)', border: '1px solid var(--border)' }}>
                 <p className="text-[11px] font-semibold mb-1.5" style={{ color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>How it works</p>
                 <ul className="text-[12px] flex flex-col gap-1" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
                   <li>For AI calls (OpenAI, Anthropic, Gemini) — the logger reads the token count from the response and calculates the dollar cost automatically.</li>

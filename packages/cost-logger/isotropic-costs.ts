@@ -1,9 +1,9 @@
 /**
- * Two Cents Cost Logger — drop this single file into any project.
+ * Isotropic Cost Logger — drop this single file into any project.
  *
  * Setup (one time):
- *   import { TwoCents } from './two-cents-costs';
- *   const tc = new TwoCents('your-project-api-secret-key');
+ *   import { Isotropic } from './isotropic-costs';
+ *   const tc = new Isotropic('your-project-api-secret-key');
  *
  * Log AI costs (auto-calculates from response):
  *   const resp = await openai.chat.completions.create({...});
@@ -23,7 +23,7 @@
  *   tc.log('ai_inference', 'Google', 0.003, { endpoint: 'gemini-1.5-flash', units: 900, unitLabel: 'tokens' });
  *
  * Batch (queues entries, flushes every 10s or 20 entries):
- *   const tc = new TwoCents('key', { batch: true });
+ *   const tc = new Isotropic('key', { batch: true });
  *   tc.openai(resp1);
  *   tc.openai(resp2);
  *   // auto-flushes, or call tc.flush() manually
@@ -71,7 +71,7 @@ interface CostEntry {
   metadata?: any;
 }
 
-interface TwoCentsOptions {
+interface IsotropicOptions {
   url?: string;        // override API URL (for self-hosted)
   batch?: boolean;     // enable batching (default: false)
   batchSize?: number;  // flush after N entries (default: 20)
@@ -81,7 +81,7 @@ interface TwoCentsOptions {
 
 // ── Main class ──────────────────────────────────────────────────
 
-export class TwoCents {
+export class Isotropic {
   private apiKey: string;
   private url: string;
   private batching: boolean;
@@ -91,7 +91,7 @@ export class TwoCents {
   private queue: CostEntry[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(apiKey: string, opts?: TwoCentsOptions) {
+  constructor(apiKey: string, opts?: IsotropicOptions) {
     this.apiKey = apiKey;
     this.url = opts?.url || DEFAULT_URL;
     this.batching = opts?.batch || false;
@@ -196,7 +196,7 @@ export class TwoCents {
       },
       body: JSON.stringify(entries.length === 1 ? entries[0] : entries),
     }).catch((err) => {
-      if (!this.silent) console.error('[two-cents] Cost log failed:', err.message);
+      if (!this.silent) console.error('[isotropic] Cost log failed:', err.message);
     });
   }
 }

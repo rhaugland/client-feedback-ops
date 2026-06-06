@@ -1,8 +1,8 @@
-import type { TwoCentsConfig } from './config';
+import type { IsotropicConfig } from './config';
 
 export function renderTrigger(
   root: HTMLElement,
-  config: TwoCentsConfig,
+  config: IsotropicConfig,
   onOpen: () => void,
 ): void {
   if (config.mode === 'manual') return;
@@ -25,7 +25,7 @@ export function renderTrigger(
 
   if (shape === 'pill') {
     btn.className = 'tc-trigger tc-trigger-pill';
-    btn.textContent = 'Two Cents';
+    btn.textContent = 'Feedback';
   } else if (shape === 'coin') {
     btn.className = 'tc-trigger tc-trigger-coin';
     btn.textContent = '2C';

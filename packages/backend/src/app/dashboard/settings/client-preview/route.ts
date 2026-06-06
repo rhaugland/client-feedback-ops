@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
 
   const params = req.nextUrl.searchParams;
   const key = params.get('key') || '';
-  const accent = params.get('accent') || '#9B7ED8';
+  const accent = params.get('accent') || '#f05324';
   const origin = req.nextUrl.origin;
 
   const html = `<!DOCTYPE html>
@@ -42,10 +42,10 @@ export async function GET(req: NextRequest) {
         }
       };
 
-      // Wait for TwoCents to be available, then render the client portal directly
+      // Wait for Isotropic to be available, then render the client portal directly
       function tryRender() {
-        if (window.TwoCents && window.TwoCents._renderClientPortal) {
-          window.TwoCents._renderClientPortal(document.getElementById('portal'), cfg);
+        if (window.Isotropic && window.Isotropic._renderClientPortal) {
+          window.Isotropic._renderClientPortal(document.getElementById('portal'), cfg);
         } else {
           setTimeout(tryRender, 100);
         }

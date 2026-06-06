@@ -79,7 +79,7 @@ function defaultState(): ProjectState {
     loading: false,
     expandedCard: null,
     widgetShape: 'pill',
-    widgetColors: { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+    widgetColors: { accent: '#f05324', bg: '#ffffff', text: '#1a1a1a' },
     widgetModes: { feedback: true, support: true, onboarding: false, client: false },
     widgetSaving: false,
     monitorEnabled: false,
@@ -119,7 +119,7 @@ export function ConnectivityPortal({
           status: data,
           loading: false,
           widgetShape: data.widget.widgetShape || 'pill',
-          widgetColors: data.widget.widgetColors || { accent: '#9B7ED8', bg: '#ffffff', text: '#1a1a1a' },
+          widgetColors: data.widget.widgetColors || { accent: '#f05324', bg: '#ffffff', text: '#1a1a1a' },
           widgetModes: { feedback: m.feedback, support: m.support, onboarding: m.onboarding ?? false, client: m.client ?? false },
           monitorEnabled: data.monitor?.enabled ?? false,
           monitorSchedule: data.monitor?.schedule ?? { enabled: false, timezone: 'America/Chicago', windows: [] },
@@ -226,7 +226,7 @@ export function ConnectivityPortal({
             {/* Loading */}
             {ps.loading && (
               <div className="flex items-center gap-2 py-8">
-                <div className="w-4 h-4 border-2 border-[#9B7ED8] border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-[#f05324] border-t-transparent rounded-full animate-spin" />
                 <span className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading integrations...</span>
               </div>
             )}
@@ -253,7 +253,7 @@ export function ConnectivityPortal({
                         <span style={{ color: 'var(--text-muted)' }}>{CARD_ICONS[card.key]}</span>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-bold" style={{ color: '#6B6560' }}>{card.label}</h3>
+                            <h3 className="text-sm font-bold" style={{ color: '#73778c' }}>{card.label}</h3>
                             <span
                               className="text-[10px] font-medium px-2 py-0.5 rounded-full"
                               style={{
@@ -285,13 +285,13 @@ export function ConnectivityPortal({
                                 <div>
                                   <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Embed Code</label>
                                   <div className="relative">
-                                    <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                                    <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
                                       {snippetCode}
                                     </pre>
                                     <button
                                       onClick={() => copyCode(snippetCode, `embed-${project.id}`)}
                                       className="absolute top-2 right-2 text-[10px] font-medium px-2 py-1 rounded-lg"
-                                      style={{ background: copiedField === `embed-${project.id}` ? '#F0EBFF' : '#fff', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === `embed-${project.id}` ? '#9B7ED8' : 'var(--text-muted)' }}
+                                      style={{ background: copiedField === `embed-${project.id}` ? 'rgba(240, 83, 36, 0.10)' : '#fff', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === `embed-${project.id}` ? '#f05324' : 'var(--text-muted)' }}
                                     >
                                       {copiedField === `embed-${project.id}` ? 'Copied!' : 'Copy'}
                                     </button>
@@ -308,7 +308,7 @@ export function ConnectivityPortal({
                                         className="text-[11px] font-medium px-3 py-1.5 rounded-lg"
                                         style={{
                                           border: 'none',
-                                          background: ps.widgetShape === s ? '#9B7ED8' : 'var(--bg, #FAF8F5)',
+                                          background: ps.widgetShape === s ? '#f05324' : 'var(--bg, #f2f3f8)',
                                           color: ps.widgetShape === s ? '#fff' : 'var(--text-muted)',
                                           cursor: 'pointer',
                                           boxShadow: ps.widgetShape === s ? 'none' : 'inset 0 0 0 1px var(--border)',
@@ -343,8 +343,8 @@ export function ConnectivityPortal({
                                     }}
                                     className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all"
                                     style={{
-                                      border: `2px dashed ${logoDragging ? '#9B7ED8' : 'var(--border)'}`,
-                                      background: logoDragging ? '#F0EBFF' : 'var(--bg, #FAF8F5)',
+                                      border: `2px dashed ${logoDragging ? '#f05324' : 'var(--border)'}`,
+                                      background: logoDragging ? 'rgba(240, 83, 36, 0.10)' : 'var(--bg, #f2f3f8)',
                                     }}
                                   >
                                     {logoPreview ? (
@@ -406,7 +406,7 @@ export function ConnectivityPortal({
                                   }}
                                   disabled={ps.widgetSaving}
                                   className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
-                                  style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: ps.widgetSaving ? 0.6 : 1 }}
+                                  style={{ background: '#f05324', border: 'none', cursor: 'pointer', opacity: ps.widgetSaving ? 0.6 : 1 }}
                                 >
                                   {ps.widgetSaving ? 'Saving...' : 'Save'}
                                 </button>
@@ -419,13 +419,13 @@ export function ConnectivityPortal({
                                 <div>
                                   <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Secret API Key</label>
                                   <div className="flex items-center gap-2">
-                                    <code className="text-[11px] px-3 py-2 rounded-lg flex-1" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace' }}>
+                                    <code className="text-[11px] px-3 py-2 rounded-lg flex-1" style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border)', fontFamily: 'monospace' }}>
                                       {status.costs.apiKeySecret.slice(0, 12)}...{status.costs.apiKeySecret.slice(-4)}
                                     </code>
                                     <button
                                       onClick={() => copyCode(status.costs.apiKeySecret, `cost-key-${project.id}`)}
                                       className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg"
-                                      style={{ background: copiedField === `cost-key-${project.id}` ? '#F0EBFF' : 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === `cost-key-${project.id}` ? '#9B7ED8' : 'var(--text-muted)' }}
+                                      style={{ background: copiedField === `cost-key-${project.id}` ? 'rgba(240, 83, 36, 0.10)' : 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer', color: copiedField === `cost-key-${project.id}` ? '#f05324' : 'var(--text-muted)' }}
                                     >
                                       {copiedField === `cost-key-${project.id}` ? 'Copied!' : 'Copy'}
                                     </button>
@@ -433,9 +433,9 @@ export function ConnectivityPortal({
                                 </div>
                                 <div>
                                   <label className="text-xs font-semibold block mb-2" style={{ color: 'var(--text-muted)' }}>Quick Start</label>
-                                  <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #FAF8F5)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
-{`import { TwoCents } from './two-cents-costs';
-const tc = new TwoCents('${status.costs.apiKeySecret.slice(0, 8)}...');
+                                  <pre className="text-[11px] p-3 rounded-lg overflow-x-auto" style={{ background: 'var(--bg, #f2f3f8)', border: '1px solid var(--border)', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
+{`import { Isotropic } from './isotropic-costs';
+const tc = new Isotropic('${status.costs.apiKeySecret.slice(0, 8)}...');
 
 // After AI calls:
 tc.openai(response);
@@ -449,7 +449,7 @@ tc.hosting('Vercel', 20.00);`}
                                 {status.costs.entryCount > 0 && (
                                   <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
                                     {status.costs.entryCount} cost {status.costs.entryCount === 1 ? 'entry' : 'entries'} logged.{' '}
-                                    <a href="/dashboard?view=costs" className="font-medium" style={{ color: '#9B7ED8' }}>View Costs Dashboard &rarr;</a>
+                                    <a href="/dashboard?view=costs" className="font-medium" style={{ color: '#f05324' }}>View Costs Dashboard &rarr;</a>
                                   </p>
                                 )}
                               </div>
@@ -470,7 +470,7 @@ tc.hosting('Vercel', 20.00);`}
                                   <button
                                     onClick={() => updateState(project.id, { monitorEnabled: !ps.monitorEnabled })}
                                     className="relative rounded-full transition-colors"
-                                    style={{ width: 40, height: 22, background: ps.monitorEnabled ? '#9B7ED8' : 'var(--border)', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                                    style={{ width: 40, height: 22, background: ps.monitorEnabled ? '#f05324' : 'var(--border)', border: 'none', cursor: 'pointer', flexShrink: 0 }}
                                   >
                                     <span className="absolute rounded-full bg-white transition-transform" style={{ width: 16, height: 16, top: 3, left: ps.monitorEnabled ? 21 : 3 }} />
                                   </button>
@@ -479,7 +479,7 @@ tc.hosting('Vercel', 20.00);`}
                                 {ps.monitorEnabled && status?.monitor && status.monitor.errorCount > 0 && (
                                   <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
                                     {status.monitor.errorCount} error{status.monitor.errorCount === 1 ? '' : 's'} captured.{' '}
-                                    <a href="/dashboard" className="font-medium" style={{ color: '#9B7ED8' }}>View in Inbox &rarr;</a>
+                                    <a href="/dashboard" className="font-medium" style={{ color: '#f05324' }}>View in Inbox &rarr;</a>
                                   </p>
                                 )}
 
@@ -508,7 +508,7 @@ tc.hosting('Vercel', 20.00);`}
                                           updateState(project.id, { monitorSchedule: sched });
                                         }}
                                         className="relative rounded-full transition-colors"
-                                        style={{ width: 40, height: 22, background: ps.monitorSchedule.enabled ? '#9B7ED8' : 'var(--border)', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                                        style={{ width: 40, height: 22, background: ps.monitorSchedule.enabled ? '#f05324' : 'var(--border)', border: 'none', cursor: 'pointer', flexShrink: 0 }}
                                       >
                                         <span className="absolute rounded-full bg-white transition-transform" style={{ width: 16, height: 16, top: 3, left: ps.monitorSchedule.enabled ? 21 : 3 }} />
                                       </button>
@@ -550,7 +550,7 @@ tc.hosting('Vercel', 20.00);`}
                                                     className="text-[10px] font-semibold rounded-md"
                                                     style={{
                                                       width: 34, height: 28,
-                                                      background: active ? '#9B7ED8' : 'transparent',
+                                                      background: active ? '#f05324' : 'transparent',
                                                       color: active ? '#fff' : 'var(--text-muted)',
                                                       border: active ? 'none' : '1px solid var(--border)',
                                                       cursor: 'pointer',
@@ -639,7 +639,7 @@ tc.hosting('Vercel', 20.00);`}
                                   }}
                                   disabled={ps.monitorSaving}
                                   className="self-start px-4 py-2 rounded-lg text-sm font-medium text-white"
-                                  style={{ background: '#9B7ED8', border: 'none', cursor: 'pointer', opacity: ps.monitorSaving ? 0.6 : 1 }}
+                                  style={{ background: '#f05324', border: 'none', cursor: 'pointer', opacity: ps.monitorSaving ? 0.6 : 1 }}
                                 >
                                   {ps.monitorSaving ? 'Saving...' : 'Save'}
                                 </button>

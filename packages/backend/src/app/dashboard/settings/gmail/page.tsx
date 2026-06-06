@@ -27,7 +27,7 @@ export default async function EmailSettingsPage({ searchParams }: { searchParams
           Email
         </h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-          Connect your email accounts to see everything in the Two Cents inbox.
+          Connect your email accounts to see everything in the Isotropic inbox.
         </p>
       </div>
 

@@ -30,12 +30,12 @@ export default async function OnboardingPage() {
   return (
     <div
       className="min-h-screen flex items-center justify-center"
-      style={{ background: 'var(--bg, #FAF8F5)' }}
+      style={{ background: 'var(--bg, #f2f3f8)' }}
     >
       <OnboardingFlow
         userName={user.name || user.email.split('@')[0]}
         existingProjects={existingProjects}
-        appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://twocentsbackend-production.up.railway.app'}
+        appUrl={process.env.NEXT_PUBLIC_APP_URL || 'https://isotropicbackend-production.up.railway.app'}
       />
     </div>
   );

@@ -324,21 +324,21 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                   <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Direct Link</label>
                   <div className="flex gap-2 mt-1">
                     <input readOnly value={formUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                    <button onClick={() => navigator.clipboard.writeText(formUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                    <button onClick={() => navigator.clipboard.writeText(formUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                   </div>
                 </div>
                 <div>
                   <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Embed Code</label>
                   <div className="flex gap-2 mt-1">
                     <input readOnly value={`<iframe src="${formUrl}" width="100%" height="500" frameborder="0"></iframe>`} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                    <button onClick={() => navigator.clipboard.writeText(`<iframe src="${formUrl}" width="100%" height="500" frameborder="0"></iframe>`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                    <button onClick={() => navigator.clipboard.writeText(`<iframe src="${formUrl}" width="100%" height="500" frameborder="0"></iframe>`)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                   </div>
                 </div>
                 <div>
                   <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Webhook URL (for existing forms)</label>
                   <div className="flex gap-2 mt-1">
                     <input readOnly value={webhookUrl} className="text-sm flex-1 px-3 py-2 rounded-lg" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)' }} />
-                    <button onClick={() => navigator.clipboard.writeText(webhookUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                    <button onClick={() => navigator.clipboard.writeText(webhookUrl)} className="text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                   </div>
                   <p className="text-xs mt-2" style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>
                     POST any JSON to this URL. Auto-detects <code>name</code>, <code>email</code>, <code>message</code> fields. Example:
@@ -390,14 +390,14 @@ export function FormsContent({ projects }: { projects: Project[] }) {
           <button
             onClick={() => { setShowConnect(false); setShowCreate(!showCreate); if (!showCreate) { setFormName('Contact Form'); switchTemplate('contact'); } }}
             className="text-sm px-4 py-2 rounded-lg font-medium"
-            style={{ background: showCreate ? 'var(--bg-secondary, #f0f0f0)' : 'var(--accent, #9B7ED8)', color: showCreate ? 'inherit' : '#fff', border: 'none', cursor: 'pointer' }}
+            style={{ background: showCreate ? 'var(--bg-secondary, #f0f0f0)' : 'var(--accent, #f05324)', color: showCreate ? 'inherit' : '#fff', border: 'none', cursor: 'pointer' }}
           >
             {showCreate ? 'Cancel' : 'Create Form'}
           </button>
           <button
             onClick={() => { setShowCreate(false); setShowConnect(!showConnect); }}
             className="text-sm px-4 py-2 rounded-lg font-medium"
-            style={{ background: showConnect ? 'var(--bg-secondary, #f0f0f0)' : 'var(--bg-secondary, #f0f0f0)', border: showConnect ? '2px solid var(--accent, #9B7ED8)' : '2px solid transparent', cursor: 'pointer' }}
+            style={{ background: showConnect ? 'var(--bg-secondary, #f0f0f0)' : 'var(--bg-secondary, #f0f0f0)', border: showConnect ? '2px solid var(--accent, #f05324)' : '2px solid transparent', cursor: 'pointer' }}
           >
             {showConnect ? 'Cancel' : 'Connect Existing Form'}
           </button>
@@ -431,8 +431,8 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                   onClick={() => switchTemplate('contact')}
                   className="text-sm px-4 py-2 rounded-lg"
                   style={{
-                    border: formType === 'contact' ? '2px solid var(--accent, #9B7ED8)' : '2px solid var(--border-color, #e0e0e0)',
-                    background: formType === 'contact' ? 'var(--accent, #9B7ED8)10' : 'var(--bg, #fff)',
+                    border: formType === 'contact' ? '2px solid var(--accent, #f05324)' : '2px solid var(--border-color, #e0e0e0)',
+                    background: formType === 'contact' ? 'var(--accent, #f05324)10' : 'var(--bg, #fff)',
                     cursor: 'pointer',
                     fontWeight: formType === 'contact' ? 600 : 400,
                   }}
@@ -444,8 +444,8 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                   onClick={() => switchTemplate('survey')}
                   className="text-sm px-4 py-2 rounded-lg"
                   style={{
-                    border: formType === 'survey' ? '2px solid var(--accent, #9B7ED8)' : '2px solid var(--border-color, #e0e0e0)',
-                    background: formType === 'survey' ? 'var(--accent, #9B7ED8)10' : 'var(--bg, #fff)',
+                    border: formType === 'survey' ? '2px solid var(--accent, #f05324)' : '2px solid var(--border-color, #e0e0e0)',
+                    background: formType === 'survey' ? 'var(--accent, #f05324)10' : 'var(--bg, #fff)',
                     cursor: 'pointer',
                     fontWeight: formType === 'survey' ? 600 : 400,
                   }}
@@ -510,7 +510,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 ))}
               </div>
               {fields.length < 10 && (
-                <button type="button" onClick={addField} className="text-xs mt-2" style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                <button type="button" onClick={addField} className="text-xs mt-2" style={{ color: 'var(--accent, #f05324)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
                   + Add field
                 </button>
               )}
@@ -526,12 +526,12 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 onDrop={(e) => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files[0]; if (file) handleLogoDrop(file); }}
                 onClick={() => { const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.onchange = (ev) => { const file = (ev.target as HTMLInputElement).files?.[0]; if (file) handleLogoDrop(file); }; input.click(); }}
                 style={{
-                  border: `2px dashed ${dragging ? 'var(--accent, #9B7ED8)' : 'var(--border-color, #e0e0e0)'}`,
+                  border: `2px dashed ${dragging ? 'var(--accent, #f05324)' : 'var(--border-color, #e0e0e0)'}`,
                   borderRadius: '10px',
                   padding: logoPreview ? '12px' : '24px',
                   textAlign: 'center',
                   cursor: 'pointer',
-                  background: dragging ? 'var(--accent, #9B7ED8)10' : 'var(--bg-secondary, #f9f9f9)',
+                  background: dragging ? 'var(--accent, #f05324)10' : 'var(--bg-secondary, #f9f9f9)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -580,7 +580,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 </div>
               )}
               {!logoPreview && !formAccent && (
-                <button type="button" onClick={() => { setFormAccent('var(--accent)'); setFormBg('#faf9f6'); setFormText('#1a1a1a'); }} className="text-xs mt-2" style={{ color: 'var(--accent, #9B7ED8)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                <button type="button" onClick={() => { setFormAccent('var(--accent)'); setFormBg('#faf9f6'); setFormText('#1a1a1a'); }} className="text-xs mt-2" style={{ color: 'var(--accent, #f05324)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
                   Set custom colors manually
                 </button>
               )}
@@ -592,7 +592,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
               onClick={createForm}
               disabled={creating}
               className="text-sm px-4 py-2 rounded-lg font-medium"
-              style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer', opacity: creating ? 0.6 : 1 }}
+              style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer', opacity: creating ? 0.6 : 1 }}
             >
               {creating ? 'Creating...' : 'Create Form'}
             </button>
@@ -618,7 +618,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Use this in Typeform, Jotform, Webflow, Framer, or any tool with webhook support.</p>
                 <div className="flex gap-2 mt-1">
                   <input readOnly value={`${appUrl}/api/v1/forms/ingest/${connectResult.slug}`} className="text-xs flex-1 px-2 py-1.5 rounded" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color, #e0e0e0)', fontFamily: 'monospace' }} />
-                  <button onClick={() => navigator.clipboard.writeText(`${appUrl}/api/v1/forms/ingest/${connectResult.slug}`)} className="text-xs px-3 py-1.5 rounded" style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
+                  <button onClick={() => navigator.clipboard.writeText(`${appUrl}/api/v1/forms/ingest/${connectResult.slug}`)} className="text-xs px-3 py-1.5 rounded" style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}>Copy</button>
                 </div>
               </div>
 
@@ -668,7 +668,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
               <button
                 onClick={() => { setConnectResult(null); setConnectName(''); setShowConnect(false); }}
                 className="text-sm px-4 py-2 rounded-lg font-medium"
-                style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}
               >
                 Done
               </button>
@@ -731,7 +731,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
                 }}
                 disabled={connectCreating}
                 className="text-sm px-4 py-2 rounded-lg font-medium"
-                style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer', opacity: connectCreating ? 0.6 : 1 }}
+                style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer', opacity: connectCreating ? 0.6 : 1 }}
               >
                 {connectCreating ? 'Setting up...' : 'Get Connection Code'}
               </button>
@@ -758,7 +758,7 @@ export function FormsContent({ projects }: { projects: Project[] }) {
             <button
               onClick={() => { setShowConnect(false); setShowCreate(true); setFormName('Contact Form'); switchTemplate('contact'); }}
               className="text-sm px-4 py-2 rounded-lg font-medium"
-              style={{ background: 'var(--accent, #9B7ED8)', color: '#fff', border: 'none', cursor: 'pointer' }}
+              style={{ background: 'var(--accent, #f05324)', color: '#fff', border: 'none', cursor: 'pointer' }}
             >
               Create Form
             </button>

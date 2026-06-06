@@ -47,7 +47,7 @@ export function ClientPortalContent({
 
   // Detail view — embedded portal dashboard
   if (activeProject) {
-    const accent = activeProject.brandColors?.primary || '#9B7ED8';
+    const accent = activeProject.brandColors?.primary || '#f05324';
     const portalUrl = `${appUrl}/my/${activeProject.apiKeyPublic}`;
     const data = portalDataByProject[activeProject.id];
 
@@ -84,7 +84,7 @@ export function ClientPortalContent({
             borderRadius: 12,
             border: '1px solid var(--border)',
             overflow: 'hidden',
-            background: '#FAF8F5',
+            background: '#f2f3f8',
             padding: '24px 16px',
           }}
         >
@@ -121,7 +121,7 @@ export function ClientPortalContent({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {projects.map((p) => {
-          const accent = p.brandColors?.primary || '#9B7ED8';
+          const accent = p.brandColors?.primary || '#f05324';
           const weeks = weekCount(p.createdAt);
           const portalUrl = `${appUrl}/my/${p.apiKeyPublic}`;
           const data = portalDataByProject[p.id];
